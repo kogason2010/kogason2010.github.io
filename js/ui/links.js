@@ -1,6 +1,6 @@
 /* js/ui/links.js — Links straight to a place: kogason2010.github.io/?go=library opens the lab and heads for the library
-   (also ?go=nca, ?go=math, ?go=campus, ?go=basement). The address bar follows you as you move about, so copying it
-   shares wherever you are.
+   (also ?go=nca, ?go=math, ?go=campus, ?go=basement). The address bar and the page title follow you as you move about,
+   so copying the address shares wherever you are, and a bookmark or the history is named for the room.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
@@ -17,10 +17,13 @@ function placeLink(p) {
     const go = () => setTimeout(() => travelTo(dest), 700);   // once the lab has settled
     if (document.readyState === "complete") go(); else window.addEventListener("load", go);
   }
-  // keep the address in step with where you are (not mid-journey)
-  let shown = dest || "lab";
+  // keep the address and the title in step with where you are (not mid-journey)
+  const TITLE = document.title;
+  let shown = dest || "lab", titled = "lab";
   setInterval(() => {
-    const here = herePlace(); if (here === shown || travel || worldBusy) return;
+    const here = herePlace(); if (travel || worldBusy) return;
+    if (here !== titled) { titled = here; const p = PLACE_LIST.find(x => x.id === here); document.title = here === "lab" || !p ? TITLE : `${p.name} · ${TITLE}`; }
+    if (here === shown) return;
     shown = here; try { history.replaceState(null, "", placeLink(here)); } catch (e) { /* some embeds forbid it: fine */ }
   }, 700);
 })();
