@@ -13,7 +13,7 @@
 .layouts.open { opacity: 1; visibility: visible; transform: none; transition: opacity .12s, transform .16s; }
 .lay { position: relative; aspect-ratio: 16 / 10; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--stroke); }
 .zone { position: absolute; padding: 0; border: 0; border-radius: 3px; background: var(--card); box-shadow: inset 0 0 0 1px var(--stroke-2); }
-.zone:hover, .zone:focus-visible { background: var(--accent); box-shadow: none; outline: none; }
+.zone:hover, .zone:focus-visible { background: var(--accent); box-shadow: none; outline: 2px solid transparent; outline-offset: -2px; }
 
 /* ---------- Explorer views ---------- */
 .ex-views { display: flex; gap: 2px; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--stroke); }
@@ -83,7 +83,7 @@
 .btn .g { width: 14px; height: 14px; }
 .sc-sec { display: flex; flex-direction: column; gap: 12px; }
 .sc-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sc-sec-h h3 { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sc-sec-h :is(h2, h3) { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-count { font-size: 12px; color: var(--fg-2); white-space: nowrap; }
 .sc-sec-d { margin: -4px 0 0; color: var(--fg-2); line-height: 1.5; max-width: 70ch; }
 .sc-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg-3); }
@@ -122,8 +122,8 @@
 .sc-shot span { font-size: 12px; line-height: 1.4; color: var(--fg-2); }
 .sc-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }
 .sc-about, .sc-facts { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px 20px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke); }
-.sc-about h3, .sc-facts h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.sc-about h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.sc-about h2, .sc-facts h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.sc-about h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
 .sc-about p { margin: 0; line-height: 1.6; max-width: 65ch; user-select: text; -webkit-user-select: text; }
 .win[data-size="m"] .sc-wrap, .win[data-size="s"] .sc-wrap { padding: 20px 18px 32px; gap: 24px; }
 .win[data-size="s"] .sc-cols { grid-template-columns: minmax(0, 1fr); }
@@ -147,7 +147,7 @@
 .ph-top { display: flex; align-items: baseline; gap: 12px; }
 .ph-top h1 { margin: 0; font-family: var(--ui-display); font-size: 26px; font-weight: 600; }
 .ph-album { display: flex; flex-direction: column; gap: 12px; }
-.ph-album h3 > .ic { width: 22px; height: 22px; }
+.ph-album h2 > .ic { width: 22px; height: 22px; }
 .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .ph-th { padding: 0; aspect-ratio: 16 / 10; border: 1px solid var(--stroke); border-radius: 6px; overflow: hidden; background: var(--media-bg); }
 .ph-th img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
@@ -402,3 +402,15 @@
 .rd-top > .ic { width: 48px; height: 48px; }
 .rd-top h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
 .rd-top p { margin: 0; line-height: 1.55; color: var(--fg-2); font-size: 13px; }
+
+/* ---------- Windows high contrast (forced colours) ---------- */
+/* Fills give way to the system's colours here, so a state shown only by a fill would vanish: what's switched on or selected
+   takes the system highlight, the taskbar's running marks and the drive meters keep their fill */
+@media (forced-colors: active) {
+  :is(.qs-b.on, .seg button.on, .ibtn.on, .ta.on, .nav-i.on, .tile.sel, .thumb.sel, .drow.sel, .dicon.sel, .pr-tabs button.on, .rv-tab.on) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  :is(.qs-b.on, .seg button.on, .ibtn.on, .ta.on, .nav-i.on, .tile.sel, .thumb.sel, .drow.sel, .dicon.sel, .pr-tabs button.on, .rv-tab.on) * { color: HighlightText; }
+  :is(.qs-b.on, .seg button.on, .ibtn.on, .ta.on, .nav-i.on, .tile.sel, .thumb.sel, .drow.sel, .dicon.sel, .pr-tabs button.on, .rv-tab.on):focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  .nav-i.on::before { background: HighlightText; }
+  .tbb::after, .bar i { forced-color-adjust: none; background: CanvasText; }
+  .tbb.act::after { background: Highlight; }
+}

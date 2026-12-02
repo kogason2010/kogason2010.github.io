@@ -140,11 +140,11 @@ if (POST.ok) {
   const glowMats = new Set();
   function namedScreens() { [screenMesh.material !== holeMat && screenMesh, icScreen].forEach(o => { if (o && o.material) glowMats.add(o.material); }); }
   function glows(m) {
-    if (!m || Array.isArray(m) || m.isShaderMaterial || m.visible === false || m.blending === THREE.AdditiveBlending) return false;
+    if (!m || Array.isArray(m) || m.isShaderMaterial || m.visible === false || m.blending === THREE.AdditiveBlending || (m.userData && m.userData.noGlow)) return false;
     if (glowMats.has(m)) return true;
     if (m.transparent && !(m.isMeshBasicMaterial && m.toneMapped === false)) return false;   // (see-through, unless it's a lit screen overlay)
     if (m.isMeshBasicMaterial) {
-      if (m.vertexColors) return false;   // (the mathematics lattice: hundreds of small lit panes that would blur into one white blob)
+      if (m.vertexColors) return false;   // (vertex-coloured meshes, like the mathematics room's fibre sculpture, keep their own colours)
       if (m.map) return SCREEN_TEX.has(m.map) || m.toneMapped === false;
       const c = m.color; return m.toneMapped === false || 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.55;   // (black or dark: a hole, a bezel)
     }

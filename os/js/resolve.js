@@ -267,7 +267,10 @@
       }
 
       function card(...kids) {
-        overlay.replaceChildren(el('div', { class: 'rv-card', role: 'dialog', 'aria-modal': 'true' }, ...kids));
+        const c = el('div', { class: 'rv-card', role: 'dialog', 'aria-modal': 'true' }, ...kids);
+        const h = c.querySelector('h1, h2, h3');   // the card's heading names the dialog
+        if (h) { h.id = 'rv-card-title'; c.setAttribute('aria-labelledby', h.id); }
+        overlay.replaceChildren(c);
         overlay.hidden = false;
         const b = overlay.querySelector('.btn.primary');
         if (b) b.focus();
