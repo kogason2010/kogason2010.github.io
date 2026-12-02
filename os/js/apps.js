@@ -295,12 +295,12 @@
       function tile(d) {
         if (d.drive) {
           const u = driveUsage();
-          return wire(el('button', { class: 'tile drive' + (st.sel === d.t ? ' sel' : ''), dataset: { t: d.t }, 'aria-label': d.title },
+          return wire(el('button', { class: 'tile drive' + (st.sel === d.t ? ' sel' : ''), dataset: { t: d.t } },   // (named by the words on it)
             d.icon(), el('span', { class: 'meta' }, el('b', {}, d.title),
               el('span', { class: 'bar', role: 'meter', 'aria-valuenow': Math.round((u.used / u.total) * 100), 'aria-valuemin': '0', 'aria-valuemax': '100' }, el('i', { style: { width: (u.used / u.total) * 100 + '%' } })),
               el('small', {}, `${OS.fmtBytes(u.free)} free of ${OS.fmtBytes(u.total)}`))), d);
         }
-        return wire(el('button', { class: 'tile' + (st.sel === d.t ? ' sel' : ''), dataset: { t: d.t }, 'aria-label': d.title },
+        return wire(el('button', { class: 'tile' + (st.sel === d.t ? ' sel' : ''), dataset: { t: d.t } },   // (named by the words on it: title, type, size)
           d.icon(), el('span', { class: 'meta' }, el('b', {}, d.title), el('small', {}, d.type), d.sub ? el('small', {}, d.sub) : null)), d);
       }
       function thumb(d) {
