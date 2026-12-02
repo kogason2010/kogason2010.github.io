@@ -11,7 +11,7 @@ scene.add(sun.target);
 function goLevel(to) {
   if (lvl || to === level || deskOpen || pMode) return;
   if (to === "down") foldIntro();
-  sheet.classList.add("closed"); sheet.setAttribute("aria-hidden", "true"); document.body.classList.remove("sheet-open");
+  sheet.classList.add("closed"); sheet.setAttribute("aria-hidden", "true"); sheet.inert = true; document.body.classList.remove("sheet-open");
   if (to === "up") sfcAbort();
   const base = focusHome || { pos: camera.position.clone(), tgt: controls.target.clone() };
   focusHome = null; tween = null; setHover(null); botHover = false;
