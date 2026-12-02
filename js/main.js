@@ -161,7 +161,9 @@ function frame() {
   if (library.visible) updateLibrary(dt, time);
   if (mathRoom.visible) updateMath(dt, time);
   if (lab.visible) {
-    if (!labMerged && nav) mergeLab();
+    // the merge waits for the robot's map of the room; with reduced motion the robot never starts, so the map is drawn here
+    // (without it the lab stayed unmerged for those visitors: about 1,070 draw calls a frame instead of about 310)
+    if (!labMerged) { if (!nav && reduce) buildNav(); if (nav) mergeLab(); }
     if (!reduce) {
       leds.forEach((l, i) => { l.visible = i % 3 !== 1 || Math.sin(time * 3 + i) > -0.3; });
       updateDistill(dt, time);
@@ -211,7 +213,7 @@ function frame() {
     const placed = [];
     hotspots.forEach(hs => {
       v.copy(hs.anchor).project(camera);
-      const off = v.z > 1 || hs.level !== level;
+      const off = v.z > 1 || hs.level !== level || Math.abs(v.y) > 1.02;   // (behind you, or above or below the screen: an unseen tag shouldn't take Tab focus)
       if (off !== hs._off) { hs._off = off; hs.el.hidden = off; }
       if (off) return;
       // keep the whole tag on screen (narrow phones clipped the ones near the edges)

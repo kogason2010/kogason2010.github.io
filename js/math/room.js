@@ -103,6 +103,9 @@ function buildMathLattice() {
   const dirs = [new THREE.Euler(0, 0, 0), new THREE.Euler(0, 0, Math.PI / 2), new THREE.Euler(0, -Math.PI / 2, 0)];
   for (let s = 0; s < LAT.N; s++) for (let mu = 0; mu < 3; mu++) { q.setFromEuler(dirs[mu]); m4.compose(pos(s), q, new THREE.Vector3(1, 1, 1)); links.setMatrixAt(s * 3 + mu, m4); links.setColorAt(s * 3 + mu, new THREE.Color(0x5ff0dc)); }
   holo.add(links); MFX.links = links;
+  // the sites and links stay out of the glow pass (js/core/post.js): hundreds of thin bright rods and dots would blur into
+  // one white blob over the plaquettes, whose brightness is the action the text describes
+  nodes.material.userData.noGlow = links.material.userData.noGlow = true;
   // plaquettes: squares in the xy, yz and zx planes, glowing with their energy 1 - ½Tr U_p
   const sq = new THREE.PlaneGeometry(a * 0.86, a * 0.86);
   const plaqs = new THREE.InstancedMesh(sq, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), LAT.N * 3);

@@ -65,7 +65,8 @@ body {
   background: color-mix(in srgb, var(--sheet) 82%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tag, .tools, .hint { transition: opacity .3s; }
-body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer-events: none; }
+/* (a part that fades out also turns invisible once the fade is done, so Tab can't land on something you can't see) */
+body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 
 .tools {
   position: fixed; z-index: 2;
@@ -253,6 +254,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .hot[hidden] { display: none; }
 .hot { transition: border-color .15s, opacity .2s; }
 .hot.tucked { opacity: 0; pointer-events: none; }
+.hot.tucked:focus-visible { opacity: 1; z-index: 2; }   /* (tucked under a card or a nearer tag: Tab still finds it, so it shows while focused) */
 /* a tag crowded out by a nearer one shrinks to its dot (js/main.js); hovering or focusing it shows the name again */
 .hot.dot { gap: 0; padding: 5px; }
 .hot.dot .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -312,7 +314,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   background: transparent; border: 1px solid transparent; color: #fff; font: 400 12px/1.2 "Segoe UI", var(--body);
   text-shadow: 0 1px 3px rgba(0,0,0,.6); cursor: pointer;
 }
-.dicon:hover, .dicon:focus-visible { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.3); outline: none; }
+.dicon:hover, .dicon:focus-visible { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.3); outline: 2px solid transparent; outline-offset: -2px; }
 .dicon svg { width: 44px; height: 40px; }
 .win {
   position: absolute; width: min(540px, calc(100% - 32px)); max-height: calc(100% - 110px);
@@ -341,7 +343,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .tb-back { font: 500 12px/1 var(--mono); background: #ffffff; color: #18232b; border: 1px solid #c4d0d8; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
 .tb-apps { display: flex; gap: 4px; }
 .tb-app { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.tb-app:hover, .tb-app:focus-visible { background: rgba(0,0,0,.07); outline: none; }
+.tb-app:hover, .tb-app:focus-visible { background: rgba(0,0,0,.07); outline: 2px solid transparent; outline-offset: -2px; }
 .tb-app svg { width: 24px; height: 22px; }
 .tb-app.open::after { content: ""; position: absolute; bottom: 2px; width: 14px; height: 3px; border-radius: 2px; background: #0a5fb4; }
 .launch { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); display: grid; gap: 10px; justify-items: start; padding: 24px; border-radius: 14px; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
@@ -451,7 +453,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .tools #particleBtn[aria-pressed="true"] ~ #levelBtn, .tools #particleBtn[aria-pressed="true"] ~ #lightsBtn { display: none; }   /* (no use to a cloud of points, and the words need their room) */
   .tag { top: calc(60px + env(safe-area-inset-top, 0px)); }
 }
-body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-8px); visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s; }
 .tag { transition: opacity .3s, transform .3s; }
 @media (max-width: 640px) { .hint { border-radius: 14px; } .bot-tip { white-space: normal; max-width: min(280px, calc(100vw - 16px)); } }
 @media (prefers-reduced-motion: reduce) { .sheet, .hot { transition: none; } }
@@ -560,7 +562,7 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .places-menu button { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
 .places-menu button b { font: 600 14px/1.2 var(--display); }
 .places-menu button span { font: 400 12px/1.3 var(--mono); color: var(--ink-soft); }
-.places-menu button:hover, .places-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
+.places-menu button:hover, .places-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: 2px solid transparent; outline-offset: -2px; }   /* (the clear outline turns into a focus ring in high contrast) */
 .places-menu button[aria-current] { cursor: default; background: var(--bg-2); }
 .places-menu button[aria-current] span { color: var(--accent); }
 @media (max-width: 640px) { .places-menu { top: calc(56px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: auto; } }
@@ -620,7 +622,8 @@ body.gl-off #labels, body.gl-off .hint { visibility: hidden; }
 .letterbox::after { bottom: 0; transform: translateY(101%); }
 body.touring .letterbox::before, body.touring .letterbox::after { transform: none; }
 body.touring .tag, body.touring .tools, body.touring .hint, body.touring #labels, body.touring .hud, body.touring .minimap,
-body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important; }
+body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important;
+  visibility: hidden !important; transition: opacity .3s, visibility 0s .3s !important; }   /* (and out of Tab's way: the tour card has its own controls) */
 .tour { position: fixed; z-index: 7; left: 50%; bottom: calc(clamp(26px, 7vh, 70px) + 14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); box-sizing: border-box;
   transform: translate(-50%, 16px); opacity: 0; transition: opacity .35s, transform .35s;
   padding: 14px 16px 14px; border-radius: 16px; color: #e8eef6; background: rgba(9, 14, 22, .8); border: 1px solid rgba(160, 190, 230, .18);
@@ -667,6 +670,18 @@ body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-t
 }
 @media (max-height: 360px) and (min-width: 560px) { .tour-segs { display: none; } }   /* (the step count still shows how far along) */
 @media (prefers-reduced-motion: reduce) { .letterbox::before, .letterbox::after, .tour, .tour-seg i, .tour-seg i::after { transition: none; } }
+/* Windows high contrast (forced colours): fills give way to the system's colours, so anything shown only by a fill would
+   vanish. What's chosen or current takes the system highlight, and the progress bars keep their fill */
+@media (forced-colors: active) {
+  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) * { color: HighlightText; }
+  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on):focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  .tour-seg i { outline: 1px solid CanvasText; }
+  .tour-seg.cur i { outline: 2px solid Highlight; }
+  .tour-seg i::after, .loader-bar i { forced-color-adjust: none; background: Highlight; }
+  .tour.paused .tour-seg.cur i::after { background: GrayText; }
+}
 /* No 3D (index.html): the graphics library didn't load or WebGL is off, so the plain pages are offered instead */
 .no-3d body > :not(.no-3d-card) { display: none !important; }   /* (the half-built lab under it is hidden from screen readers too) */
 .no-3d-card { position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 48px 16px; background: #0f181e; color: #e3ecf1; font: 16px/1.6 var(--body); }
