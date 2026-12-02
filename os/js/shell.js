@@ -113,6 +113,8 @@
   function syncBadge() {
     badge.hidden = unread === 0;
     badge.textContent = String(unread);
+    // the bell's name carries the count it shows (once the badge is in the taskbar's bell)
+    if (badge.parentElement) badge.parentElement.setAttribute('aria-label', unread ? `Notifications: ${unread} unread` : 'Notifications');
   }
   OS.toast = function ({ title, body, iconName, timeout = 6500 }) {
     const t = el('div', { class: 'toast' },
@@ -237,7 +239,7 @@
     iconsEl.style.setProperty('--dw', CELL_W - 4 + 'px');
     iconsEl.replaceChildren(...desktopTargets().map((t) => {
       const r = resolve(t);
-      const b = el('button', { class: 'dicon', type: 'button', 'aria-label': r.title, dataset: { t } }, desktopIcon(t), el('span', {}, r.title));
+      const b = el('button', { class: 'dicon', type: 'button', dataset: { t } }, desktopIcon(t), el('span', {}, r.title));   // (named by its label: the picture is hidden from screen readers)
       b.addEventListener('click', (e) => { e.stopPropagation(); if (suppressClick) return; selectIcon(b, e.ctrlKey || e.metaKey); if (OS.coarse()) OS.launch(t); });
       b.addEventListener('dblclick', () => { if (!suppressClick) OS.launch(t); });
       b.addEventListener('keydown', (e) => {
@@ -366,18 +368,21 @@
   const appsEl = el('div', { class: 'tb-apps' });
   const timeEl = el('span', {});
   const dateEl = el('span', {});
-  const clockBtn = el('button', { class: 'trayb clock', 'data-fly': 'cal', 'aria-label': 'Notifications and calendar', onclick: () => toggleFly('cal') }, timeEl, dateEl);
+  // the clock, the language and Back to lab are named by the words they show (what they do is in their tooltips), so
+  // their names match what's on screen for anyone using speech input
+  const clockBtn = el('button', { class: 'trayb clock', 'data-fly': 'cal', title: 'Notifications and calendar', onclick: () => toggleFly('cal') }, timeEl, dateEl);
   const bellBtn = el('button', { class: 'trayb bell', 'data-fly': 'cal', title: 'Notifications', 'aria-label': 'Notifications', onclick: () => toggleFly('cal') }, glyph('bell'), badge);
+  syncBadge();
   const tray = el('div', { id: 'tray' },
     el('button', { class: 'trayb chev hide-s', 'data-fly': 'over', title: 'Show hidden icons', 'aria-label': 'Show hidden icons', onclick: () => toggleFly('over') }, glyph('chevU')),
-    el('button', { class: 'trayb lang hide-s', title: 'English (United States)\nUS keyboard', 'aria-label': 'Input language: English (United States)', onclick: () => OS.toast({ title: 'Input language', body: 'English (United States), US keyboard. This is the only one installed.', iconName: 'settings', timeout: 4000 }) },
+    el('button', { class: 'trayb lang hide-s', title: 'Input language: English (United States)\nUS keyboard', onclick: () => OS.toast({ title: 'Input language', body: 'English (United States), US keyboard. This is the only one installed.', iconName: 'settings', timeout: 4000 }) },
       el('span', {}, 'ENG'), el('span', {}, 'US')),
     el('button', { class: 'trayb', 'data-fly': 'qs', title: 'Internet access\nSpeakers: 70%\nBattery: 100%', 'aria-label': 'Quick settings', onclick: () => toggleFly('qs') }, glyph('wifi'), glyph('volume'), glyph('battery', 'hide-s')),
     clockBtn,
     bellBtn,
     el('button', { class: 'showdesk', title: 'Show desktop', 'aria-label': 'Show desktop', onclick: () => OS.minimizeAll() }));
   /* Way back to the 3D lab, in the taskbar's empty left corner (zooms back out of the lab's monitor). */
-  const labBtn = el('button', { class: 'tb-lab', title: 'Back to the 3D lab', 'aria-label': 'Back to the lab', onclick: () => OS.launch('lab') },
+  const labBtn = el('button', { class: 'tb-lab', title: 'Back to the 3D lab', onclick: () => OS.launch('lab') },
     el('img', { src: '../favicon.svg', alt: '', draggable: 'false' }), el('span', {}, 'Back to lab'));
   const taskbar = el('footer', { id: 'taskbar' }, el('div', { class: 'tb-side' }, labBtn), el('div', { id: 'tb-center' }, startBtn, searchPill, searchBtn, tvBtn, appsEl), tray);
 

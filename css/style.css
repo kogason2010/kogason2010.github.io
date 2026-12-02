@@ -184,6 +184,17 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   body.world-mode .hint { display: none; }
 }
 @media (pointer: coarse) { body.world-mode .hint { display: none; } }
+/* drive mode on a short screen (a phone held sideways): the panel and map shrink as on a phone held upright, and Fly sits
+   beside Boost instead of above it, so the joystick, the panel, the map and the buttons don't overlap */
+@media (max-height: 500px) {
+  .hud { width: auto; max-width: min(300px, calc(100% - 156px - env(safe-area-inset-right, 0px))); padding: 10px 12px 12px; gap: 4px; }
+  .hud-title { font-size: 18px; } .hud-finds { display: none; } .hud .btn { margin-top: 2px; }
+  .minimap { width: 112px; height: 112px; }
+  .joy { width: 112px; height: 112px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .boost { width: 78px; height: 78px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .boost.fly { width: 62px; height: 62px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); right: calc(max(20px, env(safe-area-inset-right, 0px)) + 90px); }
+}
+@media (max-height: 360px) { .hud .eyebrow { display: none; } .joy { width: 100px; height: 100px; } }   /* (the smallest phones, sideways) */
 
 /* SFC workstation app on the basement PC. The live view is a hole in the window: the 3D column shows through it. */
 .sfcw { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center;
@@ -360,7 +371,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .ws-win { width: min(1080px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; overflow: hidden;
   background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
 .ws-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.ws-title { font: 800 15px/1 var(--display); letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 8px; }
+.ws-title { margin: 0; font: 800 15px/1 var(--display); letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 8px; }   /* (an h2: the windows' section headings are h3) */
 .ws-title::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--glow); }
 .ws-tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
 .ws-tabs button { font: 500 12px/1 var(--mono); padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
@@ -492,7 +503,7 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .hud-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .hud-go > span { flex-basis: 100%; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .hud .hud-go .btn { margin-top: 0; padding: 7px 12px; }
-@media (max-width: 640px) { .hud-go { margin-top: 2px; gap: 4px; } .hud-go > span { display: none; } .hud .hud-go .btn { padding: 6px 10px; } }
+@media (max-width: 640px), (max-height: 500px) { .hud-go { margin-top: 2px; gap: 4px; } .hud-go > span { display: none; } .hud .hud-go .btn { padding: 6px 10px; } }
 
 /* space: the HUD swaps its campus rows for space ones; the Space shortcut shows a lock until it's earned */
 .hud:not(.space) .hud-space, .hud.space .hud-campus { display: none; }
@@ -543,7 +554,9 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .places-btn svg { width: 14px; height: 14px; }
 .places-menu { position: fixed; z-index: 6; top: calc(58px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: min(300px, calc(100vw - 32px));
   display: grid; gap: 2px; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--sheet) 94%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0,0,0,.22); }
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0,0,0,.22);
+  max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overscroll-behavior: contain; }   /* (on a phone held sideways it's taller than the screen: it scrolls) */
 .places-menu button { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; }
 .places-menu button b { font: 600 14px/1.2 var(--display); }
 .places-menu button span { font: 400 12px/1.3 var(--mono); color: var(--ink-soft); }
@@ -587,7 +600,7 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 
 .places-menu .pm-quality { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 10px 12px 4px; border-top: 1px solid var(--line); }
 .places-menu .pm-quality span { flex: 1; font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
 .places-menu .pm-quality button { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 500 12px/1 var(--mono); color: var(--ink); }
-.places-menu .pm-quality button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.places-menu .pm-quality button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
 /* the 3D view was taken away by the device (js/core/scene.js) */
 .gl-lost { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(360px, calc(100% - 32px)); box-sizing: border-box;
@@ -636,5 +649,27 @@ body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-t
   .tour-title { font-size: 19px; }
   .tour-text { font-size: 13.5px; }
   .tour-ctl { flex-wrap: wrap; }
+  /* the end card: the two ways back side by side, and the way on beneath them at full width (in reading order) */
+  .tour-done { display: grid; grid-template-columns: 1fr 1fr; }
+  .tour-done .btn.primary { grid-column: 1 / -1; margin-left: 0; padding: 11px 13px; }
 }
+/* a phone held sideways: little height but plenty of width, so the caption sits beside its buttons and the picture above
+   the card keeps some room (each stop is framed in the space above the card) */
+@media (max-height: 500px) and (min-width: 560px) {
+  .tour { width: min(760px, calc(100% - 32px)); padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-items: end; }
+  .tour-top, .tour-segs { grid-column: 1 / -1; }
+  .tour-ctl { grid-column: 2; grid-row: 2; margin-top: 0; }
+  .tour-title { margin-top: 4px; font-size: 18px; }
+  .tour-text { margin-top: 3px; font-size: 13px; line-height: 1.45; min-height: 0; }
+  .tour-segs { margin-top: 6px; }
+  .tour-done { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tour-done .btn.primary { grid-column: 1 / -1; margin-left: 0; }
+}
+@media (max-height: 360px) and (min-width: 560px) { .tour-segs { display: none; } }   /* (the step count still shows how far along) */
 @media (prefers-reduced-motion: reduce) { .letterbox::before, .letterbox::after, .tour, .tour-seg i, .tour-seg i::after { transition: none; } }
+/* No 3D (index.html): the graphics library didn't load or WebGL is off, so the plain pages are offered instead */
+.no-3d body > :not(.no-3d-card) { display: none !important; }   /* (the half-built lab under it is hidden from screen readers too) */
+.no-3d-card { position: fixed; inset: 0; z-index: 30; overflow: auto; padding: 48px 16px; background: #0f181e; color: #e3ecf1; font: 16px/1.6 var(--body); }
+.no-3d-card > div { max-width: 640px; margin: 0 auto; }
+.no-3d-card h1 { margin: 0 0 12px; font: 800 36px/1 var(--display); letter-spacing: -.02em; }
+.no-3d-card a { color: #6aa6f0; }
