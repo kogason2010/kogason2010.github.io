@@ -91,7 +91,7 @@ function openSection(key) {
   document.getElementById("sheetTitle").textContent = s.title;
   sheetBody.innerHTML = s.html;
   if (sheet.classList.contains("closed")) sheetOpener = document.activeElement;
-  sheet.classList.remove("closed"); sheet.setAttribute("aria-hidden", "false"); document.body.classList.add("sheet-open");
+  sheet.classList.remove("closed"); sheet.setAttribute("aria-hidden", "false"); sheet.inert = false; document.body.classList.add("sheet-open");
   hint.hidden = true;
   focusOn(hotspots.find(x => x.key === key));
   document.getElementById("closeBtn").focus({ preventScroll: true });
@@ -103,7 +103,8 @@ function returnFocus() {
   if (el && el !== document.body && el.isConnected && el.getClientRects().length) el.focus({ preventScroll: true });
 }
 function closeSheet(keepHint) {
-  sheet.classList.add("closed"); sheet.setAttribute("aria-hidden", "true"); document.body.classList.remove("sheet-open");
+  // (inert as well as hidden: the slid-away panel's close button mustn't take Tab focus off-screen)
+  sheet.classList.add("closed"); sheet.setAttribute("aria-hidden", "true"); sheet.inert = true; document.body.classList.remove("sheet-open");
   if (!keepHint && !pMode) hint.hidden = false;
   unfocus();
 }

@@ -65,7 +65,8 @@ body {
   background: color-mix(in srgb, var(--sheet) 82%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tag, .tools, .hint { transition: opacity .3s; }
-body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer-events: none; }
+/* (a part that fades out also turns invisible once the fade is done, so Tab can't land on something you can't see) */
+body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 
 .tools {
   position: fixed; z-index: 2;
@@ -253,6 +254,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .hot[hidden] { display: none; }
 .hot { transition: border-color .15s, opacity .2s; }
 .hot.tucked { opacity: 0; pointer-events: none; }
+.hot.tucked:focus-visible { opacity: 1; z-index: 2; }   /* (tucked under a card or a nearer tag: Tab still finds it, so it shows while focused) */
 /* a tag crowded out by a nearer one shrinks to its dot (js/main.js); hovering or focusing it shows the name again */
 .hot.dot { gap: 0; padding: 5px; }
 .hot.dot .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -451,7 +453,7 @@ body.world-mode .hint { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .tools #particleBtn[aria-pressed="true"] ~ #levelBtn, .tools #particleBtn[aria-pressed="true"] ~ #lightsBtn { display: none; }   /* (no use to a cloud of points, and the words need their room) */
   .tag { top: calc(60px + env(safe-area-inset-top, 0px)); }
 }
-body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-8px); visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s; }
 .tag { transition: opacity .3s, transform .3s; }
 @media (max-width: 640px) { .hint { border-radius: 14px; } .bot-tip { white-space: normal; max-width: min(280px, calc(100vw - 16px)); } }
 @media (prefers-reduced-motion: reduce) { .sheet, .hot { transition: none; } }
@@ -620,7 +622,8 @@ body.gl-off #labels, body.gl-off .hint { visibility: hidden; }
 .letterbox::after { bottom: 0; transform: translateY(101%); }
 body.touring .letterbox::before, body.touring .letterbox::after { transform: none; }
 body.touring .tag, body.touring .tools, body.touring .hint, body.touring #labels, body.touring .hud, body.touring .minimap,
-body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important; }
+body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important;
+  visibility: hidden !important; transition: opacity .3s, visibility 0s .3s !important; }   /* (and out of Tab's way: the tour card has its own controls) */
 .tour { position: fixed; z-index: 7; left: 50%; bottom: calc(clamp(26px, 7vh, 70px) + 14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); box-sizing: border-box;
   transform: translate(-50%, 16px); opacity: 0; transition: opacity .35s, transform .35s;
   padding: 14px 16px 14px; border-radius: 16px; color: #e8eef6; background: rgba(9, 14, 22, .8); border: 1px solid rgba(160, 190, 230, .18);
