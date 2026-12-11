@@ -12,11 +12,12 @@ It's plain HTML, CSS and JavaScript, with no framework and no build step. GitHub
 
 The desktop sorts them into two folders, plus a couple of standalone apps.
 
-**Application Notes**: published Shimadzu application notes, retold as interactive 3D.
+**Application Notes**: Shimadzu application notes and original application studies, retold as interactive 3D.
 
 - **[Strand by Strand](https://github.com/kogason2010/lcms-2050-oligos)**: four notes on confirming synthetic oligonucleotides with the LCMS-2050 single quadrupole mass spectrometer.
 - **[Exposed: EPSA by SFC](https://github.com/kogason2010/nexera-uc-epsa)**: measuring experimental polar surface area with supercritical fluid chromatography.
 - **[Nexera IC Applications](https://github.com/kogason2010/nexera-ic-applications)**: published IC methods told through 3D ions, with an ion atlas and a methods table.
+- **[Anions in Lithium Carbonate](https://github.com/kogason2010/lithium-carbonate-ic)**: an application study of seven trace anions in lithium carbonate by suppressed IC, with interactive chromatograms, calibration and spike recovery.
 
 **Instrument Explainers**: how the instruments themselves work.
 

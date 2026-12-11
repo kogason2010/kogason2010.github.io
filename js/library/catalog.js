@@ -47,6 +47,13 @@ const APP_NOTES = [
     url: "https://kogason2010.github.io/nexera-ic-applications/",
   },
   {
+    id: "lithium-carbonate-ic", shelf: "ic", cover: "#c9ccd2",
+    title: "Anions in Lithium Carbonate", subtitle: "Seven inorganic anions by suppressed IC",
+    summary: "An application study: seven inorganic anions in lithium carbonate by suppressed IC, with interactive chromatograms, five-level calibrations and spike recovery, plus what limits the reporting level and how to lower it.",
+    sources: [],
+    url: "https://kogason2010.github.io/lithium-carbonate-ic/",
+  },
+  {
     id: "hplc-detectors", shelf: "lc", cover: "#2c3e6b",
     title: "Inside the HPLC Detector", subtitle: "UV/DAD, fluorescence, RI, ELSD and MS",
     summary: "An interactive 3D guide to the chemistry behind five kinds of HPLC detector.",
