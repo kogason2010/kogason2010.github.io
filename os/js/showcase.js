@@ -36,7 +36,7 @@
       function section(title, desc, note, apps) {
         if (!apps.length) return null;
         return el('section', { class: 'sc-sec' },
-          el('div', { class: 'sc-sec-h' }, el('h3', {}, title), el('span', { class: 'sc-count' }, plural(apps.length, 'project'))),
+          el('div', { class: 'sc-sec-h' }, el('h2', {}, title), el('span', { class: 'sc-count' }, plural(apps.length, 'project'))),   // (a section of its own, beside the featured project)
           desc ? el('p', { class: 'sc-sec-d' }, desc) : null,
           el('div', { class: 'sc-grid' }, apps.map(card)),
           note ? el('p', { class: 'sc-note' }, note) : null);
@@ -98,21 +98,21 @@
                 a.url ? el('a', { class: 'btn', href: a.url, target: '_blank', rel: 'noopener' }, glyph('external'), 'Live site') : null,
                 a.source ? el('a', { class: 'btn', href: a.source, target: '_blank', rel: 'noopener' }, glyph('code'), 'Source') : null))),
           a.shots.length ? el('section', { class: 'sc-sec' },
-            el('div', { class: 'sc-sec-h' }, el('h3', {}, 'Screenshots'), el('span', { class: 'sc-count' }, plural(a.shots.length, 'image'))),
+            el('div', { class: 'sc-sec-h' }, el('h2', {}, 'Screenshots'), el('span', { class: 'sc-count' }, plural(a.shots.length, 'image'))),   // (the project's sections sit under its h1)
             el('div', { class: 'sc-shots' }, a.shots.map((s, i) => el('button', { class: 'sc-shot', onclick: () => OS.openPhotos(a.id, i), 'aria-label': `Open screenshot ${i + 1}: ${s.caption}` },
               img(s.src), el('span', {}, s.caption))))) : null,
           el('div', { class: 'sc-cols' },
             el('section', { class: 'sc-about' },
-              el('h3', {}, 'About this project'),
+              el('h2', {}, 'About this project'),
               a.description ? el('p', {}, a.description) : null,
               a.tip ? el('p', { class: 'dt-tip' }, glyph('info'), el('span', {}, a.tip)) : null,
-              a.stack && a.stack.length ? el('div', {}, el('h4', {}, 'Built with'), OS.chips(a.stack)) : null,
+              a.stack && a.stack.length ? el('div', {}, el('h3', {}, 'Built with'), OS.chips(a.stack)) : null,
               g && g.note ? el('p', { class: 'sc-note' }, g.note) : null),
             el('section', { class: 'sc-facts' },
-              el('h3', {}, 'Details'),
+              el('h2', {}, 'Details'),
               el('dl', { class: 'kv' }, details.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))))),
           siblings.length ? el('section', { class: 'sc-sec' },
-            el('div', { class: 'sc-sec-h' }, el('h3', {}, 'More in ' + g.title)),
+            el('div', { class: 'sc-sec-h' }, el('h2', {}, 'More in ' + g.title)),
             el('div', { class: 'sc-grid' }, siblings.map(card))) : null));
       }
 
@@ -143,7 +143,7 @@
         root.replaceChildren(el('div', { class: 'ph-gallery' },
           el('div', { class: 'ph-top' }, el('h1', {}, 'Gallery'), el('span', { class: 'sc-count' }, plural(list.reduce((n, a) => n + a.shots.length, 0), 'screenshot'))),
           list.length ? list.map((a) => el('section', { class: 'ph-album' },
-            el('div', { class: 'sc-sec-h' }, el('h3', {}, appIcon(a), el('span', {}, a.title)),
+            el('div', { class: 'sc-sec-h' }, el('h2', {}, appIcon(a), el('span', {}, a.title)),   // (each album sits straight under the Gallery heading)
               el('button', { class: 'pill', onclick: () => OS.launch(a.id) }, el('span', {}, 'Open app'), glyph('chevR'))),
             el('div', { class: 'ph-grid' }, a.shots.map((s, i) => el('button', { class: 'ph-th', 'aria-label': s.caption, title: s.caption, onclick: () => { album = a.id; idx = i; render(); } }, img(s.src))))))
             : el('p', { class: 'empty' }, 'No screenshots yet.')));
