@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace Anions in Lithium Carbonate by Suppressed Ion Chromatography</title>
+<meta name="description" content="An interactive application study: seven trace anions in lithium carbonate by suppressed ion chromatography, with the real chromatograms, calibration and spike recovery.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kogason2010.github.io/lithium-carbonate-ic/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Trace Anions in Lithium Carbonate by Suppressed Ion Chromatography">
+<meta property="og:description" content="Seven trace anions in lithium carbonate by suppressed ion chromatography, with interactive chromatograms, calibration and spike recovery.">
+<meta property="og:url" content="https://kogason2010.github.io/lithium-carbonate-ic/">
+<meta name="theme-color" content="#07090d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <a class="nav__brand" href="#top">Anions in Li₂CO₃<span>Suppressed IC</span></a>
+  <div class="nav__links">
+    <a href="#why">Why</a><a href="#method">Method</a><a href="#separation">Separation</a>
+    <a href="#calibration">Calibration</a><a href="#results">Results</a><a href="#recovery">Recovery</a><a href="#conclusions">Conclusions</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="hero" aria-hidden="true"></canvas>
+  <div class="hero__legend" aria-hidden="true">
+    Li⁺<i style="background:#cfd8ff"></i><br>CO₃²⁻<i style="background:#ff7f6e"></i><br>trace anions<i style="background:#63d3ff"></i>
+  </div>
+  <div class="hero__inner">
+    <div class="eyebrow">Application study · Nexera IC</div>
+    <h1>Trace Anions in Lithium Carbonate</h1>
+    <p class="hero__sub">Seven inorganic anions determined by suppressed ion chromatography, with direct injection and no matrix removal.</p>
+    <div class="stats">
+      <div class="stat"><b>7</b><span>anions, one run</span></div>
+      <div class="stat"><b>11 min</b><span>run time</span></div>
+      <div class="stat"><b>R² ≥ 0.9997</b><span>1–100 ppm</span></div>
+      <div class="stat"><b>95%</b><span>spike recovery</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="block" id="why">
+  <div class="block__head reveal">
+    <div><span class="num">01 / Why</span><h2>Why measure anions in lithium carbonate</h2></div>
+    <p>Lithium carbonate is one of the main starting materials for lithium-ion battery cathodes, and its purity carries straight through into the finished cell. Both lithium suppliers and battery recyclers test it for anionic impurities such as chloride, fluoride and sulfate. Ion chromatography measures all seven common inorganic anions in a single injection.</p>
+  </div>
+  <div class="cards reveal">
+    <div class="card"><h3>A matrix matched to the eluent</h3><p>A dissolved lithium carbonate sample is mostly carbonate, the same ion the carbonate/bicarbonate eluent is made from. It passes through the suppressor as carbonic acid and shows up only as baseline disturbances, which leaves the anions of interest free to separate.</p></div>
+    <div class="card"><h3>Simple preparation</h3><p>The salt is dissolved in water and injected directly. There is no digestion, extraction or matrix removal step.</p></div>
+    <div class="card"><h3>Accuracy confirmed by spiking</h3><p>A known amount of every anion is added to the sample. Matrix interference would show up as low or high recovery; all seven anions recovered at 95%.</p></div>
+  </div>
+  <div class="ions reveal" id="ion-list" aria-label="Anions measured"></div>
+</section>
+
+<section class="block" id="method">
+  <div class="block__head reveal">
+    <div><span class="num">02 / Method</span><h2>Conditions</h2></div>
+    <p>Conditions follow EPA Method 300.0 for inorganic anions. The eluent is mixed online from a concentrate, and an electrodialytic suppressor removes the eluent's conductivity before the detector.</p>
+  </div>
+  <div class="cards reveal">
+    <div class="card"><span class="k">System</span><div class="v">Nexera IC<small>IC-150 integrated IC, SI-150 autosampler</small></div></div>
+    <div class="card"><span class="k">Column</span><div class="v">Shodex IC SI-90 4E<small>9 µm, 4.0 × 250 mm</small></div></div>
+    <div class="card"><span class="k">Eluent</span><div class="v">1.8 mM Na₂CO₃ + 1.7 mM NaHCO₃<small>18 / 17 mM concentrate, diluted 1:10 online with water</small></div></div>
+    <div class="card"><span class="k">Flow · Temperature</span><div class="v">1.5 mL/min · 30 °C<small>Conductivity cell at 33 °C</small></div></div>
+    <div class="card"><span class="k">Suppressor</span><div class="v">Electrodialytic, 180 mA<small>Suppressed conductivity detection</small></div></div>
+    <div class="card"><span class="k">Injection · Run</span><div class="v">50 µL · 11 min<small>Every solution injected twice</small></div></div>
+  </div>
+  <div class="steps reveal">
+    <div class="step"><h3>Standards</h3><p>A seven-anion mix from Inorganic Ventures (1,000 ppm of each anion) was diluted to 1, 5, 10, 50 and 100 ppm.</p></div>
+    <div class="step"><h3>Sample</h3><p>1.0 g of reagent-grade lithium carbonate was dissolved to 1 L in deionized water, giving 1.0 g/L. It was injected without further dilution.</p></div>
+    <div class="step"><h3>Spike</h3><p>The 1.0 g/L sample was mixed 1:1 with the 100 ppm standard. The result holds 0.5 g/L lithium carbonate and should read 50 ppm of each anion.</p></div>
+  </div>
+</section>
+
+<section class="block" id="separation">
+  <div class="block__head reveal">
+    <div><span class="num">03 / Separation</span><h2>Chromatograms</h2></div>
+    <p>Detector traces as recorded. Turn traces on and off, hover for values, and drag across the plot to zoom (double-click to reset).</p>
+  </div>
+  <div class="panel reveal">
+    <div class="toolbar" id="chrom-presets" role="group" aria-label="Views">
+      <span class="label-sm">View</span>
+      <button class="chip" data-preset="std" aria-pressed="true">Standard</button>
+      <button class="chip" data-preset="sample">Sample vs blank</button>
+      <button class="chip" data-preset="spike">Spike vs 50 ppm standard</button>
+    </div>
+    <div class="toolbar" id="chrom-traces" role="group" aria-label="Traces"></div>
+    <div class="plot plot--chrom" id="chrom"><canvas></canvas><div class="readout"></div></div>
+    <p class="caption" id="chrom-caption"></p>
+  </div>
+</section>
+
+<section class="block" id="calibration">
+  <div class="block__head reveal">
+    <div><span class="num">04 / Calibration</span><h2>Calibration</h2></div>
+    <p>Each anion was calibrated from 1 to 100 ppm with duplicate injections and an unweighted quadratic fit. Pick an anion to see its curve and how well each standard reads back.</p>
+  </div>
+  <div class="panel reveal">
+    <div class="toolbar" id="cal-pick" role="group" aria-label="Anion"></div>
+    <div class="split">
+      <div class="plot plot--cal" id="cal"><canvas></canvas><div class="readout"></div></div>
+      <div>
+        <div class="eq" id="cal-eq"></div>
+        <div class="table-wrap"><table class="data" id="cal-table"></table></div>
+      </div>
+    </div>
+    <p class="caption">Accuracy = back-calculated concentration ÷ nominal. The fit is excellent overall (R² ≥ 0.9997), but an unweighted fit is driven by the large standards, so the 1 and 5 ppm levels read back less accurately. For trace work, a weighted fit or a separate low-range curve would tighten the bottom end.</p>
+  </div>
+</section>
+
+<section class="block" id="results">
+  <div class="block__head reveal">
+    <div><span class="num">05 / Results</span><h2>Sample results</h2></div>
+    <p>None of the seven anions reached the 1 ppm lowest standard in the 1.0 g/L lithium carbonate solution. Converted back to the solid, every anion is below 1,000 µg/g (0.1%).</p>
+  </div>
+  <div class="panel reveal">
+    <div class="table-wrap"><table class="data" id="res-table"></table></div>
+    <p class="caption">Result in solid = concentration in solution ÷ 1.0 g/L. n.d. = not detected (peak area below 30, about 5% of the 1 ppm standard).</p>
+    <div class="callout">
+      <p><b>Negative peak at the sulfate retention time.</b> Both lithium carbonate injections show a negative peak at 9.45 minutes, exactly at sulfate's retention time, and the water blanks do not. A published study saw the same dip in lithium carbonate samples and traced it to sulfate impurity in the carbonate eluent concentrate, at a higher level than the sample's own sulfate [1]. Here the dip is about half the size of the 1 ppm sulfate peak, so sulfate below about 0.5 ppm (500 µg/g in the solid) would be hidden. Eluent from a cleaner concentrate lot, or electrolytically generated eluent, avoids it. A second dip at 6.2 minutes, also seen only in the lithium carbonate runs, falls between nitrate and phosphate and does not affect any anion. See the <a href="#separation" data-goto="sample">sample vs blank view</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="recovery">
+  <div class="block__head reveal">
+    <div><span class="num">06 / Recovery</span><h2>Spike recovery</h2></div>
+    <p>Each anion was spiked at 50 ppm into 0.5 g/L lithium carbonate. Recoveries of 94.5–95.3% fall well inside the 80–120% acceptance range of EPA Method 300.0.</p>
+  </div>
+  <div class="big reveal">
+    <div><b class="ok">94.5–95.3%</b><span>Spike recovery, all seven anions</span></div>
+    <div><b>&lt; 0.2%</b><span>Difference between duplicate spike injections</span></div>
+    <div><b>80–120%</b><span>EPA Method 300.0 acceptance range</span></div>
+  </div>
+  <div class="panel reveal">
+    <div class="toolbar" id="bar-legend"></div>
+    <div class="plot plot--bars" id="bars"><canvas></canvas><div class="readout"></div></div>
+    <p class="caption">Recovery = spike peak area ÷ peak area of a 50 ppm check standard injected with the spiked samples, which corrects for detector response drift over the sequence. All seven anions recovered equally, so 0.5 g/L lithium carbonate caused no measurable matrix effect.</p>
+  </div>
+</section>
+
+<section class="block" id="conclusions">
+  <div class="block__head reveal">
+    <div><span class="num">07 / Conclusions</span><h2>Conclusions</h2></div>
+    <p>Lithium carbonate is a well-behaved matrix for suppressed anion IC. The practical limits come from the calibration range, eluent purity and response stability over long sequences, not from the sample itself.</p>
+  </div>
+  <div class="cards reveal">
+    <div class="card"><h3>No matrix interference</h3><p>All seven anions separate in 11 minutes, and a 50 ppm spike recovers at 95% in 0.5 g/L lithium carbonate.</p></div>
+    <div class="card"><h3>Lowering the reporting limit</h3><p>At 1.0 g/L, the 1 ppm lowest standard means a reporting limit of 1,000 µg/g, far above the single-digit mg/kg levels reported in ACS-grade lithium carbonate [1]. Lithium carbonate dissolves to about 13 g/L [2], but the column overloads well before that: the published method had to stay at or below 4 g/L [1]. The bigger gains are 0.05–0.5 ppm standards with a low-range curve, and a carbonate removal device after the suppressor to shrink the carbonate peak and background [1]. Raise the sample concentration only as far as phosphate and sulfate keep their retention times.</p></div>
+    <div class="card"><h3>Calibration checks</h3><p>Detector response rose by nearly 20% over a long sequence. Quantifying the spikes against a check standard run alongside them corrects for this; against the initial calibration alone, the same spikes read 111–113%. A calibration check every ten injections is recommended.</p></div>
+    <div class="card"><h3>Eluent purity and sample handling</h3><p>Sulfate in the eluent concentrate can mask sulfate in the sample, as the dip at 9.45 minutes shows. Lithium carbonate solutions are alkaline and pick up acid gases from the air, so prepare samples and spikes fresh and inject them soon after [1].</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Data processed in LabSolutions. Traces are shown as recorded: 0.5 s sampling, suppressed conductivity in µS/cm.</p>
+  <p>Independent, unofficial project. Not affiliated with, sponsored or endorsed by Shimadzu Corporation. Nexera is a trademark of Shimadzu Corporation; other names are trademarks of their owners.</p>
+  <p>[1] Thermo Fisher Scientific, Application Note 001967 (2023): Determination of inorganic anions in saturated lithium carbonate solution. [2] Lithium carbonate solubility, 1.31 wt% at 20 °C: <a href="https://pubchem.ncbi.nlm.nih.gov/compound/Lithium-carbonate#section=Solubility">PubChem</a>.</p>
+  <p><a href="https://kogason2010.github.io/">kogason2010.github.io</a> · <a href="https://github.com/kogason2010/lithium-carbonate-ic">Source on GitHub</a></p>
+</footer>
+
+<script src="data/lc-data.js"></script>
+<script src="js/main.js"></script>
+<script type="module" src="js/hero.js"></script>
+</body>
+</html>

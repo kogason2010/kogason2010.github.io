@@ -68,6 +68,7 @@ const PROJECT_URLS = {
   "hplc-detectors": "https://kogason2010.github.io/hplc-detectors/",
   "nexera-ic": "https://kogason2010.github.io/nexera-ic/",
   "nexera-ic-applications": "https://kogason2010.github.io/nexera-ic-applications/",
+  "lithium-carbonate-ic": "https://kogason2010.github.io/lithium-carbonate-ic/",
   "lcms-2050-oligos": "https://kogason2010.github.io/lcms-2050-oligos/",
   "nexera-uc-epsa": "https://kogason2010.github.io/nexera-uc-epsa/",
   solvane: "https://kogason2010.github.io/solvane/",

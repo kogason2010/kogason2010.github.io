@@ -52,7 +52,7 @@ window.PORTFOLIO = {
       id: "appnotes",
       title: "Application Notes",
       description:
-        "Interactive companions to published Shimadzu application notes: the methods, conditions and results, retold in real-time 3D.",
+        "Interactive companions to Shimadzu application notes and original application studies: the methods, conditions and results, retold in real-time 3D.",
       note:
         "Independent, unofficial projects. Not affiliated with, sponsored or endorsed by Shimadzu Corporation.",
     },
@@ -123,6 +123,25 @@ window.PORTFOLIO = {
         ["media/nexera-ic-applications/2.webp", "The ion atlas: every ion as a 3D model"],
         ["media/nexera-ic-applications/3.webp", "Three methods, side by side"],
         ["media/nexera-ic-applications/4.webp", "EPA 300.1 Part A: seven anions in one twenty-minute run"],
+      ],
+    },
+    {
+      type: "github",
+      repo: "kogason2010/lithium-carbonate-ic",
+      title: "Anions in Lithium Carbonate",
+      group: "appnotes",
+      bundle: true,
+      icon: "icons/lithium-carbonate-ic.svg",
+      description:
+        "An application study: seven trace anions in lithium carbonate by suppressed ion chromatography on the Nexera IC, with interactive chromatograms, calibration curves and spike recovery.",
+      tip: "Drag across a chromatogram to zoom, and pick an anion to see its calibration curve.",
+      stack: ["three.js", "Canvas 2D", "No build step"],
+      updated: "2026-12-10",
+      shots: [
+        ["media/lithium-carbonate-ic/1.webp", "Trace anions in lithium carbonate by suppressed IC"],
+        ["media/lithium-carbonate-ic/2.webp", "The lithium carbonate sample against the water blank"],
+        ["media/lithium-carbonate-ic/3.webp", "Five-level calibration for each of the seven anions"],
+        ["media/lithium-carbonate-ic/4.webp", "Spike recovery of 94.5–95.3% for all seven anions"],
       ],
     },
 

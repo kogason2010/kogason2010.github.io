@@ -31,7 +31,7 @@ const SECTIONS = {
       <div class="row"><span class="k">Featured applications</span><span class="v">Drinking-water analysis following EPA Method 300.1 · high-sensitivity analysis with a cation suppressor</span></div>
       <div class="row"><span class="k">IC workstation</span><span class="v">The computer on the bench compares column types, scales a method and shows a typical separation</span></div>
       <a class="cta" href="https://kogason2010.github.io/nexera-ic/" target="_blank" rel="noopener" data-launch="nexera-ic">Open the Nexera IC project</a>
-      <p>Also see <a href="https://kogason2010.github.io/nexera-ic-applications/" target="_blank" rel="noopener" data-launch="nexera-ic-applications">Nexera IC Applications</a> and <a href="https://www.shimadzu.com/an/products/liquid-chromatography/ion-chromatograph/nexera-ic/index.html" target="_blank" rel="noopener">Shimadzu's product page</a>. For research use only.</p>`
+      <p>Also see <a href="https://kogason2010.github.io/nexera-ic-applications/" target="_blank" rel="noopener" data-launch="nexera-ic-applications">Nexera IC Applications</a>, <a href="https://kogason2010.github.io/lithium-carbonate-ic/" target="_blank" rel="noopener" data-launch="lithium-carbonate-ic">Anions in Lithium Carbonate</a> and <a href="https://www.shimadzu.com/an/products/liquid-chromatography/ion-chromatograph/nexera-ic/index.html" target="_blank" rel="noopener">Shimadzu's product page</a>. For research use only.</p>`
   },
   hplc: {
     kicker: "Back bench · HPLC",
