@@ -144,6 +144,63 @@ window.PORTFOLIO = {
         ["media/lithium-carbonate-ic/4.webp", "Spike recovery of 94.5–95.3% for all seven anions"],
       ],
     },
+    {
+      type: "website",
+      id: "tea-catechins",
+      title: "Tea Leaf Catechins",
+      group: "appnotes",
+      url: "https://kogason2010.github.io/notes/tea-catechins/",
+      run: "../notes/tea-catechins/index.html",
+      source: "https://github.com/kogason2010/kogason2010.github.io/tree/main/notes/tea-catechins",
+      icon: "icons/tea-catechins.svg",
+      description:
+        "Compare ten catechins and caffeine in Yabukita and Benifuuki leaves on the Nexera X3. Explore the gradient, detector channels, calibration ranges and repeatability.",
+      tip: "Choose a compound to compare the two cultivars, then inspect its calibration range and precision. Select Loop for a repeating tour.",
+      stack: ["three.js", "HPLC–PDA", "No build step"],
+      updated: "2026-12-18",
+      shots: [
+        ["media/tea-catechins/1.jpg", "Tea Leaf Catechins · Two tea cultivars by HPLC–PDA"],
+        ["media/tea-catechins/2.jpg", "Leaf content by cultivar"],
+      ],
+    },
+    {
+      type: "website",
+      id: "coffee-aroma",
+      title: "Coffee by Aroma",
+      group: "appnotes",
+      url: "https://kogason2010.github.io/notes/coffee-aroma/",
+      run: "../notes/coffee-aroma/index.html",
+      source: "https://github.com/kogason2010/kogason2010.github.io/tree/main/notes/coffee-aroma",
+      icon: "icons/coffee-aroma.svg",
+      description:
+        "Follow coffee volatiles from headspace SPME to the GCMS-TQ8040 NX. Inspect four MRM transitions and test what the published classification scores can tell us.",
+      tip: "Pick a compound to explore its transition, or hold out an Arabica brand to see the reported score. Select Loop for a repeating tour.",
+      stack: ["three.js", "GC–MS/MS", "No build step"],
+      updated: "2026-12-18",
+      shots: [
+        ["media/coffee-aroma/1.jpg", "Coffee by Aroma · Arabica and Robusta by GC-MS/MS"],
+        ["media/coffee-aroma/2.jpg", "Aroma markers and MRM transitions"],
+      ],
+    },
+    {
+      type: "website",
+      id: "beer-uv-vis",
+      title: "Beer Color & Bitterness",
+      group: "appnotes",
+      url: "https://kogason2010.github.io/notes/beer-uv-vis/",
+      run: "../notes/beer-uv-vis/index.html",
+      source: "https://github.com/kogason2010/kogason2010.github.io/tree/main/notes/beer-uv-vis",
+      icon: "icons/beer-uv-vis.svg",
+      description:
+        "Compare four beers by UV-Vis absorbance. Explore SRM, EBC and bitterness units, then recheck the published turbidity screen with an interactive calculator.",
+      tip: "Select sample D in the color check to see why its filtered absorbance still warrants review. Select Loop for a repeating tour.",
+      stack: ["three.js", "UV–Vis", "No build step"],
+      updated: "2026-12-18",
+      shots: [
+        ["media/beer-uv-vis/1.jpg", "Beer Color & Bitterness · Three wavelengths on the UV-1900i"],
+        ["media/beer-uv-vis/2.jpg", "Checking color and turbidity"],
+      ],
+    },
 
     /* ---------- Instrument Explainers folder ---------- */
     {

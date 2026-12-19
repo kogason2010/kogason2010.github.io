@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tea Leaf Catechins · HPLC–PDA | kogason2010</title>
+  <meta name="description" content="Compare ten catechins and caffeine in Yabukita and Benifuuki leaves on the Nexera X3. Explore the gradient, detector channels, calibration ranges and repeatability.">
+  <link rel="canonical" href="https://kogason2010.github.io/notes/tea-catechins/">
+  <link rel="icon" href="../../os/icons/tea-catechins.svg">
+  <link rel="stylesheet" href="../study.css">
+  <script defer src="../../instruments/viewer/three.min.js"></script>
+  <script defer src="../specimen.js"></script>
+  <script defer src="../tour.js"></script>
+  <script defer src="study.js"></script>
+</head>
+<body class="tea">
+  <header>
+    <span class="series"><svg width="36" height="24" viewBox="0 0 36 24" aria-hidden="true"><path d="M0 20H6L10 9L14 20H17L22 2L26 20L29 14L32 20H36" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+      Beverage studies <b>01</b></span>
+    <span class="tech">HPLC–PDA</span>
+    <a href="https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13995/an_l583_en.pdf" target="_blank" rel="noopener" title="Open the original application note in a new tab"><span>Shimadzu </span>L583A ↗</a>
+  </header>
+  <main>
+    <section data-label="Study">
+      <div class="intro">
+        <div class="kicker">Nexera X3 &nbsp; / &nbsp; HPLC–PDA</div>
+        <h1>Tea leaf<br><em>catechins</em></h1>
+        <p>Which compounds distinguish two green teas? Follow a leaf extract through the column, then compare Yabukita and Benifuuki at two wavelengths.</p>
+        <button class="enter" type="button">Explore the method <span aria-hidden="true">→</span></button>
+      </div>
+      <figure class="plate">
+        <div class="dial">
+          <img src="../../os/icons/tea-catechins.svg" alt="" width="100" height="100">
+        </div>
+        <figcaption><strong>Camellia sinensis</strong> · Tea shoots · Illustration</figcaption>
+      </figure>
+    </section>
+    <section data-label="Gradient" hidden>
+      <div class="copy">
+        <div class="kicker">Nexera X3 · 30 min</div>
+        <h2>Two views of <em>one run</em></h2>
+        <p>The photodiode array records two channels. Read gallocatechin and epigallocatechin at 242 nm and the other nine targets at 272 nm.</p>
+        <dl>
+          <dt>Column</dt><dd>Shim-pack GIST C18<br>150 × 4.6 mm, 3 µm</dd>
+          <dt>Flow</dt><dd>0.8 mL/min at 40 °C</dd>
+          <dt>Injection</dt><dd>10 µL of diluted extract</dd>
+          <dt>Phase A</dt><dd>0.2% phosphoric acid in water</dd>
+          <dt>Phase B</dt><dd>Methanol / acetonitrile, 15:5 v/v</dd>
+        </dl>
+        <small>L583A · Fig. 1 and Table 2</small>
+      </div>
+      <div class="panel">
+        <h3>Solvent program <span>% B · min</span></h3>
+        <div id="program"></div>
+        <p>Hold at 20% B for 10 min, reach 35% at 12.5 min and hold to 20 min. The wash starts at 20.01 min with 70% B. At 25.01 min the system returns to 20% B.</p>
+        <small>Programmed composition at the pump. The actual gradient reaches the column later.</small>
+      </div>
+    </section>
+    <section data-label="Results" hidden>
+      <div class="copy">
+        <div class="kicker">L583A · Table 5</div>
+        <h2>What’s in <em>the leaf?</em></h2>
+        <p>EGCG is the most abundant measured catechin in both samples. The two methylated catechins have numerical results only in Benifuuki.</p>
+        <label>Compound <select id="compound"></select></label>
+        <div id="difference" class="reading" aria-live="polite"></div>
+        <small>Values refer to leaf mass. A brewed cup would require a separate measurement.</small>
+      </div>
+      <div class="panel">
+        <h3>Ten catechins and caffeine <span>g / 100 g</span></h3>
+        <table class="bars">
+          <thead><tr><th>Target</th><th>Yabukita</th><th>Benifuuki</th></tr></thead>
+          <tbody id="contents"></tbody>
+        </table>
+        <small>Bars share a 0–9 g/100 g scale. &lt; LLOQ means below the lower limit of quantitation. Caffeine is listed separately from the catechins.</small>
+      </div>
+    </section>
+    <section data-label="Precision" hidden>
+      <div class="copy">
+        <div class="kicker">Nexera X3 · PDA</div>
+        <h2>How repeatable <em>was it?</em></h2>
+        <p>Compare the variation in seven preparations with the calibration range of the selected analyte. These two checks answer different questions.</p>
+        <label>Compound <select id="precision"></select></label>
+        <p id="precisionNote" class="reading" aria-live="polite"></p>
+        <small>Independent companion to M. Kawashima, Shimadzu L583A, Tables 1–5. Research use only.</small>
+      </div>
+      <div class="panel">
+        <h3>Performance record <span id="channel"></span></h3>
+        <dl id="performance"></dl>
+        <p>The calibration range describes standards in solution. Relative standard deviation (RSD) measures the spread of the repeat results relative to their mean.</p>
+        <small>Tables 3 and 4 · A dash marks an unreported RSD. A high R² alone cannot establish accuracy or recovery.</small>
+      </div>
+    </section>
+    <noscript>This interactive study needs JavaScript. Use the source link above to read the original note.</noscript>
+  </main>
+  <footer aria-label="Study controls"></footer>
+</body>
+</html>

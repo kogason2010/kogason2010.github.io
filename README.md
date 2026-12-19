@@ -18,6 +18,11 @@ The desktop sorts them into two folders, plus a couple of standalone apps.
 - **[Exposed: EPSA by SFC](https://github.com/kogason2010/nexera-uc-epsa)**: measuring experimental polar surface area with supercritical fluid chromatography.
 - **[Nexera IC Applications](https://github.com/kogason2010/nexera-ic-applications)**: published IC methods told through 3D ions, with an ion atlas and a methods table.
 - **[Anions in Lithium Carbonate](https://github.com/kogason2010/lithium-carbonate-ic)**: an application study of seven trace anions in lithium carbonate by suppressed IC, with interactive chromatograms, calibration and spike recovery.
+- **[Tea Leaf Catechins](notes/tea-catechins/)** · Compare ten catechins and caffeine in Yabukita and Benifuuki leaves on the Nexera X3. Explore the gradient, detector channels, calibration ranges and repeatability.
+- **[Coffee by Aroma](notes/coffee-aroma/)** · Follow coffee volatiles from headspace SPME to the GCMS-TQ8040 NX. Inspect four MRM transitions and test what the published classification scores can tell us.
+- **[Beer Color & Bitterness](notes/beer-uv-vis/)** · Compare four beers by UV-Vis absorbance. Explore SRM, EBC and bitterness units, then recheck the published turbidity screen with an interactive calculator.
+
+The three [beverage studies](notes/README.md) live in this repository. Each has an interactive 3D illustration, a guided tour, a **Loop** control and a link to the original paper.
 
 **Instrument Explainers**: how the instruments themselves work.
 
