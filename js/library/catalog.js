@@ -19,6 +19,27 @@ const LIB_SHELVES = [
 // cover: the book's colour on the shelf. url: the site to open in the reader.
 const APP_NOTES = [
   {
+    id: "tea-catechins", shelf: "lc", cover: "#23604d",
+    title: "Tea Leaf Catechins", subtitle: "Two tea cultivars by HPLC–PDA",
+    summary: "Compare ten catechins and caffeine in Yabukita and Benifuuki leaves on the Nexera X3. Explore the gradient, detector channels, calibration ranges and repeatability.",
+    sources: ["Shimadzu L583A"],
+    url: "notes/tea-catechins/index.html",
+  },
+  {
+    id: "coffee-aroma", shelf: "gc", cover: "#8c4228",
+    title: "Coffee by Aroma", subtitle: "Arabica and Robusta by GC-MS/MS",
+    summary: "Follow coffee volatiles from headspace SPME to the GCMS-TQ8040 NX. Inspect four MRM transitions and test what the published classification scores can tell us.",
+    sources: ["Shimadzu 01-01123-EN"],
+    url: "notes/coffee-aroma/index.html",
+  },
+  {
+    id: "beer-uv-vis", shelf: "spec", cover: "#88510a",
+    title: "Beer Color & Bitterness", subtitle: "Three wavelengths on the UV-1900i",
+    summary: "Compare four beers by UV-Vis absorbance. Explore SRM, EBC and bitterness units, then recheck the published turbidity screen with an interactive calculator.",
+    sources: ["Shimadzu A622"],
+    url: "notes/beer-uv-vis/index.html",
+  },
+  {
     id: "lcms-2050-oligos", shelf: "lcms", cover: "#7a2430",
     title: "Strand by Strand", subtitle: "Confirming synthetic oligonucleotides on the LCMS-2050",
     summary: "A scroll-driven 3D walkthrough of four Shimadzu application notes on confirming synthetic oligonucleotides with the LCMS-2050 single-quadrupole mass spectrometer: charge states, ion-pair and ion-pair-free reversed phase, and HILIC.",

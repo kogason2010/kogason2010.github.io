@@ -4,10 +4,13 @@
 "use strict";
 
 const libEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const libSearchText = s => s.toLowerCase().replace(/[‐‑–—]/g, "-").trim();
 function noteCard(n) {
-  return `<article class="lib-note" style="--cover:${n.cover}" data-search="${libEsc((n.title + " " + n.subtitle + " " + n.summary + " " + n.sources.join(" ")).toLowerCase())}">
+  const shelf = LIB_SHELVES.find(s => s.id === n.shelf);
+  const terms = [n.title, n.subtitle, n.summary, shelf?.name, ...n.sources].join(" ");
+  return `<article class="lib-note" style="--cover:${n.cover}" data-search="${libEsc(libSearchText(terms))}">
     <i aria-hidden="true"></i><div><h4>${libEsc(n.title)}</h4><p class="lib-sub">${libEsc(n.subtitle)}</p><p>${libEsc(n.summary)}</p>
-    ${n.sources.length ? `<p class="lib-src">${n.sources.map(esc).join(" · ")}</p>` : ""}
+    ${n.sources.length ? `<p class="lib-src">${n.sources.map(libEsc).join(" · ")}</p>` : ""}
     <button class="btn primary" type="button" data-note="${libEsc(n.id)}">Read</button></div></article>`;
 }
 LIB_SHELVES.forEach(s => {
@@ -27,7 +30,7 @@ SECTIONS.libCatalog = {
 };
 sheetBody.addEventListener("input", e => {
   if (e.target.id !== "libSearch") return;
-  const q = e.target.value.trim().toLowerCase(); let shown = 0;
+  const q = libSearchText(e.target.value); let shown = 0;
   sheetBody.querySelectorAll(".lib-note").forEach(c => { const on = !q || c.dataset.search.includes(q); c.hidden = !on; shown += on; });
   sheetBody.querySelectorAll(".lib-shelf").forEach(h => { const list = h.nextElementSibling; h.hidden = list.hidden = !list.querySelector(".lib-note:not([hidden])"); });
   document.getElementById("libEmpty").hidden = shown > 0;
