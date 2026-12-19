@@ -144,11 +144,19 @@ p b{color:var(--ink);font-weight:500}
 .out small{font-family:var(--mono);font-size:13px;color:var(--dim)}
 .verdict{font-size:.92rem;color:#c5d0d8}
 .scale{position:relative;height:30px}
-.scale .tr{position:absolute;left:0;right:0;top:12px;height:2px;background:linear-gradient(90deg,var(--ice),var(--amber) 55%,var(--ember))}
+.scale .tr{position:absolute;left:0;right:0;top:12px;height:2px;background:linear-gradient(90deg,var(--hair) 15.67%,var(--ice) 15.67% 76.67%,var(--hair) 76.67%)}
 .scale .nd{position:absolute;top:4px;width:2px;height:18px;background:var(--ink);transition:left .3s}
 .scale span{position:absolute;top:20px;font-family:var(--mono);font-size:9px;color:var(--dim);transform:translateX(-50%)}
 .refs{font-size:.78rem;color:var(--dim);display:grid;gap:4px;max-width:34rem}
 .refs a{color:var(--ink)}
+#c7 .beat{max-height:calc(100svh - 180px);overflow-y:auto;padding:4px;scrollbar-width:thin}
+@media(max-height:720px),(max-width:480px){
+ #c7 .stick{padding-block:62px 110px;grid-template-rows:minmax(0,1fr)}
+ #c7 .beat{max-height:100%}
+ .calc{gap:10px;padding:15px}
+ .calc input[type=number]{font-size:2.2rem}
+ .out{font-size:2.8rem}
+}
 :focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 
 /* loader + entry */
@@ -173,6 +181,26 @@ p b{color:var(--ink);font-weight:500}
 #cur.hold{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:var(--amber);background:rgba(255,178,74,.08)}
 @media (pointer:coarse){#cur{display:none}}
 @media (prefers-reduced-motion:reduce){.grain,.cue i,.ctl .demo.on .pp{animation:none}}
+#gate{overflow-y:auto;align-items:safe center}
+.gate-btns:not(.show){visibility:hidden}
+.gate-btns{flex-wrap:wrap;justify-content:center}
+#enterLoop{display:inline-flex;align-items:center;gap:8px;color:var(--ice);border-color:var(--ice)}
+#enterLoop svg{width:15px;height:15px}
+#enterLoop:hover,#bLoop[aria-pressed="true"]{background:var(--ice);border-color:var(--ice);color:var(--void)}
+@media (min-width:721px) and (max-width:1150px){
+  .hud-bl{max-width:calc(94vw - 350px);gap:6px 12px}
+  .ctl .lbl{display:none}
+}
+@media (max-width:480px){
+  .hud-br{left:8px;right:8px;font-size:10px;letter-spacing:.04em}
+  .ctl{gap:4px}
+  .hud-br button{padding:10px 8px;gap:5px}
+  #bLoop svg{display:none}
+}
+@media (max-width:360px){
+  .hud-br button{padding-inline:6px}
+  #bDemoIco{display:none}
+}
 </style>
 <meta property="og:image" content="https://kogason2010.github.io/og/nexera-uc-epsa.jpg" />
 <link rel="canonical" href="https://kogason2010.github.io/nexera-uc-epsa/" />
@@ -199,15 +227,16 @@ p b{color:var(--ink);font-weight:500}
   <span class="phase">Phase <i id="rPh">gas</i></span>
   <span id="rTwrap" hidden>t<sub>R</sub> <i id="rTr">0.000</i> min</span>
 </div>
-<div class="hud hud-br ctl">
-  <button id="bTop" title="Jump to the start"><svg viewBox="0 0 12 12"><path d="M6 1 1 7h3.2v4h3.6V7H11z"/></svg><span class="lbl">Top</span></button>
+<div class="hud hud-br ctl" inert>
+  <button id="bTop" aria-label="Jump to the start" title="Jump to the start"><svg viewBox="0 0 12 12"><path d="M6 1 1 7h3.2v4h3.6V7H11z"/></svg><span class="lbl">Top</span></button>
   <button id="bDemo" class="demo" title="Play or pause the guided demo (D)" aria-pressed="false"><svg class="pp" viewBox="0 0 12 12" id="bDemoIco"><path d="M2 1v10l9-5z"/></svg><span id="bDemoL">Play demo</span></button>
-  <button id="bEnd" title="Jump to the end"><svg viewBox="0 0 12 12"><path d="M6 11 1 5h3.2V1h3.6v4H11z"/></svg><span class="lbl">End</span></button>
+  <button id="bLoop" title="Repeat this tour from the start" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 8V6a2 2 0 0 1 2-2h9m-2.5-2.5L13 4l-2.5 2.5M14 8v2a2 2 0 0 1-2 2H3m2.5-2.5L3 12l2.5 2.5"/></svg>Loop</button>
+  <button id="bEnd" aria-label="Jump to the end" title="Jump to the end"><svg viewBox="0 0 12 12"><path d="M6 11 1 5h3.2V1h3.6v4H11z"/></svg><span class="lbl">End</span></button>
 </div>
 <div class="demo-bar" id="demoBar"></div>
 <div class="rail"><i id="railI"></i></div>
 
-<main>
+<main inert>
 <section class="ch" id="c0" style="height:170vh" data-name="Exposed">
   <div class="stick scrim">
     <div class="beat" data-a="-1" data-b=".8">
@@ -258,7 +287,7 @@ p b{color:var(--ink);font-weight:500}
       <span class="eyebrow">02 · Topological PSA</span>
       <h2>On paper,<br><em>278 Å²</em>.</h2>
       <p>This is cyclosporin A, a cyclic peptide of eleven residues. Topological polar surface area (TPSA) adds up the contribution of every nitrogen and oxygen, each lit here in amber.</p>
-      <p>By that count it sits far past <b>140 Å²</b>, the line beyond which oral drugs tend to stop crossing membranes. Yet patients absorb it from a capsule.</p>
+      <p>Its TPSA exceeds <b>140 Å²</b>, a screening guideline studied alongside molecular flexibility in rats. TPSA alone cannot tell us how a molecule folds.</p>
       <div class="legend"><span><i class="dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber)"></i>N, O</span><span><i class="dot" style="background:#9fb3c6"></i>Backbone C</span><span><i class="dot" style="background:#3b4f63"></i>Side chains</span></div>
     </div>
   </div>
@@ -328,15 +357,15 @@ p b{color:var(--ink);font-weight:500}
       <form class="calc" id="calc" autocomplete="off">
         <span class="eyebrow">07 · Your sample</span>
         <label for="cRt">Retention time</label>
-        <div class="row"><input type="number" id="cRt" step="0.001" min="0" max="6" value="0.932"><span class="min">min</span></div>
+        <div class="row"><input type="number" id="cRt" step="any" min="0" max="6" required aria-describedby="cVer" value="0.932"><span class="min">min</span></div>
         <div class="seg" role="group" aria-label="Calibration curve"><button type="button" id="cPDA" aria-pressed="true">PDA</button><button type="button" id="cMS" aria-pressed="false">MS</button></div>
-        <div class="out"><span id="cOut">75.5</span> <small>Å² EPSA</small></div>
-        <div class="scale" aria-hidden="true"><div class="tr"></div><div class="nd" id="cNd"></div><span style="left:23.3%">70</span><span style="left:33.3%">100</span><span style="left:46.7%">140</span><span style="left:76.7%">230</span></div>
-        <p class="verdict" id="cVer"></p>
+        <div class="out"><output id="cOut" for="cRt">75.5</output> <small>Å² EPSA</small></div>
+        <div class="scale" aria-hidden="true"><div class="tr"></div><div class="nd" id="cNd"></div><span style="left:15.67%">47</span><span style="left:33.33%">100</span><span style="left:50%">150</span><span style="left:76.7%">230</span></div>
+        <p class="verdict" id="cVer" aria-live="polite"></p>
       </form>
       <div class="refs">
-        <span>Hirota, Ogami, Masuda. Measurement of Experimental Polar Surface Area Using Supercritical Fluid Chromatography. Shimadzu Application News 01-01161-EN, April 2026. Prepared with Kissei Pharmaceutical.</span>
-        <span>Standards' EPSA values: Wang et al., J. Med. Chem. 2024. EPSA method: Goetz et al., ACS Med. Chem. Lett. 2014. 140 Å² rule: Veber et al., J. Med. Chem. 2002.</span>
+        <span>Hirota, Ogami, Masuda. Measurement of Experimental Polar Surface Area Using Supercritical Fluid Chromatography. <a href="https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/26482/an_01-01161-en.pdf" target="_blank" rel="noopener">Shimadzu Application News 01-01161-EN</a>, April 2026. Prepared with Kissei Pharmaceutical.</span>
+        <span>Standards' EPSA values: Wang et al., J. Med. Chem. 2024. EPSA method: Goetz et al., ACS Med. Chem. Lett. 2014. Polar surface area and flexibility in rats, <a href="https://pubmed.ncbi.nlm.nih.gov/12036371/" target="_blank" rel="noopener">Veber et al., 2002</a>.</span>
         <span>Molecule geometry and chromatogram peaks are illustrative. Retention times are placed on the published calibration lines. Not affiliated with Shimadzu.</span>
       </div>
     </div>
@@ -344,13 +373,14 @@ p b{color:var(--ink);font-weight:500}
 </section>
 </main>
 
-<div id="gate">
+<div id="gate" role="dialog" aria-label="Start" aria-modal="true">
   <div class="gate-in">
     <span class="gate-l" id="gateL">Pressurizing column</span>
     <div class="gate-p"><span id="gateP">0.0</span><small>MPa</small></div>
     <div class="gate-bar"><i id="gateBar"></i></div>
     <div class="gate-btns" id="gateBtns">
       <button id="enterD">Play the demo</button>
+      <button id="enterLoop" title="Repeat this tour until stopped"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 8V6a2 2 0 0 1 2-2h9m-2.5-2.5L13 4l-2.5 2.5M14 8v2a2 2 0 0 1-2 2H3m2.5-2.5L3 12l2.5 2.5"/></svg>Loop</button>
       <button id="enterQ" class="alt">Explore on my own</button>
     </div>
   </div>
@@ -411,17 +441,30 @@ const beats=secs.map(s=>[...s.querySelectorAll('.beat')].map(b=>({el:b,a:+b.data
 
 /* ---------- calculator ---------- */
 let cDet='PDA';
-function verdict(e){
- if(e<47)return'Below the calibrated range (lidocaine, 47 Å²). Treat it as an extrapolation.';
- if(e>230)return'Above the calibrated range (furosemide, 230 Å²). Treat it as an extrapolation.';
- if(e<=70)return'At or below about 60–70 Å², the range usually needed to cross the blood–brain barrier.';
- if(e<=100)return'Under 100 Å². Peptides in this range can still show passive permeability.';
- if(e<=140)return'Over 100 Å². Peptides here generally show little passive permeability.';
- return'Over 140 Å². Poor membrane permeability and oral bioavailability are expected.';}
-function calc(){const t=parseFloat($('cRt').value);if(!isFinite(t)){$('cVer').textContent='Enter a retention time in minutes, for example 0.932.';return}
- const e=epsaOf(t,cDet);$('cOut').textContent=e.toFixed(1);$('cVer').textContent=verdict(e);
+// Treat 47–230 Å² as the range of the assigned standards. The two
+// detectors have distinct fits, even for the same entered retention time.
+const minEPSA=Math.min(...STD.map(s=>s[2])),maxEPSA=Math.max(...STD.map(s=>s[2]));
+function calc(){
+ const input=$('cRt'),t=input.valueAsNumber;
+ const valid=Number.isFinite(t)&&t>0&&t<=Number(input.max);
+ input.setAttribute('aria-invalid',String(!valid));
+ $('cPDA').setAttribute('aria-pressed',cDet==='PDA');
+ $('cMS').setAttribute('aria-pressed',cDet==='MS');
+ if(!valid){
+  $('cOut').textContent='—';
+  $('cNd').hidden=true;
+  $('cVer').textContent='Enter a retention time above 0 and up to 6 minutes.';
+  return;
+ }
+ const e=epsaOf(t,cDet);
+ const outside=e<minEPSA||e>maxEPSA;
+ $('cOut').textContent=e.toFixed(1);
+ $('cNd').hidden=e>300;
  $('cNd').style.left=clamp(e/300*100,0,100)+'%';
- $('cPDA').setAttribute('aria-pressed',cDet==='PDA');$('cMS').setAttribute('aria-pressed',cDet==='MS');}
+ $('cVer').textContent=outside
+  ?`Extrapolation · ${cDet} estimate ${e<minEPSA?'below':'above'} the ${minEPSA}–${maxEPSA} Å² standard range.`
+  :`${cDet} estimate within the ${minEPSA}–${maxEPSA} Å² standard range. EPSA alone cannot predict permeability.`;
+}
 $('cRt').addEventListener('input',calc);
 $('cPDA').onclick=()=>{cDet='PDA';calc()};$('cMS').onclick=()=>{cDet='MS';calc()};
 $('calc').addEventListener('submit',e=>e.preventDefault());
@@ -439,33 +482,90 @@ function gateTick(now){
  if(k>=1){$('gateL').textContent='Supercritical · 40.0 °C · 20.4 MPa';$('gateBtns').classList.add('show');return}
  requestAnimationFrame(gateTick);}
 requestAnimationFrame(gateTick);
-function enter(demo){if(gateDone)return;gateDone=true;$('gate').classList.add('gone');document.body.classList.remove('locked');measure();if(demo)setTimeout(()=>startDemo(),500)}
-$('enterD').onclick=()=>enter(true);$('enterQ').onclick=()=>enter(false);
+function enter(play,repeat=false){
+ if(gateDone)return;
+ gateDone=true;
+ document.querySelector('main').inert=false;
+ document.querySelector('.hud-br').inert=false;
+ $('gate').inert=true;
+ $('gate').classList.add('gone');
+ document.body.classList.remove('locked');
+ measure();
+ if(play)startDemo(repeat);
+ $(repeat?'bLoop':'bDemo').focus({preventScroll:true});
+}
+$('enterD').onclick=()=>enter(true);
+$('enterLoop').onclick=()=>enter(true,true);
+$('enterQ').onclick=()=>enter(false);
 setTimeout(()=>{$('gateBtns').classList.add('show')},2600);
 
 
 /* ---------- guided demo + jump controls ---------- */
-const DUR=[7,17,12,19,28,17,15,9]; // seconds per chapter, paced to what each chapter shows
-let demo=false,demoT=0;
+const DUR=[7,17,12,19,28,17,15,13]; // seconds per chapter, paced to what each chapter shows
+const samplePanel=document.querySelector('#c7 .beat');
+let demo=false,demoT=0,looping=false;
 const demoTotal=()=>DUR.reduce((a,b)=>a+b,0);
 const maxY=()=>document.documentElement.scrollHeight-innerHeight;
 const sEnd=i=>i<N-1?tops[i+1]:maxY();
 function yAtDemo(t){let acc=0;for(let i=0;i<N;i++){if(t<=acc+DUR[i]||i===N-1){const f=clamp((t-acc)/DUR[i]);return lerp(tops[i],sEnd(i),f)}acc+=DUR[i]}return maxY()}
 function demoAtY(y){let acc=0;for(let i=0;i<N;i++){if(y<sEnd(i)||i===N-1)return acc+clamp((y-tops[i])/Math.max(1,sEnd(i)-tops[i]))*DUR[i];acc+=DUR[i]}return demoTotal()}
-function setDemoUI(){$('bDemo').classList.toggle('on',demo);$('bDemo').setAttribute('aria-pressed',demo);$('demoBar').classList.toggle('on',demo);
- $('bDemoL').textContent=demo?'Pause demo':(demoT>0&&demoT<demoTotal()-.5?'Resume demo':'Play demo');
+function setDemoUI(){
+ $('bLoop').setAttribute('aria-pressed',looping);
+ $('bLoop').title=looping?'Stop looping (Esc)':'Repeat this tour from the start';
+ $('bDemo').classList.toggle('on',demo);$('bDemo').setAttribute('aria-pressed',demo);$('demoBar').classList.toggle('on',demo);
+ $('bDemoL').textContent=demo?'Pause demo':(looping||demoT>0&&demoT<demoTotal()-.5?'Resume demo':'Play demo');
  $('bDemoIco').innerHTML=demo?'<path d="M2 1h3v10H2zM7 1h3v10H7z"/>':'<path d="M2 1v10l9-5z"/>'}
-function startDemo(){measure();if(scrollY>=maxY()-4){scrollTo(0,0);sy=0;demoT=0}else demoT=demoAtY(scrollY);demo=true;setDemoUI()}
-function pauseDemo(){if(!demo)return;demo=false;setDemoUI()}
-function tickDemo(dt){if(!demo)return;demoT+=dt;const y=yAtDemo(demoT);scrollTo(0,y);
- $('demoBar').style.width=(clamp(demoT/demoTotal())*100)+'%';if(demoT>=demoTotal()){demo=false;demoT=0;setDemoUI()}}
+function rewindDemo(){
+ demoT=0;sy=0;samplePanel.scrollTop=0;
+ scrollTo({top:0,behavior:'instant'});
+ $('demoBar').style.width='0%';
+}
+let pausedAt=null;
+function startDemo(repeat=false){
+ if(repeat)looping=true;
+ measure();
+ // Several timeline points share a scroll position during a reading pause.
+ // Preserve the elapsed time unless the reader has moved or resized the page.
+ if(repeat)rewindDemo();
+ else if(!pausedAt||Math.abs(pausedAt.y-scrollY)>1||pausedAt.width!==innerWidth||pausedAt.height!==innerHeight){
+  if(scrollY>=maxY()-4)rewindDemo();
+  else demoT=demoAtY(scrollY);
+ }
+ pausedAt=null;demo=true;setDemoUI();
+}
+function pauseDemo(){
+ if(!demo)return;
+ pausedAt={y:scrollY,width:innerWidth,height:innerHeight};
+ demo=false;setDemoUI();
+}
+function stopDemo(){pausedAt=null;demo=false;looping=false;demoT=0;setDemoUI()}
+function tickDemo(dt){
+ if(!demo)return;
+ demoT+=dt;
+ scrollTo(0,yAtDemo(demoT));
+ $('demoBar').style.width=(clamp(demoT/demoTotal())*100)+'%';
+ if(demoT<demoTotal())return;
+ if(looping){
+  // Hold the last view on the playback clock so pause and stop also work here.
+  if(demoT>=demoTotal()+4)rewindDemo();
+  return;
+ }
+ stopDemo();
+}
 $('bDemo').onclick=()=>demo?pauseDemo():startDemo();
-$('bTop').onclick=()=>{pauseDemo();demoT=0;scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
-$('bEnd').onclick=()=>{pauseDemo();scrollTo({top:maxY(),behavior:reduce?'auto':'smooth'})};
-['wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>pauseDemo(),{passive:true}));
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;
- if(e.key==='d'||e.key==='D'){demo?pauseDemo():(gateDone?startDemo():enter(true));return}
- if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))pauseDemo()});
+$('bLoop').onclick=()=>looping?stopDemo():startDemo(true);
+$('bTop').onclick=()=>{stopDemo();scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
+$('bEnd').onclick=()=>{stopDemo();scrollTo({top:maxY(),behavior:reduce?'auto':'smooth'})};
+addEventListener('wheel',pauseDemo,{passive:true});
+document.querySelector('main').addEventListener('focusin',pauseDemo);
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('.ctl'))pauseDemo()},{passive:true});
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){gateDone?stopDemo():enter(false);return}
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.target.closest?.('input,textarea,select')||e.key===' '&&e.target.closest?.('button'))return;
+ if(e.key==='d'||e.key==='D'){if(e.repeat)return;demo?pauseDemo():(gateDone?startDemo():enter(true));return}
+ if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))pauseDemo();
+});
 
 /* ---------- pointer / cursor ---------- */
 let mx=W/2,my=H/2,cx=mx,cy=my,ptrMoved=false,holding=false,hold=0,dragYaw=0,dragV=0,lastX=null;
@@ -694,6 +794,11 @@ function frame(now){
  const target=scrollY;sy+=reduce?(target-sy):(target-sy)*(1-Math.exp(-dt*9));
  const real=stateAt(target);cur=stateAt(sy);const{i,lp}=cur;
 
+ // On short screens, let the calculator and references share the final stop.
+ if(demo&&real.i===N-1){
+  const overflow=samplePanel.scrollHeight-samplePanel.clientHeight;
+  if(overflow>0)samplePanel.scrollTop=overflow*sstep(.42,.92,real.lp);
+ }
  // text beats
  beats.forEach((bs,si)=>{const st=si===real.i?real.lp:(si<real.i?1.2:-.2);
   bs.forEach(b=>{const o=sstep(b.a,b.a+.05,st)*(1-sstep(b.b-.05,b.b,st));b.el.style.opacity=o.toFixed(3);b.el.style.visibility=o<.01?'hidden':'visible'})});

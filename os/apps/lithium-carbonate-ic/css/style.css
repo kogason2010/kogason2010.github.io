@@ -101,6 +101,12 @@ section.block { max-width: var(--maxw); margin: 0 auto; padding: clamp(72px, 12v
 .readout.show { opacity: 1; }
 .readout .r { display: flex; gap: 8px; align-items: center; }
 .readout i { width: 8px; height: 3px; border-radius: 2px; }
+.cal-summary { font: 500 14px/1.55 var(--mono); color: var(--cyan); margin: 0 0 16px; }
+.ratio-label { padding: 6px 9px; border-radius: 7px; background: var(--bg-2); color: var(--text-2); font: 500 12px/1.4 var(--mono); }
+#res-table sup, #sample-key b { color: var(--cyan); }
+#res-table td { white-space: nowrap; }
+#res-table sup { margin-left: 2px; }
+.table-wrap:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .caption { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
 
 .split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
@@ -134,3 +140,42 @@ footer p { color: var(--dim); margin: 0; font-size: 13px; }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Keep the chart and results unobstructed while the tour runs. */
+.nav__identity { flex: none; }
+#chrom { scroll-margin-top: 18px; }
+.tour:not([hidden]) {
+  flex: none;
+  display: flex; align-items: center; gap: 6px; padding: 5px;
+  background: rgba(7, 9, 13, .94); border: 1px solid var(--line-strong); border-radius: 32px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.25); font: 500 12px/1.3 var(--mono);
+}
+.tour button {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 14px; height: 38px; border-radius: 24px; border: 1px solid var(--line-strong);
+  color: var(--text); font: inherit; background: transparent; cursor: pointer;
+}
+.tour button:hover, .tour button:focus-visible { border-color: var(--cyan); }
+.tour button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.tour svg { width: 15px; height: 15px; }
+#tour-play { color: var(--cyan); border-color: var(--cyan); }
+#tour-loop[aria-pressed="true"] { color: var(--bg); background: var(--cyan); }
+#tour-stage:empty { display: none; }
+#tour-stage { display: block; color: var(--cyan); font: 500 11px/1.35 var(--mono); }
+@media (max-width: 1330px) {
+  .nav__brand span { display: none; }
+  .nav__links { font-size: 11px; gap: 12px; letter-spacing: .035em; }
+}
+@media (max-width: 1000px) {
+  .tour button { padding: 0 10px; }
+  .nav__links { gap: 9px; }
+}
+@media (max-width: 930px) {
+  .nav__brand { font-size: 14px; }
+  .tour button { font-size: 11px; padding: 0 8px; }
+}
+@media (max-width: 380px) {
+  .nav__brand { font-size: 13px; }
+  #tour-stage { font-size: 10px; }
+}
+@media print { .tour:not([hidden]) { display: none; } }

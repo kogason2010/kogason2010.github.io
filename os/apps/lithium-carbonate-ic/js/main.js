@@ -54,19 +54,21 @@
   /* ================= Chromatogram viewer ================= */
   const PRESETS = {
     std: { on: ["std10"], range: [0, 11], caption: "10 ppm seven-anion standard. Fluoride, chloride, nitrite, bromide and nitrate elute in the first 5.5 minutes; phosphate and sulfate follow at 8.1 and 9.5 minutes." },
-    sample: { on: ["sample1", "sample2", "blank"], range: [0, 11], caption: "The 1.0 g/L lithium carbonate solution (both injections) against the water blank. The peaks before fluoride, at 1.7 and 2.4 minutes, do not coincide with any of the seven anions. The negative dips at 6.2 minutes and at sulfate's retention time (9.45 minutes) appear only in the lithium carbonate runs; no anion peak rises above the noise." },
-    spike: { on: ["std50", "spike1", "spike2"], range: [0, 11], caption: "The spiked sample (50 ppm of each anion in 0.5 g/L lithium carbonate) overlaid on the 50 ppm check standard injected alongside it. The peaks match in height and retention time." },
+    sample: { on: ["sample1", "sample2", "blank"], range: [0, 11], caption: "Both 1.0 g/L samples and the water blank. The early features precede fluoride. The samples also show dips near 6.2 and 9.45 min." },
+    sulfate: { on: ["sample1", "sample2", "blank"], range: [9.1, 9.85], caption: "The vertical guide marks the sulfate standard at 9.47 min. Compare each sample baseline with the blank. A negative excursion alone cannot establish a sulfate concentration." },
+    spike: { on: ["std50", "spike1", "spike2"], range: [0, 11], caption: "The 50 ppm spikes in 0.5 g/L lithium carbonate elute close to the 50 ppm check standard. Compare the peak areas in the spike response section." },
   };
   const chromHost = $("#chrom"), chromRead = $(".readout", chromHost);
   const state = { on: new Set(PRESETS.std.on), range: [0, 11], drag: null, hover: null };
-  const traceById = Object.fromEntries(LC.traces.map((t) => [t.id, t]));
+  // The recorded cadence is 0.5 s. The exported dt rounds 1/120 min to five decimals.
+  const sampleMinutes = 0.5 / 60;
   const tbar = $("#chrom-traces");
   tbar.innerHTML = '<span class="label-sm">Traces</span>' + LC.traces.map((t) =>
     `<button class="chip" data-trace="${t.id}" aria-pressed="false"><i style="background:${TRACE_COLORS[t.id]}"></i>${esc(t.label)}</button>`).join("");
   const P = { l: 64, r: 16, t: 18, b: 44 };
   let chromGeom = null;
   const chrom = surface(chromHost, (ctx, w, h) => {
-    const [x0, x1] = state.range, dt = LC.dt;
+    const [x0, x1] = state.range, dt = sampleMinutes;
     const on = LC.traces.filter((t) => state.on.has(t.id));
     let lo = Infinity, hi = -Infinity;
     on.forEach((t) => { const i0 = Math.max(0, Math.floor(x0 / dt)), i1 = Math.min(t.y.length - 1, Math.ceil(x1 / dt));
@@ -95,13 +97,22 @@
   });
   function syncChips() { tbar.querySelectorAll("[data-trace]").forEach((b) => b.setAttribute("aria-pressed", state.on.has(b.dataset.trace))); }
   function applyPreset(k) {
-    const p = PRESETS[k]; state.on = new Set(p.on); state.range = p.range.slice();
+    const p = PRESETS[k];
+    state.on = new Set(p.on);
+    state.range = p.range.slice();
+    state.hover = state.drag = null;
+    chromRead.classList.remove("show");
     $("#chrom-presets").querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.preset === k));
     $("#chrom-caption").textContent = p.caption; syncChips(); chrom.draw();
   }
   $("#chrom-presets").addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (b) applyPreset(b.dataset.preset); });
   tbar.addEventListener("click", (e) => { const b = e.target.closest("[data-trace]"); if (!b) return; const id = b.dataset.trace;
-    state.on.has(id) ? state.on.delete(id) : state.on.add(id); $("#chrom-presets").querySelectorAll("[data-preset]").forEach((x) => x.setAttribute("aria-pressed", "false")); syncChips(); chrom.draw(); });
+    state.on.has(id) ? state.on.delete(id) : state.on.add(id);
+    $("#chrom-presets").querySelectorAll("[data-preset]").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    $("#chrom-caption").textContent = state.on.size ? "Custom overlay · " + LC.traces.filter(t => state.on.has(t.id)).map(t => t.label).join(" · ") : "Select a trace or choose a preset above.";
+    syncChips();
+    chrom.draw();
+  });
   document.querySelectorAll("[data-goto]").forEach((a) => a.addEventListener("click", () => applyPreset(a.dataset.goto)));
   const cv = $("canvas", chromHost);
   const tAt = (clientX) => { const r = cv.getBoundingClientRect(), x = clientX - r.left; const { x0, x1 } = chromGeom;
@@ -111,13 +122,18 @@
     const { x, t } = tAt(e.clientX);
     if (state.drag) { state.drag.b = x; chromRead.classList.remove("show"); chrom.draw(); return; }
     if (t < state.range[0] || t > state.range[1]) { state.hover = null; chromRead.classList.remove("show"); chrom.draw(); return; }
-    state.hover = Math.round(t / LC.dt) * LC.dt; chrom.draw();
-    const i = Math.round(t / LC.dt), rows = LC.traces.filter((tr) => state.on.has(tr.id)).map((tr) =>
+    state.hover = Math.round(t / sampleMinutes) * sampleMinutes; chrom.draw();
+    const i = Math.round(t / sampleMinutes), rows = LC.traces.filter((tr) => state.on.has(tr.id)).map((tr) =>
       `<div class="r"><i style="background:${TRACE_COLORS[tr.id]}"></i>${fmt(tr.y[i], 4)}</div>`).join("");
-    showReadout(chromRead, `<div>${fmt(i * LC.dt, 2)} min</div>${rows}`, x, e.clientY - cv.getBoundingClientRect().top, chromHost);
+    showReadout(chromRead, `<div>${fmt(i * sampleMinutes, 2)} min</div>${rows}`, x, e.clientY - cv.getBoundingClientRect().top, chromHost);
   });
   cv.addEventListener("pointerup", (e) => { if (!state.drag) return; const a = Math.min(state.drag.a, state.drag.b), b = Math.max(state.drag.a, state.drag.b);
-    if (b - a > 12) { const ta = tAt(a + cv.getBoundingClientRect().left).t, tb = tAt(b + cv.getBoundingClientRect().left).t; state.range = [Math.max(0, ta), Math.min(11, tb)]; }
+    if (b - a > 12) {
+      const left = cv.getBoundingClientRect().left;
+      const ta = Math.max(state.range[0], tAt(a + left).t);
+      const tb = Math.min(state.range[1], tAt(b + left).t);
+      if (tb - ta >= 2 * sampleMinutes) state.range = [ta, tb];
+    }
     state.drag = null; chrom.draw(); });
   cv.addEventListener("pointerleave", () => { state.hover = null; chromRead.classList.remove("show"); chrom.draw(); });
   cv.addEventListener("dblclick", () => { state.range = [0, 11]; chrom.draw(); });
@@ -150,12 +166,17 @@
     ctx.fillStyle = C.muted; ctx.font = `10.5px ${C.mono}`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("0–10 ppm", ix + 8, iy + 6);
     ctx.textAlign = "center"; [1, 5, 10].forEach((x) => ctx.fillText(x, IX(x), iy + ih - 14));
   });
+  const lowest = a => a.levels.reduce((lo, level) => level.level < lo.level ? level : lo);
+  const lowAccuracy = LC.analytes.map(a => lowest(a).acc);
+  $("#low-range").textContent = fmt(Math.min(...lowAccuracy)) + "–" + fmt(Math.max(...lowAccuracy)) + "%";
   function renderCal() {
     const a = LC.analytes[calIdx];
+    const low = lowest(a);
+    $("#cal-summary").textContent = a.name + " · " + low.level + " ppm standard reads " + fmt(low.conc, 2) + " ppm (" + fmt(low.acc) + "% of nominal)";
     $("#cal-eq").innerHTML = `${esc(a.name)} ${SHORT[a.name]} <span>· RT ${fmt(a.rt, 2)} min</span><br>area = ${a.a}·x² + ${a.b}·x + ${a.c}<br><span>R² =</span> ${a.r2.toFixed(5)}`;
     $("#cal-table").innerHTML = "<thead><tr><th>Nominal (ppm)</th><th>Mean area</th><th>RSD (%)</th><th>Reads (ppm)</th><th>Accuracy (%)</th></tr></thead><tbody>" +
-      a.levels.map((l) => { const cls = Math.abs(l.acc - 100) <= 15 ? "ok" : Math.abs(l.acc - 100) <= 30 ? "" : "warn";
-        return `<tr><td>${l.level}</td><td>${fmt(l.area, 0)}</td><td>${fmt(l.rsd, 1)}</td><td>${fmt(l.conc, l.level < 10 ? 2 : 1)}</td><td class="${cls}">${fmt(l.acc, 1)}</td></tr>`; }).join("") + "</tbody>";
+      a.levels.map((l) => {
+        return `<tr><td>${l.level}</td><td>${fmt(l.area, 0)}</td><td>${fmt(l.rsd, 1)}</td><td>${fmt(l.conc, l.level < 10 ? 2 : 1)}</td><td>${fmt(l.acc, 1)}</td></tr>`; }).join("") + "</tbody>";
     $("#cal-pick").querySelectorAll("[data-i]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.i === calIdx));
     cal.draw();
   }
@@ -169,26 +190,52 @@
   renderCal();
 
   /* ================= Results table ================= */
-  const NOISE = 30;
-  $("#res-table").innerHTML = "<thead><tr><th>Anion</th><th>RT (min)</th><th>Area, inj. 1</th><th>Area, inj. 2</th><th>In solution (ppm)</th><th>In solid (µg/g)</th></tr></thead><tbody>" +
-    LC.analytes.map((a, k) => { const ar = LC.sample.inj.map((inj) => inj[k]).map((r) => r.detected && r.area >= NOISE ? fmt(r.area, 0) : "n.d.");
-      return `<tr><td><span class="dot" style="background:${COLORS[a.name]}"></span>${a.name}</td><td>${fmt(a.rt, 2)}</td><td>${ar[0]}</td><td>${ar[1]}</td><td>&lt; 1.0</td><td>&lt; 1,000</td></tr>`; }).join("") + "</tbody>";
+  // Compare signed peak areas with the matching standard. A detection flag
+  // describes the integration only. It cannot supply a concentration limit.
+  const injections = LC.sample.inj;
+  const rows = LC.analytes.map(a => ({
+    a, low: lowest(a), peaks: injections.map(inj => inj.find(p => p.name === a.name))
+  }));
+  const allBelow = rows.every(row => row.peaks.every(p => p && p.area < row.low.area));
+  $("#sample-summary").textContent = allBelow
+    ? "Both injections gave smaller areas than the lowest standard for every anion. The data do not establish a concentration for any of the seven anions."
+    : "Compare each signed sample area with its lowest standard. Review the integration and calibration before reporting concentrations.";
+  const floor = rows[0].low.level;
+  if (rows.every(row => row.low.level === floor) && LC.sample.gL > 0) {
+    const equivalent = floor * 1000 / LC.sample.gL;
+    $("#sample-equivalent").textContent = "At " + fmt(LC.sample.gL) + " g/L, a " + floor +
+      " mg/L standard corresponds to " + fmt(equivalent, 0) + " µg/g in the solid. This conversion does not establish a detection or reporting limit.";
+  }
+  const headers = ["Anion", "Ref. RT (min)", ...injections.map((_, i) => "Area, inj. " + (i + 1)), "Lowest std. (ppm)", "Mean std. area"];
+  $("#res-table").innerHTML = "<thead><tr>" + headers.map(h => '<th scope="col">' + h + '</th>').join("") + "</tr></thead><tbody>" +
+    rows.map(({ a, low, peaks }) => {
+      const areas = peaks.map(p => {
+        if (!p) return "<td>—</td>";
+        const flag = p.detected ? '<sup aria-label="Flagged by peak integration">*</sup>' : "";
+        return "<td>" + fmt(p.area, 2) + flag + "</td>";
+      }).join("");
+      return `<tr><td><span class="dot" style="background:${COLORS[a.name]}"></span>${esc(a.name)}</td><td>${fmt(a.rt, 2)}</td>${areas}<td>${fmt(low.level)}</td><td>${fmt(low.area, 2)}</td></tr>`;
+    }).join("") + "</tbody>";
 
-  /* ================= Spike recovery bars ================= */
+  /* ================= Spike/check area ratios ================= */
   const S = LC.spike;
-  const SERIES = [{ k: "rec_brk", label: "Spike recovery", col: "#7ee0a8" }];
-  $("#bar-legend").innerHTML = SERIES.map((s) => `<span class="chip" style="cursor:default"><i style="background:${s.col}"></i>${s.label}</span>`).join("") +
-    '<span class="chip" style="cursor:default"><i style="background:rgba(126,224,168,.35)"></i>EPA 300.0 window, 80–120%</span>';
+  const ranked = [...S].sort((a, b) => a.rec_brk - b.rec_brk);
+  const first = ranked[0], last = ranked[ranked.length - 1];
+  $("#spike-mean").textContent = fmt(S.reduce((sum, s) => sum + s.rec_brk, 0) / S.length) + "%";
+  $("#ratio-range").textContent = fmt(first.rec_brk) + "–" + fmt(last.rec_brk) + "%";
+  $("#ratio-low").textContent = first.name;
+  $("#ratio-high").textContent = last.name;
+  const SERIES = [{ k: "rec_brk", label: "Spike/check area", col: "#7ee0a8" }];
+  $("#bar-legend").innerHTML = S.map(s => `<span class="ratio-label">${SHORT[s.name]} ${fmt(s.rec_brk)}%</span>`).join("");
   const barHost = $("#bars"), barRead = $(".readout", barHost);
   let barRects = [];
   const BP = { l: 56, r: 16, t: 18, b: 44 };
   const bars = surface(barHost, (ctx, w, h) => {
     const n = S.length, yr = [0, 130];
     const Y = (v) => h - BP.b - (v - yr[0]) / (yr[1] - yr[0]) * (h - BP.t - BP.b);
-    ctx.fillStyle = "rgba(126,224,168,.07)"; ctx.fillRect(BP.l, Y(120), w - BP.l - BP.r, Y(80) - Y(120));
     ctx.font = `11px ${C.mono}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    [0, 20, 40, 60, 80, 100, 120].forEach((v) => { const y = Math.round(Y(v)) + .5; ctx.strokeStyle = v === 100 ? C.strong : v === 80 || v === 120 ? "rgba(126,224,168,.45)" : C.line;
-      ctx.setLineDash(v === 80 || v === 120 ? [4, 4] : []); ctx.beginPath(); ctx.moveTo(BP.l, y); ctx.lineTo(w - BP.r, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.dim; ctx.fillText(v + "%", BP.l - 8, y); });
+    [0, 20, 40, 60, 80, 100, 120].forEach((v) => { const y = Math.round(Y(v)) + .5; ctx.strokeStyle = v === 100 ? C.strong : C.line;
+      ctx.setLineDash(v === 100 ? [4, 4] : []); ctx.beginPath(); ctx.moveTo(BP.l, y); ctx.lineTo(w - BP.r, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.dim; ctx.fillText(v + "%", BP.l - 8, y); });
     const gw = (w - BP.l - BP.r) / n, bw = Math.min(34, gw * .42);
     barRects = [];
     S.forEach((s, i) => { const cx = BP.l + gw * (i + .5);
@@ -201,7 +248,7 @@
   barCv.addEventListener("pointermove", (e) => { const r = barCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = barRects.find((q) => x >= q.x - 2 && x <= q.x + q.w + 2 && y >= q.y - 6 && y <= q.y + q.h);
     if (!b) return barRead.classList.remove("show");
-    showReadout(barRead, `${b.s.name}<br>${b.se.label}: <b>${fmt(b.s[b.se.k], 1)}%</b><br>expected 50 ppm`, x, y, barHost); });
+    showReadout(barRead, `${b.s.name}<br>${b.se.label}: <b>${fmt(b.s[b.se.k], 1)}%</b><br>added ${fmt(b.s.expected, 0)} ppm`, x, y, barHost); });
   barCv.addEventListener("pointerleave", () => barRead.classList.remove("show"));
 
   /* ---- reveal on scroll, active nav ---- */
@@ -215,4 +262,135 @@
   const so = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
   document.querySelectorAll("section.block").forEach((s) => so.observe(s));
   void bars;
+
+  /* ---- Guided study. Each pass uses the same views as the chart buttons. ---- */
+  function setupTour() {
+    const play = $("#tour-play"), loop = $("#tour-loop"), stage = $("#tour-stage");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const stops = [];
+    function add(selector, label, seconds, show) {
+      stops.push({ el: $(selector), label, seconds, show });
+    }
+    function curve(i) {
+      calRead.classList.remove("show");
+      calIdx = i;
+      renderCal();
+    }
+
+    add("#top", "Introduction", 6, () => { applyPreset("std"); curve(0); });
+    add("#why", "The matrix", 9);
+    add("#method", "Conditions", 9);
+    add("#method .steps", "Preparation", 7);
+    add("#separation", "Separation", 5);
+    add("#chrom", "Standard", 7, () => applyPreset("std"));
+    add("#chrom", "Sample vs blank", 10, () => applyPreset("sample"));
+    add("#chrom", "Sulfate region", 8, () => applyPreset("sulfate"));
+    add("#chrom", "Spike vs standard", 8, () => applyPreset("spike"));
+    add("#calibration", "Calibration", 6);
+    LC.analytes.forEach((a, i) => add("#cal", a.name, 4, () => curve(i)));
+    add("#results", "Sample results", 8);
+    add("#results .callout", "Peak review", 6);
+    add("#recovery", "Recovery", 6);
+    add("#bars", "Spike response", 7);
+    add("#conclusions", "Conclusions", 10);
+    add("footer", "References", 5);
+
+    // Position the graph itself in view even when its controls wrap on phones.
+    function position({ el }) {
+      const rect = el.getBoundingClientRect(), nav = $(".nav").offsetHeight;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      if (el.matches("footer")) return max;
+      const space = innerHeight - nav;
+      const inset = el.matches("section") ? 0 : nav + Math.max(0, (space - rect.height) / 2);
+      return Math.max(0, Math.min(max, scrollY + rect.top - inset));
+    }
+
+    let index = -1, playing = false, looping = false, raf, last, pausedY;
+    let from, target, travel, elapsed, arrived;
+    const move = top => window.scrollTo({ top, behavior: "instant" });
+    function controls() {
+      play.textContent = playing ? "Pause" : index < 0 ? "Play tour" : "Resume";
+      play.setAttribute("aria-pressed", playing);
+      loop.setAttribute("aria-pressed", looping);
+      loop.title = looping ? "Stop looping (Esc)" : "Repeat this tour from the start";
+    }
+    function visit(i) {
+      index = i;
+      const stop = stops[i];
+      stage.textContent = stop.label;
+      from = scrollY;
+      target = position(stop);
+      elapsed = 0;
+      arrived = false;
+      travel = i === 0 || reduced.matches ? 0 : Math.abs(target - from) / 165;
+      if (travel < 0.1) travel = 0;
+      if (!travel) arrive();
+    }
+    function arrive() {
+      move(target);
+      stops[index].show?.();
+      arrived = true;
+    }
+    function frame(now) {
+      elapsed += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!arrived && elapsed < travel) {
+        const p = elapsed / travel;
+        move(from + (target - from) * p * p * (3 - 2 * p));
+      } else if (!arrived) {
+        arrive();
+      } else if (elapsed >= travel + stops[index].seconds) {
+        if (index + 1 < stops.length) visit(index + 1);
+        else if (looping) visit(0);
+        else return stop();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function start(repeat) {
+      cancelAnimationFrame(raf);
+      playing = true;
+      if (repeat || index < 0) {
+        looping = repeat;
+        visit(0);
+      } else if (Math.abs(scrollY - pausedY) > 4) {
+        // Continue from the reader's new location after manual scrolling.
+        const next = stops.findIndex(s => position(s) >= scrollY - 4);
+        visit(next < 0 ? stops.length - 1 : next);
+      }
+      controls();
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+    function pause() {
+      if (!playing) return;
+      cancelAnimationFrame(raf);
+      playing = false;
+      pausedY = scrollY;
+      controls();
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      playing = looping = false;
+      index = -1;
+      stage.textContent = "";
+      controls();
+    }
+
+    play.addEventListener("click", () => playing ? pause() : start(false));
+    loop.addEventListener("click", () => looping ? stop() : start(true));
+    window.addEventListener("wheel", pause, { passive: true });
+    window.addEventListener("pointerdown", e => { if (!e.target.closest(".tour")) pause(); });
+    window.addEventListener("focusin", e => { if (!e.target.closest(".tour")) pause(); });
+    window.addEventListener("click", e => { if (e.target.closest("a, .toolbar")) pause(); });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") stop();
+      if (e.key === " " && e.target.closest("button")) return;
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) pause();
+    });
+    window.addEventListener("resize", () => {
+      if (playing && Math.abs(position(stops[index]) - target) > 40) visit(index);
+    });
+    $(".tour").hidden = false;
+  }
+  setupTour();
 })();

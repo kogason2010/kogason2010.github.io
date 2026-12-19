@@ -215,6 +215,26 @@ footer a,.end a{color:var(--strand)}
   .gate h1{font-size:3rem}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#gate{overflow-y:auto;align-items:safe center}
+.gate-btns:not(.show){visibility:hidden}
+.gate-btns{flex-wrap:wrap;justify-content:center}
+#enterLoop{display:inline-flex;align-items:center;gap:8px;color:var(--strand);border-color:var(--strand)}
+#enterLoop svg{width:15px;height:15px}
+#enterLoop:hover,#bLoop[aria-pressed="true"]{background:var(--strand);border-color:var(--strand);color:var(--void)}
+@media (min-width:721px) and (max-width:1150px){
+  .hud-bl{max-width:calc(94vw - 410px);gap:6px 12px}
+  .ctl .lbl{display:none}
+}
+@media (max-width:480px){
+  .hud-br{left:8px;right:8px;font-size:10px;letter-spacing:.04em}
+  .ctl{gap:4px}
+  .hud-br button{padding:10px 8px;gap:5px}
+  #bLoop svg{display:none}
+}
+@media (max-width:360px){
+  .hud-br button{padding-inline:6px}
+  #bDemoIco{display:none}
+}
 </style>
 <meta property="og:image" content="https://kogason2010.github.io/og/lcms-2050-oligos.jpg" />
 <link rel="canonical" href="https://kogason2010.github.io/lcms-2050-oligos/" />
@@ -227,7 +247,7 @@ footer a,.end a{color:var(--strand)}
 <div id="tags" aria-hidden="true"></div>
 <div class="demo-bar" id="demoBar"></div>
 
-<div class="gate" id="gate" role="dialog" aria-label="Start">
+<div class="gate" id="gate" role="dialog" aria-label="Start" aria-modal="true">
   <div class="gate-in">
     <span class="eyebrow">LCMS-2050 · four application notes</span>
     <h1>Strand by <em>strand</em></h1>
@@ -235,6 +255,7 @@ footer a,.end a{color:var(--strand)}
     <div class="gate-bar"><i id="gateBar"></i></div>
     <div class="gate-btns ctl" id="gateBtns">
       <button class="demo" id="enterD"><svg viewBox="0 0 12 12"><path d="M2 1v10l9-5z"/></svg>Play demo <span class="gmin" id="gateMin"></span></button>
+      <button id="enterLoop" title="Repeat this tour until stopped"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 8V6a2 2 0 0 1 2-2h9m-2.5-2.5L13 4l-2.5 2.5M14 8v2a2 2 0 0 1-2 2H3m2.5-2.5L3 12l2.5 2.5"/></svg>Loop</button>
       <button id="enterQ">Explore at my pace</button>
     </div>
   </div>
@@ -243,17 +264,18 @@ footer a,.end a{color:var(--strand)}
 <div class="hud hud-tl"><b>Strand by Strand</b><span class="s2">Unofficial companion · Shimadzu LCMS-2050</span></div>
 <div class="hud hud-tr"><span class="idx" id="hIdx">00</span><span id="hName">Strand</span></div>
 <div class="hud hud-bl" id="hRead"><i>LCMS-2050</i> · single quadrupole · DUIS ion source</div>
-<div class="hud hud-br">
+<div class="hud hud-br" inert>
   <div class="ctl">
     <button id="bTop" aria-label="Back to start"><svg viewBox="0 0 12 12"><path d="M6 1 1 7h3v4h4V7h3z"/></svg><span class="lbl">Start</span></button>
     <button id="bSpeed" aria-label="Demo speed" title="Demo speed" hidden>1×</button>
     <button class="demo" id="bDemo" aria-pressed="false"><svg id="bDemoIco" viewBox="0 0 12 12"><path d="M2 1v10l9-5z"/></svg><span id="bDemoL">Play demo</span></button>
+    <button id="bLoop" title="Repeat this tour from the start" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 8V6a2 2 0 0 1 2-2h9m-2.5-2.5L13 4l-2.5 2.5M14 8v2a2 2 0 0 1-2 2H3m2.5-2.5L3 12l2.5 2.5"/></svg>Loop</button>
     <button id="bEnd" aria-label="Jump to comparison"><svg viewBox="0 0 12 12"><path d="M6 11 1 5h3V1h4v4h3z"/></svg><span class="lbl">Compare</span></button>
   </div>
 </div>
 <div class="rail" aria-hidden="true"><i id="rail"></i></div>
 
-<main>
+<main inert>
 <!-- 00 -->
 <section class="ch" id="c0" style="height:170vh" data-name="Strand" data-read="<i>LCMS-2050</i> · single quadrupole · DUIS ion source">
   <div class="stick scrim">
@@ -291,15 +313,15 @@ footer a,.end a{color:var(--strand)}
   <div class="stick scrim">
     <div class="beat top" data-a=".03" data-b=".42">
       <span class="eyebrow">02 · Many charges</span>
-      <h2>Every linkage<br>is a <span class="c">charge</span>.</h2>
-      <p>Oligonucleotides carry a phosphate (or phosphorothioate) linkage between neighbouring nucleotides, so they are usually detected as negative ions. One molecule picks up several charges at once and appears at a whole ladder of <i>m/z</i> values.</p>
+      <h2>One strand,<br>many <span class="c">charges</span>.</h2>
+      <p>Oligonucleotides carry a phosphate (or phosphorothioate) linkage between neighbouring nucleotides, so they are usually detected as negative ions. Copies of the same strand can carry different numbers of charges. Each charge state appears at a different <i>m/z</i>.</p>
     </div>
     <div class="beat" data-a=".44" data-b=".98">
       <span class="eyebrow">Charge ladder · published peaks</span>
       <div class="panel" id="ladder">
         <div class="seg" role="group" aria-label="Spectrum" id="ladSet"></div>
         <div class="rungs" id="ladRungs" role="group" aria-label="Charge state"></div>
-        <div class="calcline" id="ladCalc"></div>
+        <div class="calcline" id="ladCalc" aria-live="polite" aria-atomic="true"></div>
         <div class="big"><span id="ladM">0</span><small>Da from this rung</small></div>
         <p class="small" id="ladNote"></p>
       </div>
@@ -480,7 +502,7 @@ footer a,.end a{color:var(--strand)}
 </section>
 </main>
 
-<section class="end" id="compare">
+<section class="end" id="compare" inert>
   <div class="end-in">
     <div style="display:grid;gap:14px">
       <span class="eyebrow">08 · Side by side</span>
@@ -578,17 +600,28 @@ LADDERS.forEach(L=>{const b=document.createElement('button');b.className='chip';
  b.onclick=()=>{lad=L;ladZ=L.ions[Math.min(1,L.ions.length-1)][0];renderLad()};$('ladSet').appendChild(b)});
 function renderLad(){
  [...$('ladSet').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===lad.id));
- const r=$('ladRungs');r.innerHTML='';
- lad.ions.forEach(([z,mz])=>{const b=document.createElement('button');b.className='rung'+(lad.sign>0?' pos':'');
-  b.setAttribute('aria-pressed',z===ladZ);b.innerHTML=`${z}${lad.sign>0?'+':'−'}<span>${fmt(mz)}</span>`;
-  b.onclick=()=>{ladZ=z;renderLad()};r.appendChild(b)});
+ // Only rebuild when the spectrum changes so a selected rung retains focus.
+ const r=$('ladRungs');
+ if(r.dataset.spectrum!==lad.id){
+  r.dataset.spectrum=lad.id;
+  r.replaceChildren(...lad.ions.map(([z,mz])=>{
+   const b=document.createElement('button');
+   b.className='rung'+(lad.sign>0?' pos':'');
+   b.innerHTML=`${z}${lad.sign>0?'+':'−'}<span>${fmt(mz)}</span>`;
+   b.setAttribute('aria-label',`Charge ${lad.sign>0?'plus':'minus'} ${z}, m/z ${fmt(mz)}`);
+   b.onclick=()=>{ladZ=z;renderLad()};
+   return b;
+  }));
+ }
+ [...r.children].forEach((b,i)=>b.setAttribute('aria-pressed',lad.ions[i][0]===ladZ));
  const mz=lad.ions.find(i=>i[0]===ladZ)[1];
  const M=ladZ*mz-lad.sign*ladZ*PROTON;
  const op=lad.sign<0?'+':'−';
- $('ladCalc').innerHTML=`M = ${ladZ} × ${fmt(mz)} ${op} ${ladZ} × 1.00728 = <b>${fmt(M)}</b>`;
+ $('ladCalc').innerHTML=`M = ${ladZ} × ${fmt(mz)} ${op} ${ladZ} × ${PROTON} = <b>${fmt(M)}</b>`;
  $('ladM').textContent=fmt(M);
  const spread=lad.ions.map(([z,m])=>z*m-lad.sign*z*PROTON);
- $('ladNote').innerHTML=`The labelled peaks give ${fmt(Math.min(...spread))}–${fmt(Math.max(...spread))} Da individually. Single-quadrupole data are unit resolution, and Insight Biologics combines every charge state into one deconvoluted mass, <b style="color:var(--ink)">${fmt(lad.M)}</b> (${lad.src}).`;
+ const delta=M-lad.M;
+ $('ladNote').innerHTML=`Deconvoluted mass <b style="color:var(--ink)">${fmt(lad.M)} Da</b> (${lad.src}). This rung differs by ${delta>0?'+':''}${fmt(delta)} Da. The labelled peaks give ${fmt(Math.min(...spread))}–${fmt(Math.max(...spread))} Da when calculated individually.`;
  chargeLevel=ladZ/9;
 }
 let chargeLevel=.5;
@@ -645,8 +678,22 @@ function gateTick(now){
  requestAnimationFrame(gateTick)}
 requestAnimationFrame(gateTick);
 setTimeout(()=>$('gateBtns').classList.add('show'),2600);
-function enter(demo){if(gateDone)return;gateDone=true;$('gate').classList.add('gone');document.body.classList.remove('locked');measure();if(demo)setTimeout(startDemo,500);else $('bDemo').focus({preventScroll:true})}
-$('enterD').onclick=()=>enter(true);$('enterQ').onclick=()=>enter(false);
+function enter(play,repeat=false){
+ if(gateDone)return;
+ gateDone=true;
+ document.querySelector('main').inert=false;
+ $('compare').inert=false;
+ document.querySelector('.hud-br').inert=false;
+ $('gate').inert=true;
+ $('gate').classList.add('gone');
+ document.body.classList.remove('locked');
+ measure();
+ if(play)startDemo(repeat);
+ $(repeat?'bLoop':'bDemo').focus({preventScroll:true});
+}
+$('enterD').onclick=()=>enter(true);
+$('enterLoop').onclick=()=>enter(true,true);
+$('enterQ').onclick=()=>enter(false);
 
 /* ---------- guided demo, paced by reading time ----------
    Each text block stays fully on screen long enough to read at ~190 words per minute
@@ -657,7 +704,7 @@ const ANIM={3:[[.3,.7,16]],4:[[.38,1,8]],5:[[.36,.68,12]],6:[[.25,.6,6],[.42,.8,
 const SPEEDS=[1,1.5,2,.75];let speedI=0;
 function readSec(el){const c=el.cloneNode(true);c.querySelectorAll('table,.grid24,.rungs,.seg,.cue').forEach(x=>x.remove());
  const w=(c.textContent.match(/\S+/g)||[]).length;return 1.5+w/WPS+el.querySelectorAll('tbody tr').length*.45+(el.querySelector('.grid24,.rungs,.bars')?3:0)}
-let TL=[[0,0]],demo=false,demoT=0;
+let TL=[[0,0]],demo=false,demoT=0,looping=false;
 function buildTimeline(){measure();TL=[];let t=0;const E=1e-6;
  for(let i=0;i<N;i++){const span=Math.max(1,hs[i]-vh);
   const bs=beats[i].map(b=>({a:b.a,b:b.b,v0:b.a===0?0:b.a+.05,v1:b.b>=.95?1:b.b-.05,read:readSec(b.el)}));
@@ -669,26 +716,79 @@ function buildTimeline(){measure();TL=[];let t=0;const E=1e-6;
    (ANIM[i]||[]).forEach(([a,b,sec])=>{if(x0>=a-E&&x1<=b+E)d=Math.max(d,sec*L/(b-a))});
    t+=d;TL.push([t,tops[i]+x1*span])}
   if(i<N-1){t+=TRANS;TL.push([t,tops[i+1]])}}
+ // Include the comparison table and source notes before repeating.
+ if(looping){
+  const end=document.documentElement.scrollHeight-innerHeight;
+  const compare=Math.min(end,$('compare').offsetTop);
+  t+=TRANS;TL.push([t,compare]);
+  t+=8;TL.push([t,compare]);
+  if(end>compare)TL.push([t+(end-compare)/45,end]);
+ }
  const m=Math.round(demoTotal()/60);$('gateMin').textContent=`about ${m} min`;}
 const demoTotal=()=>TL[TL.length-1][0];
 function yAtDemo(t){if(t<=0)return TL[0][1];for(let k=1;k<TL.length;k++){if(t<=TL[k][0]){const[t0,y0]=TL[k-1],[t1,y1]=TL[k];return lerp(y0,y1,t1>t0?(t-t0)/(t1-t0):1)}}return TL[TL.length-1][1]}
 function demoAtY(y){for(let k=1;k<TL.length;k++){if(y<=TL[k][1]+.5){const[t0,y0]=TL[k-1],[t1,y1]=TL[k];return y1>y0?lerp(t0,t1,clamp((y-y0)/(y1-y0))):t0}}return demoTotal()}
-function setDemoUI(){$('bDemo').classList.toggle('on',demo);$('bDemo').setAttribute('aria-pressed',demo);$('demoBar').classList.toggle('on',demo);
- $('bDemoL').textContent=demo?'Pause demo':(demoT>0&&demoT<demoTotal()-.5?'Resume demo':'Play demo');
+function setDemoUI(){
+ $('bLoop').setAttribute('aria-pressed',looping);
+ $('bLoop').title=looping?'Stop looping (Esc)':'Repeat this tour from the start';
+ $('bDemo').classList.toggle('on',demo);$('bDemo').setAttribute('aria-pressed',demo);$('demoBar').classList.toggle('on',demo);
+ $('bDemoL').textContent=demo?'Pause demo':(looping||demoT>0&&demoT<demoTotal()-.5?'Resume demo':'Play demo');
  $('bDemoIco').innerHTML=demo?'<path d="M2 1h3v10H2zM7 1h3v10H7z"/>':'<path d="M2 1v10l9-5z"/>';
  $('bSpeed').textContent=SPEEDS[speedI]+'×';$('bSpeed').hidden=!demo&&!(demoT>0)}
-function startDemo(){buildTimeline();const endY=TL[TL.length-1][1];if(scrollY>=endY-4){scrollTo(0,0);demoT=0}else demoT=demoAtY(scrollY);demo=true;setDemoUI()}
-function pauseDemo(){if(!demo)return;demo=false;setDemoUI()}
-function tickDemo(dt){if(!demo)return;demoT+=dt*SPEEDS[speedI];scrollTo(0,yAtDemo(demoT));$('demoBar').style.width=(clamp(demoT/demoTotal())*100)+'%';
- if(demoT>=demoTotal()){demo=false;demoT=0;setDemoUI();setTimeout(()=>$('compare').scrollIntoView({behavior:reduce?'auto':'smooth'}),400)}}
+function rewindDemo(){
+ demoT=0;sy=0;
+ scrollTo({top:0,behavior:'instant'});
+ $('demoBar').style.width='0%';
+}
+let pausedAt=null;
+function startDemo(repeat=false){
+ if(repeat)looping=true;
+ buildTimeline();
+ // Several timeline points share a scroll position during a reading pause.
+ // Preserve the elapsed time unless the reader has moved or resized the page.
+ if(repeat)rewindDemo();
+ else if(!pausedAt||Math.abs(pausedAt.y-scrollY)>1||pausedAt.width!==innerWidth||pausedAt.height!==innerHeight){
+  if(scrollY>=TL[TL.length-1][1]-4)rewindDemo();
+  else demoT=demoAtY(scrollY);
+ }
+ pausedAt=null;demo=true;setDemoUI();
+}
+function pauseDemo(){
+ if(!demo)return;
+ pausedAt={y:scrollY,width:innerWidth,height:innerHeight};
+ demo=false;setDemoUI();
+}
+function stopDemo(){pausedAt=null;demo=false;looping=false;demoT=0;setDemoUI()}
+function tickDemo(dt){
+ if(!demo)return;
+ demoT+=dt*SPEEDS[speedI];
+ scrollTo(0,yAtDemo(demoT));
+ $('demoBar').style.width=(clamp(demoT/demoTotal())*100)+'%';
+ if(demoT<demoTotal())return;
+ if(looping){
+  // Hold the last view on the playback clock so pause and stop also work here.
+  if(demoT>=demoTotal()+4)rewindDemo();
+  return;
+ }
+ stopDemo();
+ $('compare').scrollIntoView({behavior:reduce?'auto':'smooth'});
+}
 $('bSpeed').onclick=()=>{speedI=(speedI+1)%SPEEDS.length;setDemoUI()};
 $('bDemo').onclick=()=>demo?pauseDemo():startDemo();
-$('bTop').onclick=()=>{pauseDemo();demoT=0;scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
-$('bEnd').onclick=()=>{pauseDemo();$('compare').scrollIntoView({behavior:reduce?'auto':'smooth'})};
-['wheel','touchstart'].forEach(ev=>addEventListener(ev,e=>{if(!(e.target.closest&&e.target.closest('.ctl')))pauseDemo()},{passive:true}));
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,button'))if(e.key!=='d'&&e.key!=='D')return;
- if(e.key==='d'||e.key==='D'){demo?pauseDemo():(gateDone?startDemo():enter(true));return}
- if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))pauseDemo()});
+$('bLoop').onclick=()=>looping?stopDemo():startDemo(true);
+$('bTop').onclick=()=>{stopDemo();scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
+$('bEnd').onclick=()=>{stopDemo();$('compare').scrollIntoView({behavior:reduce?'auto':'smooth'})};
+addEventListener('wheel',pauseDemo,{passive:true});
+document.querySelector('main').addEventListener('focusin',pauseDemo);
+$('compare').addEventListener('focusin',pauseDemo);
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('.ctl'))pauseDemo()},{passive:true});
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){gateDone?stopDemo():enter(false);return}
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.target.closest?.('input,textarea,select')||e.key===' '&&e.target.closest?.('button'))return;
+ if(e.key==='d'||e.key==='D'){if(e.repeat)return;demo?pauseDemo():(gateDone?startDemo():enter(true));return}
+ if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))pauseDemo();
+});
 
 /* ---------- chromatogram ---------- */
 const chrom=$('chrom'),cctx=chrom.getContext('2d');
