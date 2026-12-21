@@ -49,6 +49,7 @@ function openReader(id) {
   document.getElementById("libReaderCard").innerHTML = `<i class="lib-cover" style="--cover:${n.cover}"><b>${libEsc(n.title)}</b></i>
     <h3>${libEsc(n.subtitle)}</h3><p>${libEsc(n.summary)}</p>
     ${n.sources.length ? `<h4>Based on</h4><ul>${n.sources.map(s => `<li>${libEsc(s)}</li>`).join("")}</ul>` : ""}
+    ${n.repo ? `<a class="btn" href="https://github.com/${libEsc(n.repo)}" target="_blank" rel="noopener">View source on GitHub ↗</a>` : ""}
     <a class="btn primary" href="${libEsc(n.url)}" target="_blank" rel="noopener">Open the site</a>`;
   const fr = document.getElementById("libReaderFrame"); if (fr.dataset.src !== n.url) { fr.src = n.url; fr.dataset.src = n.url; }
   readerEl.hidden = false; readerOpen = true; document.body.classList.add("os-mode");

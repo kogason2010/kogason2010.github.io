@@ -14,7 +14,9 @@ const holdouts = [
 
 function coffeeStudy() {
   programChart({
-    name: "GC oven temperature", unit: "°C", ticks: [50, 100, 150, 200, 250],
+    name: "GC oven temperature", startAt: 15,
+    readout: (t, temp) => temp.toFixed(1) + ' °C · ' + (t < 5 ? 'Initial hold' : t < 25 ? 'Ramp 10 °C/min' : 'Final hold'),
+    unit: "°C", ticks: [50, 100, 150, 200, 250],
     times: [0, 5, 25, 35], levels: [50, 50, 250, 250]
   });
   const aroma = document.querySelector("#aroma");
@@ -57,6 +59,31 @@ function coffeeStudy() {
   aroma.onchange();
   brand.selectedIndex = 3;
   brand.onchange();
+  coffeePath();
   startTour();
 }
 document.addEventListener("DOMContentLoaded", coffeeStudy);
+
+function coffeePath() {
+  const select = document.querySelector("#spme");
+  const diagram = document.querySelector("#sampler");
+  const buttons = [...document.querySelectorAll("#path-steps button")];
+  const stages = [
+    ["Sealed vial", "The study used 1 g of milled beans per vial. Volatile compounds move into the headspace."],
+    ["Headspace sampling", "The coating collects volatile compounds above the coffee. The fiber stays clear of the grounds."],
+    ["Thermal desorption", "The hot inlet releases compounds from the fiber. Helium carries them into the column."]
+  ];
+  document.querySelector("#volatiles").innerHTML = Array.from({ length: 14 }, (_, i) =>
+    `<circle cx="${82 + (i * 47) % 95}" cy="${165 + (i * 21) % 53}" r="${2 + i % 3}" style="animation-delay:-${i * .37}s"/>`).join("");
+  function update() {
+    const index = select.selectedIndex;
+    const [label, description] = stages[index];
+    diagram.dataset.stage = select.value;
+    document.querySelector("#spme-step").textContent = "0" + (index + 1) + " / 03";
+    document.querySelector("#spme-readout").innerHTML = `<strong>${label}</strong>${description}`;
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
+  }
+  select.onchange = update;
+  buttons.forEach((b, i) => { b.onclick = () => { select.selectedIndex = i; update(); }; });
+  update();
+}

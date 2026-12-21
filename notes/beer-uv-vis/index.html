@@ -3,100 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beer Color &amp; Bitterness · UV–Vis | kogason2010</title>
-  <meta name="description" content="Compare four beers by UV-Vis absorbance. Explore SRM, EBC and bitterness units, then recheck the published turbidity screen with an interactive calculator.">
-  <link rel="canonical" href="https://kogason2010.github.io/notes/beer-uv-vis/">
-  <link rel="icon" href="../../os/icons/beer-uv-vis.svg">
-  <link rel="stylesheet" href="../study.css">
-  <script defer src="../../instruments/viewer/three.min.js"></script>
-  <script defer src="../specimen.js"></script>
-  <script defer src="../tour.js"></script>
-  <script defer src="study.js"></script>
+  <title>Beer Color &amp; Bitterness · kogason2010</title>
+  <link rel="canonical" href="https://kogason2010.github.io/os/apps/beer-uv-vis/">
+  <meta http-equiv="refresh" content="0; url=../../os/apps/beer-uv-vis/index.html">
 </head>
-<body class="beer">
-  <header>
-    <span class="series"><svg width="36" height="24" viewBox="0 0 36 24" aria-hidden="true"><path d="M0 20H6L10 9L14 20H17L22 2L26 20L29 14L32 20H36" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-      Beverage studies <b>03</b></span>
-    <span class="tech">UV–Vis</span>
-    <a href="https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13131/jpa120020.pdf" target="_blank" rel="noopener" title="Open the original application note in a new tab"><span>Shimadzu </span>A622 ↗</a>
-  </header>
-  <main>
-    <section data-label="Study">
-      <div class="intro">
-        <div class="kicker">UV-1900i &nbsp; / &nbsp; UV–Vis</div>
-        <h1>Beer color<br><em>&amp; bitterness</em></h1>
-        <p>Does the darkest beer give the highest bitterness reading? Look at four samples through a 10 mm cell, then check whether the color results hold up.</p>
-        <button class="enter" type="button">Explore the method <span aria-hidden="true">→</span></button>
-      </div>
-      <figure class="plate">
-        <div class="dial">
-          <img src="../../os/icons/beer-uv-vis.svg" alt="" width="100" height="100">
-        </div>
-        <figcaption><strong>10 mm path length</strong> · Sample cells · Illustration</figcaption>
-      </figure>
-    </section>
-    <section data-label="Optics" hidden>
-      <div class="copy">
-        <div class="kicker">UV-1900i · Single wavelength</div>
-        <h2>One cell size, <em>three readings</em></h2>
-        <p>The color measurement uses deaerated beer. The bitterness measurement uses a separate solvent extract and its own blank.</p>
-        <label>Wavelength
-          <select id="wavelength">
-            <option data-tour value="430">430 nm · Color</option>
-            <option data-tour value="700">700 nm · Turbidity check</option>
-            <option data-tour value="275">275 nm · Bitterness</option>
-          </select>
-        </label>
-        <p id="purpose" class="reading" aria-live="polite"></p>
-        <small>A622 · Figs. 3 and 5 · Simplified measurement paths</small>
-      </div>
-      <div class="panel">
-        <h3>Absorbance measurement <span>10 mm</span></h3>
-        <div class="beam" aria-hidden="true"><b></b><i></i><b></b></div>
-        <dl id="optics"></dl>
-        <small>Diagram colors are illustrative. The 275 nm measurement lies outside the visible range.</small>
-      </div>
-    </section>
-    <section data-label="Results" hidden>
-      <div class="copy">
-        <div class="kicker">A622 · Tables 1–3</div>
-        <h2>Darker means <em>more bitter?</em></h2>
-        <p>Sample D had the highest reported color. Sample C had the highest bitterness reading. The two rankings differ even in this small set.</p>
-        <label>Published sample <select id="sample"></select></label>
-        <div class="reading" id="absorbance" aria-live="polite"></div>
-        <small>These values describe four specific samples. Color alone cannot predict the bitterness reading.</small>
-      </div>
-      <div class="panel">
-        <h3>Published values <span>A–D</span></h3>
-        <table class="bars">
-          <thead><tr><th>Sample</th><th>SRM</th><th>EBC</th><th>BU</th></tr></thead>
-          <tbody id="samples"></tbody>
-        </table>
-        <p>SRM and EBC express color on two scales. BU records the paper’s bitterness result. Compare bars down each column. The scales run from 0 to 15, 30 and 60 respectively.</p>
-        <small>The note gives IBU = 50 × A₂₇₅. Recalculating from printed absorbances gives slightly different values. This table retains the authors’ results.</small>
-      </div>
-    </section>
-    <section data-label="Color check" hidden>
-      <div class="copy">
-        <div class="kicker">A622 · Fig. 3 and Table 2</div>
-        <h2>Check the <em>color result</em></h2>
-        <p>For an undiluted sample in a 10 mm cell, the 700 nm reading must be at most 3.9% of the 430 nm reading. Try a published pair or enter your own.</p>
-        <label>Load readings <select id="preset"></select></label>
-        <div class="inputs">
-          <label>A at 430 nm<input type="number" step="any" min="0" id="a430" inputmode="decimal"></label>
-          <label>A at 700 nm<input type="number" step="any" min="0" id="a700" inputmode="decimal"></label>
-        </div>
-        <small>Independent companion to K. Kawahara and K. Maruyama, Shimadzu A622. Educational use only.</small>
-      </div>
-      <div class="panel">
-        <h3>Turbidity screen <span>10 mm · 1×</span></h3>
-        <div id="check" role="status"></div>
-        <p>SRM = 10 × 1.27 × A₄₃₀<br>EBC = 1.97 × SRM</p>
-        <small>The factor 1.27 converts the reading to a half-inch path. Values here use the displayed inputs, with rounding only after each full calculation.</small>
-      </div>
-    </section>
-    <noscript>This interactive study needs JavaScript. Use the source link above to read the original note.</noscript>
-  </main>
-  <footer aria-label="Study controls"></footer>
+<body>
+  <a href="../../os/apps/beer-uv-vis/index.html">Open Beer Color &amp; Bitterness</a>
 </body>
 </html>

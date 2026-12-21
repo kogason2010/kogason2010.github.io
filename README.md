@@ -18,11 +18,11 @@ The desktop sorts them into two folders, plus a couple of standalone apps.
 - **[Exposed: EPSA by SFC](https://github.com/kogason2010/nexera-uc-epsa)**: measuring experimental polar surface area with supercritical fluid chromatography.
 - **[Nexera IC Applications](https://github.com/kogason2010/nexera-ic-applications)**: published IC methods told through 3D ions, with an ion atlas and a methods table.
 - **[Anions in Lithium Carbonate](https://github.com/kogason2010/lithium-carbonate-ic)**: an application study of seven trace anions in lithium carbonate by suppressed IC, with interactive chromatograms, calibration and spike recovery.
-- **[Tea Leaf Catechins](notes/tea-catechins/)** · Compare ten catechins and caffeine in Yabukita and Benifuuki leaves on the Nexera X3. Explore the gradient, detector channels, calibration ranges and repeatability.
-- **[Coffee by Aroma](notes/coffee-aroma/)** · Follow coffee volatiles from headspace SPME to the GCMS-TQ8040 NX. Inspect four MRM transitions and test what the published classification scores can tell us.
-- **[Beer Color & Bitterness](notes/beer-uv-vis/)** · Compare four beers by UV-Vis absorbance. Explore SRM, EBC and bitterness units, then recheck the published turbidity screen with an interactive calculator.
+- **[Tea Leaf Catechins](https://github.com/kogason2010/tea-catechins)** · Run the Nexera X3 gradient, switch PDA channels and compare ten catechins and caffeine. Mix Yabukita and Benifuuki by mass to estimate a blend from published data.
+- **[Coffee by Aroma](https://github.com/kogason2010/coffee-aroma)** · Follow the headspace SPME fiber from vial to inlet, run the GCMS-TQ8040 NX oven program and explore MRM transitions for Arabica and Robusta coffee.
+- **[Beer Color & Bitterness](https://github.com/kogason2010/beer-uv-vis)** · Compare four samples on the UV-1900i. Switch UV-Vis wavelengths to see transmitted light, check turbidity and compare calculated bitterness with published results.
 
-The three [beverage studies](notes/README.md) live in this repository. Each has an interactive 3D illustration, a guided tour, a **Loop** control and a link to the original paper.
+The [beverage studies](notes/README.md) have their own repositories. Each runs from a bundled copy in the Library and KogasonOS, with rotating specimens, a guided tour, **Loop** and a link to the original publication.
 
 **Instrument Explainers**: how the instruments themselves work.
 

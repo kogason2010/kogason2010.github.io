@@ -34,6 +34,7 @@ function startTour() {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function show(index) {
+    chapters[active].dispatchEvent(new Event("leavestudy"));
     active = (index + chapters.length) % chapters.length;
     chapters.forEach((s, i) => {
       s.hidden = i !== active;
@@ -54,6 +55,7 @@ function startTour() {
 
   function pause() {
     clearStep();
+    chapters[active].dispatchEvent(new Event("pausestudy"));
     playing = looping = false;
     play.innerHTML = '<span aria-hidden="true">▶</span> Tour';
     loop.setAttribute("aria-pressed", "false");
@@ -70,6 +72,7 @@ function startTour() {
     // In a short reader or on a phone, give the figures their own reading time.
     const overflow = main.scrollHeight - main.clientHeight;
     const duration = (index === 0 ? 8500 : 12500) + (overflow > 5 ? 6000 : 0);
+    chapters[index].dispatchEvent(new CustomEvent("tourstep", { detail: { duration } }));
     if (overflow > 5) {
       const pages = Math.ceil(overflow / Math.max(1, main.clientHeight * 0.82));
       let page = 0;
@@ -122,6 +125,7 @@ function startTour() {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
     if (event.key === "Escape") return pause();
     if (event.target.closest("select, input, textarea, canvas")) return;
+    if ([" ", "PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown"].includes(event.key) && playing) pause();
     if (event.key.toLowerCase() === "d") play.click();
     if (event.key.toLowerCase() === "l") loop.click();
     if (event.key === "ArrowRight") jump(active + 1);
@@ -130,30 +134,9 @@ function startTour() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   // A hidden iframe in the Library or a minimized KogasonOS window is still loaded.
   new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting && playing) pause();
+    if (!entry.isIntersecting) pause();
   }).observe(main);
   pause();
   show(0);
-  mountSpecimen(main.querySelector(".dial"), document.body.className);
-}
-
-/* Straight segments show instrument setpoints, never a reconstructed signal. */
-function programChart({ times, levels, ticks, unit, name }) {
-  const x = t => 46 + t / times.at(-1) * 432;
-  const y = v => 208 - (v - ticks[0]) * 176 / (ticks.at(-1) - ticks[0]);
-  const line = times.map((t, i) => x(t) + "," + y(levels[i])).join(" ");
-  const label = times.map((t, i) => t + " min, " + levels[i] + " " + unit).join(". ");
-  document.querySelector("#program").innerHTML = `
-    <svg viewBox="0 0 510 254" role="img" aria-label="${name}. ${label}">
-      <defs><linearGradient id="fill" x2="0" y2="1">
-        <stop stop-color="currentColor" stop-opacity=".28"/>
-        <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
-      </linearGradient></defs>
-      ${ticks.map(t => `<path d="M46 ${y(t)}h432" stroke="currentColor" opacity=".18"/>
-        <text text-anchor="end" x="36" y="${y(t) + 5}">${t}</text>`).join("")}
-      <polygon fill="url(#fill)" points="46,208 ${line} 478,208"/>
-      <polyline fill="none" stroke="currentColor" stroke-width="3" points="${line}"/>
-      ${times.map((t, i) => `<circle cx="${x(t)}" cy="${y(levels[i])}" r="4" fill="currentColor"/>
-        ${i && t - times[i-1] < 0.1 ? "" : `<text text-anchor="middle" x="${x(t)}" y="235">${t}</text>`}`).join("")}
-    </svg>`;
+  mountSpecimen(main.querySelector(".dial"));
 }

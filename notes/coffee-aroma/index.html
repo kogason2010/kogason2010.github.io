@@ -3,96 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coffee by Aroma · GC–MS/MS | kogason2010</title>
-  <meta name="description" content="Follow coffee volatiles from headspace SPME to the GCMS-TQ8040 NX. Inspect four MRM transitions and test what the published classification scores can tell us.">
-  <link rel="canonical" href="https://kogason2010.github.io/notes/coffee-aroma/">
-  <link rel="icon" href="../../os/icons/coffee-aroma.svg">
-  <link rel="stylesheet" href="../study.css">
-  <script defer src="../../instruments/viewer/three.min.js"></script>
-  <script defer src="../specimen.js"></script>
-  <script defer src="../tour.js"></script>
-  <script defer src="study.js"></script>
+  <title>Coffee by Aroma · kogason2010</title>
+  <link rel="canonical" href="https://kogason2010.github.io/os/apps/coffee-aroma/">
+  <meta http-equiv="refresh" content="0; url=../../os/apps/coffee-aroma/index.html">
 </head>
-<body class="coffee">
-  <header>
-    <span class="series"><svg width="36" height="24" viewBox="0 0 36 24" aria-hidden="true"><path d="M0 20H6L10 9L14 20H17L22 2L26 20L29 14L32 20H36" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-      Beverage studies <b>02</b></span>
-    <span class="tech">GC–MS/MS</span>
-    <a href="https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/26499/an_01-01123-en.pdf?download=true" target="_blank" rel="noopener" title="Open the original application note in a new tab"><span>Shimadzu </span>01-01123-EN ↗</a>
-  </header>
-  <main>
-    <section data-label="Study">
-      <div class="intro">
-        <div class="kicker">GCMS-TQ8040 NX &nbsp; / &nbsp; GC–MS/MS</div>
-        <h1>Coffee<br><em>by aroma</em></h1>
-        <p>Can a vial of ground coffee reveal its species? Trace the volatile compounds that separated four Arabica brands from two Robusta brands in one study.</p>
-        <button class="enter" type="button">Explore the method <span aria-hidden="true">→</span></button>
-      </div>
-      <figure class="plate">
-        <div class="dial">
-          <img src="../../os/icons/coffee-aroma.svg" alt="" width="100" height="100">
-        </div>
-        <figcaption><strong>Coffea spp.</strong> · Roasted beans · Illustration</figcaption>
-      </figure>
-    </section>
-    <section data-label="GC method" hidden>
-      <div class="copy">
-        <div class="kicker">AOC-6000 · Headspace SPME</div>
-        <h2>From the vial <em>to the source</em></h2>
-        <p>The sampler concentrates volatiles from the headspace above 1 g of ground coffee on a fiber. The GC inlet releases them into a helium stream.</p>
-        <dl>
-          <dt>Column</dt><dd>SH-I-5Sil MS<br>30 m × 0.25 mm, 0.25 µm film</dd>
-          <dt>Inlet</dt><dd>Splitless, 250 °C</dd>
-          <dt>Interface</dt><dd>250 °C</dd>
-          <dt>Ion source</dt><dd>Electron ionization, 200 °C</dd>
-        </dl>
-        <small>01-01123-EN · Tables 1 and 2 · Three analyses per sample</small>
-      </div>
-      <div class="panel">
-        <h3>Oven program <span>°C · min</span></h3>
-        <div id="program"></div>
-        <p>After 5 min at 50 °C the oven rises at 10 °C/min. It reaches 250 °C at 25 min and holds for another 10 min.</p>
-        <small>Oven setpoints only. For measured MRM chromatograms see Fig. 7 in the source.</small>
-      </div>
-    </section>
-    <section data-label="Aromas" hidden>
-      <div class="copy">
-        <div class="kicker">GCMS-TQ8040 NX · MRM</div>
-        <h2>Four aroma <em>signals</em></h2>
-        <p>The scan survey (m/z 35–400) yielded 210 assignments. In a separate targeted run the authors identified 178 compounds by multiple reaction monitoring (MRM).</p>
-        <label>Aroma compound <select id="aroma"></select></label>
-        <p class="reading" id="tendency" aria-live="polite"></p>
-        <small>Figs. 4, 7 and 8 · Table 3 · Sensory descriptors come from the Smart Aroma Database.</small>
-      </div>
-      <div class="panel">
-        <h3>Selected transition <span>m/z</span></h3>
-        <div class="transition" id="ions"></div>
-        <p>Q1 selects the precursor. Collisions in Q2 produce fragments. Q3 selects one product ion for detection.</p>
-        <p>The four compounds shown here contributed to separation along the first principal component (PC1). The analysis used 175 compounds with complete data.</p>
-        <small>Peak areas describe relative signals within this sample set. The descriptors do not measure perceived flavor intensity.</small>
-      </div>
-    </section>
-    <section data-label="Model" hidden>
-      <div class="copy">
-        <div class="kicker">eMSTAT Solution · SVM</div>
-        <h2>Leave one <em>brand out</em></h2>
-        <p>The authors trained a support vector machine on three Arabica brands and both Robusta brands. Select the fourth Arabica brand to review its published prediction.</p>
-        <label>Held-out brand <select id="brand"></select></label>
-        <div class="reading" id="prediction" aria-live="polite"></div>
-        <small>Independent companion to N. Maeshima et al., Shimadzu 01-01123-EN, Tables 1 and 4. Research use only.</small>
-      </div>
-      <div class="panel">
-        <h3>Validation set <span>4 holdouts</span></h3>
-        <table class="bars">
-          <thead><tr><th>Arabica brand</th><th>Model score</th></tr></thead>
-          <tbody id="scores"></tbody>
-        </table>
-        <p id="training"></p>
-        <small>All four holdouts were classified as Arabica. The scores have no stated probability interpretation. No Robusta brand was held out, so the test cannot establish performance on unseen Robusta or blends.</small>
-      </div>
-    </section>
-    <noscript>This interactive study needs JavaScript. Use the source link above to read the original note.</noscript>
-  </main>
-  <footer aria-label="Study controls"></footer>
+<body>
+  <a href="../../os/apps/coffee-aroma/index.html">Open Coffee by Aroma</a>
 </body>
 </html>
