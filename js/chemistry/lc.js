@@ -77,7 +77,40 @@ function lcPredict(m) {
   let Pmax = 0; for (let t = 0; t <= W; t += W / 120) Pmax = Math.max(Pmax, lcPressure(m.F, m.T, lcProg(m, t - tD - t0 / 2)));
   return { s, m: { ...m }, t0, tD, dt, N, peaks, W, Pmax };
 }
-const lcSignal = (run, t) => { let y = 0; run.peaks.forEach(p => { if (Math.abs(t - p.tR) < 6 * p.sig) y += p.height * Math.exp(-((t - p.tR) ** 2) / (2 * p.sig * p.sig)); }); return y + (run.s.nm < 240 ? 0.05 : 0.015) * lcProg(run.m, t - run.tD - run.t0); };
+// The workstation and the entrance exercise use the same Gaussian components,
+// gradient baseline and resolution (baseline widths of 4σ).
+function lcPeakSignal(p, t) {
+  if (Math.abs(t - p.tR) >= 6 * p.sig) return 0;
+  return p.height * Math.exp(-((t - p.tR) ** 2) / (2 * p.sig * p.sig));
+}
+function lcSignal(run, t) {
+  const y = run.peaks.reduce((sum, p) => sum + lcPeakSignal(p, t), 0);
+  return y + (run.s.nm < 240 ? 0.05 : 0.015) * lcProg(run.m, t - run.tD - run.t0);
+}
+function lcResolution(a, b) {
+  return Math.abs(a.tR - b.tR) / (2 * (a.sig + b.sig));
+}
+
+// Sample the trace once per injection. Extra points around each peak preserve narrow
+// apices even on a small canvas. Scale the plot to the combined signal so overlapping
+// compounds cannot flatten against a limit set by the tallest individual peak.
+function lcTrace(run) {
+  const times = new Set([0, run.W]);
+  for (let i = 1; i < 1000; i++) times.add(i * run.W / 1000);
+  for (const p of run.peaks) {
+    for (let j = -24; j <= 24; j++) {
+      const t = p.tR + j * p.sig / 4;
+      if (t > 0 && t < run.W) times.add(t);
+    }
+  }
+  let max = 0.3;
+  const points = [...times].sort((a, b) => a - b).map(t => {
+    const y = lcSignal(run, t) + 0.004 * Math.sin(t * 41) + 0.003 * Math.sin(t * 97 + 1);
+    max = Math.max(max, y);
+    return { t, y };
+  });
+  return { points, ymax: max * 1.15 };
+}
 const lcBandPos = (p, run, t) => { const i = t / run.dt; if (i <= 0) return 0; const a = Math.floor(i); return a + 1 >= p.traj.length ? 1.2 : p.traj[a] + (p.traj[a + 1] - p.traj[a]) * (i - a); };
 
 /* ---------- drawing: chromatogram with the %B program, and the van Deemter / pressure panel ---------- */
@@ -93,26 +126,41 @@ function lcDrawChrom(g, W, H, run, tNow, dark) {
   for (let t = 0; t <= Wm + 1e-6; t += step) { const x = pl + t / Wm * cw; g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + ch); g.stroke(); g.fillText(String(+t.toFixed(1)), x, H - 10); }
   g.textAlign = "left"; g.fillText("min", W - pr - 20, H - 1); g.fillText("mAU", 2, top + 8);
   // the gradient as it reaches the column
-  const tD = LCCOL.VD / m.F, t0 = LC_VM / m.F;
+  const tD = LCCOL.VD / m.F;
   g.setLineDash([4, 4]); g.strokeStyle = soft; g.lineWidth = 1; g.beginPath();
   for (let i = 0; i <= cw; i += 2) { const t = i / cw * Wm, y = top + ch - lcProg(m, t - tD) * ch; i ? g.lineTo(pl + i, y) : g.moveTo(pl + i, y); }
   g.stroke(); g.setLineDash([]);
   g.textAlign = "left"; [0, 50, 100].forEach(b => g.fillText(b + "%B", W - pr + 3, top + ch - b / 100 * ch + 3));
   if (!run) { g.textAlign = "center"; g.font = "12px " + mono; g.fillText(lc.inject ? "Injecting…" : "Press Inject to start a run", pl + cw / 2, top + ch / 2); return; }
-  const ymax = Math.max(0.3, ...run.peaks.filter(p => p.tR <= run.W).map(p => p.height)) * 1.15;
+  const { points, ymax } = run.trace;
   g.strokeStyle = acc; g.lineWidth = dark ? 2 : 1.75; g.beginPath();
-  const n = Math.max(2, Math.round(cw * Math.min(1, tNow / Wm)));
-  for (let i = 0; i <= n; i++) {
-    const t = i / cw * Wm, y = lcSignal(run, t) + 0.004 * Math.sin(t * 41) + 0.003 * Math.sin(t * 97 + 1);
-    const py = top + ch - Math.max(0, Math.min(1.04, y / ymax)) * ch; i ? g.lineTo(pl + i, py) : g.moveTo(pl + i, py);
+  for (const { t, y } of points) {
+    if (t > tNow) break;
+    const py = top + ch * (1 - Math.max(0, y / ymax));
+    if (t === 0) g.moveTo(pl, py); else g.lineTo(pl + t / Wm * cw, py);
   }
   g.stroke();
   g.font = "bold 10px " + mono; g.textAlign = "center";
-  run.peaks.forEach((p, i) => {
-    if (tNow < p.tR + 2 * p.sig || p.tR > Wm) return;
-    const x = pl + p.tR / Wm * cw, y = top + ch - Math.min(1.04, (p.height + 0.03 * lcProg(m, p.tR - tD - t0)) / ymax) * ch - 6;
-    g.fillStyle = p.color; g.beginPath(); g.arc(x, y - 4, 7, 0, 7); g.fill(); g.fillStyle = "#0f171c"; g.fillText(String(i + 1), x, y - 0.5);
-  });
+  // Space the numbered markers, keeping the line and the actual retention times fixed.
+  const badges = run.peaks.map((p, i) => ({
+    p, id: i + 1, x: pl + p.tR / Wm * cw,
+    y: top + ch * (1 - lcSignal(run, p.tR) / ymax),
+  })).filter(b => b.p.tR <= Wm && tNow >= b.p.tR + 2 * b.p.sig).sort((a, b) => a.x - b.x);
+  let right = pl + cw - 8;
+  for (let i = badges.length - 1; i >= 0; i--) {
+    const b = badges[i];
+    b.label = Math.max(pl + 8 + i * 17, Math.min(b.x, right));
+    right = b.label - 17;
+  }
+  for (const b of badges) {
+    const y = Math.max(top + 6, b.y - 11);
+    g.fillStyle = g.strokeStyle = b.p.color;
+    if (b.label !== b.x) {
+      g.lineWidth = 1; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.label, y); g.stroke();
+    }
+    g.beginPath(); g.arc(b.label, y, 7, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = "#0f171c"; g.fillText(String(b.id), b.label, y + 3.5);
+  }
   if (!run.done) { const x = pl + Math.min(1, tNow / Wm) * cw; g.strokeStyle = soft; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + ch); g.stroke(); g.setLineDash([]); }
 }
 function lcDrawVanDeemter(g, W, H) {
@@ -201,9 +249,9 @@ function lcResults() {
   const order = run.peaks.map((p, i) => ({ p, i })).sort((a, b) => a.p.tR - b.p.tR);
   let worst = null;
   const rows = order.map(({ p, i }, j) => {
-    const prev = j ? order[j - 1].p : null, rs = prev ? (p.tR - prev.tR) / (2 * (p.sig + prev.sig)) : null;
+    const prev = j ? order[j - 1].p : null, rs = prev ? lcResolution(prev, p) : null;
     if (rs != null && (!worst || rs < worst.rs)) worst = { rs, a: prev, b: p };
-    return `<li style="--c:${p.color}"><i>${i + 1}</i><span>${p.name}${rs != null ? ` <small>Rs ${rs.toFixed(1)}</small>` : ""}</span><b>${p.tR > run.W ? "not eluted" : p.tR.toFixed(2) + " min"}</b></li>`;
+    return `<li style="--c:${p.color}"><i>${i + 1}</i><span>${p.name}${rs != null ? ` <small>Rs ${rs.toFixed(2)}</small>` : ""}</span><b>${p.tR > run.W ? "not eluted" : p.tR.toFixed(3) + " min"}</b></li>`;
   }).join("");
   const s = run.s, m = run.m, last = order[order.length - 1].p;
   let msg = "";
@@ -212,10 +260,14 @@ function lcResults() {
   else msg = m.pH > 5 ? "At pH 6.8 benzoic acid (pKa 4.2) is ionised and moves up front, leaving aspartame on its own." : "Aspartame and benzoic acid respond differently to temperature, so warming or cooling the column changes their spacing. Raising the pH moves benzoic acid instead.";
   const rsTxt = worst ? `<div class="sfc-kv"><span>Closest pair: ${worst.a.name} / ${worst.b.name}</span><b>Rs ${worst.rs.toFixed(2)}</b></div>` : "";
   const verdict = !worst ? "" : worst.rs >= 1.5 ? "All peaks baseline-resolved" : worst.rs >= 1 ? "Nearly resolved" : "Peaks overlapping";
-  el.innerHTML = `<ol class="sfc-peaks">${rows}</ol><div class="sfc-callout"><b>${verdict}${last.tR <= run.W ? ` · last peak at ${last.tR.toFixed(2)} min` : ""}</b>${rsTxt}
+  el.innerHTML = `<ol class="sfc-peaks">${rows}</ol><div class="sfc-callout"><b>${verdict}${last.tR <= run.W ? ` · last peak at ${last.tR.toFixed(3)} min` : ""}</b>${rsTxt}
     <div class="sfc-kv"><span>Peak pressure</span><b>${Math.round(run.Pmax).toLocaleString()} bar</b></div><p>${msg}</p></div>`;
 }
-function lcSetSample(id) { lc.sample = id; Object.assign(lc, LC_SAMPLES[id].ref); lc.last = null; lc.run = null; lc.dirty = false; lcLcds(); lcSync(); }
+function lcSetSample(id, method = LC_SAMPLES[id].ref) {
+  lc.sample = id; Object.assign(lc, method);
+  lc.last = null; lc.run = null; lc.dirty = false;
+  lcLcds(); lcSync();
+}
 function mountLc() {
   const body = $l("lcAppBody"); body.innerHTML = lcAppHTML();
   body.querySelector(".sfc-vials").addEventListener("click", e => { const b = e.target.closest("[data-lcsample]"); if (b && !b.disabled) lcSetSample(b.dataset.lcsample); });
@@ -245,7 +297,7 @@ function lcInject() {
 }
 function lcStart() {
   const p = lcPredict(lc);
-  lc.run = { ...p, t: 0, done: false, wall: Math.max(8, Math.min(18, 5 + p.W * 1.4)), seen: new Set() };
+  lc.run = { ...p, trace: lcTrace(p), t: 0, done: false, wall: Math.max(8, Math.min(18, 5 + p.W * 1.4)), seen: new Set() };
   lcLcds(); lcSync();
   if (reduce) { lc.run.t = lc.run.W; lcFinish(); }
 }

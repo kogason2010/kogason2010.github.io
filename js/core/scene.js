@@ -3,6 +3,30 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
+// Run the original WebGL fallback in deferred order, after the renderer and controls.
+(function checkGraphics() {
+  const loaded = window.THREE && typeof THREE.OrbitControls === "function";
+  let ok = false;
+  if (loaded) {
+    try {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl2") || c.getContext("webgl");
+      ok = !!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch (err) { ok = false; }
+  }
+  if (ok) return;
+  document.documentElement.classList.add("no-3d");
+  const card = document.createElement("div");
+  card.className = "no-3d-card";
+  card.setAttribute("role", "alert");
+  card.innerHTML = "<div><h1>kogason2010</h1><p>" + (loaded
+    ? "The 3D lab needs WebGL, which is turned off or unavailable in this browser."
+    : "The 3D lab couldn’t load its graphics library. Check your connection, then reload the page.") +
+    '</p><p>You can still <a href="https://kogason2010.github.io/projects/">browse every project</a> or open <a href="https://kogason2010.github.io/os/">KogasonOS</a>.</p></div>';
+  document.body.appendChild(card);
+})();
+
 /* ---------- Graphics: "full", or "light" for phones, tablets and modest computers ---------- */
 // Light draws fewer trees, tufts of grass and leaves outside, softer shadows and fewer pixels. It's chosen automatically
 // unless the visitor picks one in the Places menu (remembered in this browser).

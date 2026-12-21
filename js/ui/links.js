@@ -14,8 +14,9 @@ function placeLink(p) {
 (function () {
   const asked = (new URLSearchParams(location.search).get("go") || "").toLowerCase(), dest = GO_ALIAS[asked] || asked;
   if (dest && dest !== "lab" && PLACE_LIST.some(p => p.id === dest && (!p.secret || spaceUnlocked))) {
-    const go = () => setTimeout(() => travelTo(dest), 700);   // once the lab has settled
-    if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+    // Defer only until the initial camera is set up. A monitor iframe or a slow
+    // optional asset should not postpone navigation or interrupt later actions.
+    requestAnimationFrame(() => { if (!travel && !TOUR.on && location.hash !== "#tour") travelTo(dest); });
   }
   // keep the address and the title in step with where you are (not mid-journey)
   const TITLE = document.title;

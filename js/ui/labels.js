@@ -76,7 +76,8 @@ cv.addEventListener("pointerup", ev => {
 const sheet = document.getElementById("sheet");
 const hint = document.getElementById("hint");
 const sheetBody = document.getElementById("sheetBody");
-function openSection(key) {
+function openSection(key, focusScene = true) {
+  if (worldBusy || travel) return;
   if (key === "desktop") { openDesktop(); return; }
   if (key === "icpc") { openWorkstation(); return; }
   if (key === "stairs") { goLevel("down"); return; }
@@ -93,8 +94,11 @@ function openSection(key) {
   if (sheet.classList.contains("closed")) sheetOpener = document.activeElement;
   sheet.classList.remove("closed"); sheet.setAttribute("aria-hidden", "false"); sheet.inert = false; document.body.classList.add("sheet-open");
   hint.hidden = true;
-  focusOn(hotspots.find(x => x.key === key));
-  document.getElementById("closeBtn").focus({ preventScroll: true });
+  sheetBody.scrollTop = 0;
+  if (focusScene) focusOn(hotspots.find(x => x.key === key));
+  else unfocus();
+  const field = key === "libCatalog" && document.getElementById("libSearch");
+  (field || document.getElementById("closeBtn")).focus({ preventScroll: true });
 }
 // closing a panel yourself (its × or Escape) puts the keyboard focus back on whatever opened it, usually its tag
 let sheetOpener = null;

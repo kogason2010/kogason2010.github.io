@@ -1,7 +1,5 @@
-/* js/ui/places-menu.js — The Places menu in the toolbar: every room in one list, so visitors find the campus and the
-   buildings without hunting for doors. Picking a place takes the shortest way there (upstairs, out through the lab's
-   door, into a building), one step at a time. Space appears only once someone has found it the hard way. At its foot,
-   the graphics switch (Full / Light).
+/* js/ui/places-menu.js — The Places menu, direct indoor travel and graphics settings.
+   Doors still lead outside. Space appears only once someone has found it the hard way.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
@@ -43,29 +41,43 @@ placesMenu.addEventListener("click", e => { const qb = e.target.closest("[data-q
 
 // one step toward the destination each time nothing else is moving, until we arrive (or give up if 20 s pass and no step gets going)
 let travel = null;
-function travelTo(dest) {
-  if (herePlace() === dest) return;
+function cancelTravel() {
+  if (travel) clearInterval(travel.id);
+  travel = null;
+}
+function travelTo(dest, onArrival) {
+  cancelTravel();
+  if (herePlace() === dest && !worldBusy) {
+    if (onArrival) onArrival();
+    return;
+  }
   foldIntro();
   if (deskOpen) closeDesktop();
   if (pMode) setParticleMode(false);
   if (wsOpen) closeWorkstation(); if (sfcAppOpen) closeSfcApp(); if (lcAppOpen) closeLcApp(); if (readerOpen) closeReader();
-  closeSheet(true);
-  clearInterval(travel && travel.id);
+  closeSheet();
   const now = performance.now();
-  travel = { dest, t0: now, tick: now, id: setInterval(travelStep, 150) };   // (tick from the start too, so a long first frame isn't taken for a stall)
+  travel = { dest, onArrival, t0: now, tick: now, id: setInterval(travelStep, 150) };
+  travelStep();
 }
 function travelStep() {
   const T = travel; if (!T) return;
   // a long frame (building a room, or a slow device drawing the campus for the first time) holds this timer up too: that
   // isn't the journey stalling, so it doesn't count toward giving up
   const now = performance.now(); if (T.tick && now - T.tick > 1000) T.t0 += now - T.tick; T.tick = now;
-  if (worldBusy || lvl || deskOpen || pMode || camTween) { T.t0 = now; return; }      // still moving: wait for it to finish
-  if (now - T.t0 > 20000) { clearInterval(T.id); travel = null; return; }            // nothing has moved for 20 s: give up
+  if (worldBusy || lvl || deskOpen || pMode || camTween || P?.points.visible) { T.t0 = now; return; }      // still moving: wait for it to finish
+  if (now - T.t0 > 20000) { cancelTravel(); return; }
   const here = herePlace(), d = T.dest;
-  if (here === d) { clearInterval(T.id); travel = null; return; }
+  if (here === d) {
+    cancelTravel();
+    if (T.onArrival) T.onArrival();
+    return;
+  }
   if (here === "basement") goLevel("up");
+  else if (Object.hasOwn(PLACES, d)) enterPlace(d);
   else if (here === "lab") { if (d === "basement") goLevel("down"); else enterWorld(); }
-  else if (here === "space") { if (d === "lab" || d === "basement") exitWorld(); else if (d === "campus") leaveSpace(); else enterPlace(d); }
-  else if (here === "campus") { if (d === "lab" || d === "basement") exitWorld(); else if (d === "space") enterSpace(); else enterPlace(d); }
-  else if (PLACES[here]) leavePlace();
+  else if (here === "space") { if (d === "campus") leaveSpace(); else exitWorld(); }
+  else if (here === "campus") { if (d === "space") enterSpace(); else exitWorld(); }
+  else if (d === "lab" || d === "basement") returnToLab();
+  else leavePlace();
 }

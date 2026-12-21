@@ -5,6 +5,9 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
+const library = new THREE.Group(); library.visible = false; scene.add(library);
+let libraryBuilt = false;
+
 const LIB_VIEW = { pos: new THREE.Vector3(0, 8.2, -12.2), tgt: new THREE.Vector3(0, 2.6, 1.5), minD: 3.5, maxD: 21 };
 // narrow screens get a wider field of view (about 80° across where it fits) and a higher, further starting view
 const libAspect = () => stage.clientWidth / Math.max(1, stage.clientHeight);
