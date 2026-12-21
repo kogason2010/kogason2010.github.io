@@ -4,9 +4,9 @@ Three independent interactive companions to Shimadzu Application News. The studi
 
 | Open a study | Instrument and source | What to check |
 | --- | --- | --- |
-| [Tea Leaf Catechins](tea-catechins/index.html) | Nexera X3 · [M. Kawashima, L583A](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13995/an_l583_en.pdf) | Tables 1–5 give targets, pump settings, standard ranges, repeatability and leaf concentrations. The difference is calculated only for two quantified values. |
-| [Coffee by Aroma](coffee-aroma/index.html) | GCMS-TQ8040 NX · [N. Maeshima et al., 01-01123-EN](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/26499/an_01-01123-en.pdf?download=true) | Tables 1–4 and Figs. 4, 7 and 8 connect the compounds to the reported transitions and holdout scores. The model view replays published results. It cannot classify a new sample. |
-| [Beer Color & Bitterness](beer-uv-vis/index.html) | UV-1900i · [K. Kawahara and K. Maruyama, A622](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13131/jpa120020.pdf) | Tables 1–3 give sample readings and reported results. Figs. 3 and 5 give the equations. Sample D's filtered A₇₀₀ of 0.051 exceeds 0.039 × 1.078 = 0.042042. The calculator flags this while retaining the source values. |
+| [Tea Leaf Catechins](https://kogason2010.github.io/os/apps/tea-catechins/) | Nexera X3 · [M. Kawashima, L583A](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13995/an_l583_en.pdf) | Tables 1–5 give targets, pump settings, standard ranges, repeatability and leaf concentrations. The difference is calculated only for two quantified values. |
+| [Coffee by Aroma](https://kogason2010.github.io/os/apps/coffee-aroma/) | GCMS-TQ8040 NX · [N. Maeshima et al., 01-01123-EN](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/26499/an_01-01123-en.pdf?download=true) | Tables 1–4 and Figs. 4, 7 and 8 connect the compounds to the reported transitions and holdout scores. The model view replays published results. It cannot classify a new sample. |
+| [Beer Color & Bitterness](https://kogason2010.github.io/os/apps/beer-uv-vis/) | UV-1900i · [K. Kawahara and K. Maruyama, A622](https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/13131/jpa120020.pdf) | Tables 1–3 give sample readings and reported results. Figs. 3 and 5 give the equations. Sample D's filtered A₇₀₀ of 0.051 exceeds 0.039 × 1.078 = 0.042042. The calculator flags this while retaining the source values. |
 
 ## Controls
 
@@ -14,9 +14,14 @@ Three independent interactive companions to Shimadzu Application News. The studi
 
 ## Maintenance
 
-Serve the repository root with `python -m http.server 8000` and open a study under `/notes/`. Each folder is a standalone page. The shared scripts use the existing Three.js viewer library and fall back to the study icon if WebGL is unavailable. No new runtime packages or external data requests are required.
+Each study now has its own repository, including the runtime, illustrations, source data and numerical tests.
 
-- `specimen.js` builds the illustrations. `tour.js` builds the navigation, tours and program charts. To add a guided example, put `data-tour` on the corresponding select option.
-- Each local `study.js` contains the published data and study-specific calculations. Keep missing values distinct from measured zeros.
-- Register notes in `js/library/catalog.js` and `os/js/config.js`. Use a relative `run` path for the desktop and a canonical `url` for the public index. Keep these files outside the synced app copies.
-- Run `node os/tools/build-index.mjs` and `node --test notes/studies.test.mjs` at the repository root. Check that each shelf, catalogue search and desktop window launches its study. Let Loop return to the opening plate, then test manual takeover and closing the reader.
+| Shelf | Source repository | Bundled reader |
+| --- | --- | --- |
+| Liquid chromatography | [tea-catechins](https://github.com/kogason2010/tea-catechins) | [Tea](../os/apps/tea-catechins/) |
+| GC and GC-MS | [coffee-aroma](https://github.com/kogason2010/coffee-aroma) | [Coffee](../os/apps/coffee-aroma/) |
+| Spectroscopy | [beer-uv-vis](https://github.com/kogason2010/beer-uv-vis) | [Beer](../os/apps/beer-uv-vis/) |
+
+Make study edits and run the scientific tests in the respective source repositories. The portfolio's existing app sync copies the sites from their default branches into `os/apps/`. It keeps the checked-in copies when a repository has no root `index.html` yet. The reader, standalone link and desktop use the same bundled study. Old `notes/<id>/` URLs redirect to it.
+
+After changes to the catalogue or desktop registry, run `node os/tools/build-index.mjs` and `node --test notes/studies.test.mjs` in the portfolio root. To refresh only these bundles after their source PRs merge, run `node os/tools/sync-apps.mjs tea-catechins coffee-aroma beer-uv-vis` or use the scheduled sync.

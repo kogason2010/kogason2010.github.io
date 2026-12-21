@@ -1,7 +1,8 @@
-/* Original schematic specimens. The local viewer supplies Three.js. Draw only
-   when the camera changes so a second scene doesn't compete with the lab. */
+/* Original schematic specimens. The local viewer supplies Three.js. The intro
+   moves at 24 fps at most, and only while visible. */
 "use strict";
-function mountSpecimen(dial, kind) {
+function mountSpecimen(dial) {
+  const kind = "tea";
   if (!window.THREE) return;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true }) ||
@@ -98,65 +99,57 @@ function mountSpecimen(dial, kind) {
     leaf(1.96, 0.31, -0.36, 0.11, 0.22, 0.39, 0xffee8c);
   }
 
-  function coffee() {
-    const map = surface(false);
-    function bean(x, y, z, size, roll, yaw, color) {
-      const geo = new T.SphereGeometry(1, 160, 100);
-      const p = geo.attributes.position;
-      const shade = [];
-      for (let i = 0; i < p.count; i++) {
-        const a = p.getX(i), b = p.getY(i), c = p.getZ(i);
-        const seam = Math.abs(a - 0.09 * Math.sin(b * 4.3) * (1 - b * b));
-        const groove = c > 0 ? Math.exp(-seam * 27) : 0;
-        const ripple = 0.010 * Math.sin(33 * a + Math.sin(16 * b)) + 0.011 * random();
-        const depth = c > 0 ? c * (0.57 - 0.39 * groove + 0.10 * Math.sin(seam * 4)) : c * 0.86;
-        p.setXYZ(i, 0.84 * a, 1.18 * b, depth + ripple);
-        const value = 1 - 0.92 * groove;
-        shade.push(value, value, value);
-      }
-      geo.setAttribute("color", new T.Float32BufferAttribute(shade, 3));
-      geo.computeVertexNormals();
-      const part = mesh(specimen, geo, new T.MeshPhongMaterial({
-        color, map, vertexColors: true, bumpMap: map, bumpScale: 0.07,
-        shininess: 32, specular: 0x472a1f
-      }), x, y, z);
-      part.rotation.set(-0.1, yaw, roll, "ZXY");
-      part.scale.setScalar(size);
-    }
-    bean(-1.27, -0.28, 0.1, 1.26, -0.45, -0.36, 0xffddbc);
-    bean(0.71, 1.29, -0.45, 1.05, -0.98, 0.28, 0xf9d7b8);
-    bean(1, -1, 0.34, 1.20, 0.98, 0.27, 0xfeb18d);
-  }
-
-  function cells() {
-    const edges = new T.LineBasicMaterial({ color: 0xfff6dd, opacity: 0.78, transparent: true });
-    const glass = new T.MeshPhongMaterial({ color: 0xbce4ff, opacity: 0.14, transparent: true, depthWrite: false });
-    const shine = new T.MeshBasicMaterial({ color: 0xfff5db, opacity: 0.6, transparent: true });
-    [0xffe98a, 0xffbd31, 0xd46708, 0x8d330b].forEach((color, i) => {
-      const cell = new T.Group();
-      cell.position.set((i - 1.5) * 1.24, 0, 0);
-      specimen.add(cell);
-      const box = new T.BoxGeometry(0.94, 3.52, 0.94);
-      mesh(cell, box, glass);
-      cell.add(new T.LineSegments(new T.EdgesGeometry(box), edges));
-      mesh(cell, new T.BoxGeometry(0.90, 0.20, 0.90), glass, 0, -1.64);
-      mesh(cell, new T.BoxGeometry(0.86, 2.48, 0.86),
-        new T.MeshPhongMaterial({ color, emissive: color, emissiveIntensity: 0.23 }), 0, -0.28);
-      mesh(cell, new T.BoxGeometry(0.88, 0.028, 0.88), shine, 0, 0.97);
-      for (const x of [-0.36, 0.4]) {
-        mesh(cell, new T.BoxGeometry(x < 0 ? 0.042 : 0.015, 3.4, 0.01), shine, x, 0, 0.48);
-      }
-    });
-    specimen.rotation.set(0.36, -0.46, 0.05);
-  }
-  ({ tea, coffee, beer: cells })[kind]();
+  tea();
   const initial = specimen.rotation.clone();
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Schematic 3D illustration. Drag or use arrow keys to rotate. Home resets the view.");
   dial.replaceChildren(canvas);
   dial.classList.add("ready");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const controls = document.createElement("div");
+  controls.className = "model-tools";
+  controls.innerHTML = '<span>Drag to rotate</span><button type="button"></button><button type="button">Reset view</button>';
+  dial.parentElement.append(controls);
+  const [toggle, reset] = controls.querySelectorAll("button");
+  let visible = false, moving = !motion.matches, frame = 0, last = 0, phase = 0;
   function render() { renderer.render(world, camera); }
+  function drift(time) {
+    frame = requestAnimationFrame(drift);
+    if (time - last < 1000 / 24) return;
+    phase += Math.min(65, time - last) / 1250;
+    last = time;
+    specimen.rotation.y = initial.y + Math.sin(phase) * 0.32;
+    specimen.rotation.x = initial.x + Math.sin(phase * 0.64) * 0.09;
+    render();
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    toggle.textContent = moving ? "Pause motion" : "Start motion";
+    if (visible && moving && !document.hidden) {
+      last = performance.now();
+      frame = requestAnimationFrame(drift);
+    }
+  }
+  function setMotion(on) {
+    moving = on;
+    sync();
+  }
+  toggle.onclick = () => setMotion(!moving);
+  reset.onclick = () => {
+    setMotion(false);
+    phase = 0;
+    specimen.rotation.copy(initial);
+    render();
+  };
+  document.addEventListener("visibilitychange", sync);
+  motion.addEventListener("change", () => { if (motion.matches) setMotion(false); });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(dial);
+  sync();
+
   new ResizeObserver(() => {
     if (!dial.clientWidth) return;
     const size = Math.min(1100, dial.clientWidth * Math.min(2, devicePixelRatio));
@@ -168,17 +161,22 @@ function mountSpecimen(dial, kind) {
     specimen.rotation.x = Math.max(-1.1, Math.min(1.1, specimen.rotation.x + dy));
     render();
   }
-  canvas.onpointerdown = e => canvas.setPointerCapture(e.pointerId);
+  canvas.onpointerdown = e => {
+    setMotion(false);
+    canvas.setPointerCapture(e.pointerId);
+  };
   canvas.onpointermove = e => {
     if (canvas.hasPointerCapture(e.pointerId)) rotate(e.movementX * 0.012, e.movementY * 0.012);
   };
   canvas.onkeydown = e => {
+    if (e.key === "Home" || e.key.startsWith("Arrow")) setMotion(false);
     const directions = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2] };
     if (directions[e.key]) {
       e.preventDefault();
       rotate(...directions[e.key]);
     } else if (e.key === "Home") {
       e.preventDefault();
+      phase = 0;
       specimen.rotation.copy(initial);
       render();
     }

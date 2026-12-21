@@ -72,8 +72,9 @@ function beerStudy() {
     const insight = preset.value === "D"
       ? "The paper lists 0.051 after filtration. This exceeds the printed criterion, so the published color needs review."
       : passes ? "This pair meets the paper’s turbidity criterion." : "Clarify the sample and remeasure before reporting color.";
+    const displayRatio = !passes && ratio.toFixed(2) === "3.90" ? ">3.90" : ratio.toFixed(2);
     check.innerHTML = `
-      <p class="verdict ${passes ? "" : "review"}">${ratio.toFixed(2)}% · ${passes ? "Pass" : "Review"}</p>
+      <p class="verdict ${passes ? "" : "review"}">${displayRatio}% · ${passes ? "Pass" : "Review"}</p>
       <p>A₇₀₀ limit ≤ ${limit.toPrecision(5)}. ${insight}</p>
       <div class="reading"><strong>${srm.toFixed(2)} SRM · ${ebc.toFixed(2)} EBC</strong>
         ${passes ? "Calculated color" : "Calculation only · turbidity screen failed"}</div>`;
@@ -94,13 +95,81 @@ function beerStudy() {
     document.querySelector("#absorbance").innerHTML = `
       <strong>${s.style}${s.id === "D" ? " · color after filtration" : ""}</strong>
       A₄₃₀ ${s.a430.toFixed(3)} · A₇₀₀ ${s.a700.toFixed(3)}<br>
-      Extract A₂₇₅ ${s.a275.toFixed(3)} × 50 = ${(s.a275 * 50).toFixed(2)} IBU`;
+      Extract A₂₇₅ ${s.a275.toFixed(3)} × 50 = ${bitterness(s.a275).toFixed(2)} IBU`;
     preset.value = s.id;
     preset.onchange();
   };
   wavelength.onchange();
   sample.value = "D";
   sample.onchange();
+  opticsExplorer(wavelength);
+  bitternessExplorer();
   startTour();
 }
 document.addEventListener("DOMContentLoaded", beerStudy);
+
+function transmittance(absorbance) {
+  return 100 * 10 ** (-absorbance);
+}
+
+function bitterness(absorbance) {
+  return 50 * absorbance;
+}
+
+function bitternessExplorer() {
+  const extract = document.querySelector("#extract");
+  const absorbance = document.querySelector("#a275");
+  const table = document.querySelector("#differences");
+  samples.forEach((s, i) => {
+    const option = new Option(s.id + " · " + s.style, s.id);
+    if (i === 0 || i === 2) option.dataset.tour = "";
+    extract.add(option);
+    const row = table.insertRow();
+    row.innerHTML = `<th scope="row"><button>${s.id}</button></th>
+      <td>${s.bu.toFixed(1)}</td><td>${bitterness(s.a275).toFixed(2)}</td>`;
+    row.querySelector("button").onclick = () => { extract.value = s.id; extract.onchange(); };
+  });
+  const custom = new Option("Custom extract", "custom");
+  custom.disabled = true;
+  extract.add(custom);
+  function render() {
+    const a = absorbance.valueAsNumber;
+    const ibu = bitterness(a);
+    const s = samples.find(sample => sample.id === extract.value);
+    document.querySelector("#extract-reading").textContent = a.toFixed(3);
+    document.querySelector("#ibu").innerHTML = ibu.toFixed(2) + " <small>IBU</small>";
+    document.querySelector("#ibu-fill").style.width = (ibu / 75 * 100) + "%";
+    for (const row of table.rows) row.classList.toggle("selected", row.sectionRowIndex === extract.selectedIndex);
+    document.querySelector("#calculated").innerHTML = `
+      <strong>${a.toFixed(3)} × 50 = ${ibu.toFixed(2)} IBU</strong>
+      ${s ? "The printed result for sample " + s.id + " is " + s.bu.toFixed(1) + " BU." : "Hypothetical reading for the same preparation and path length."}`;
+  }
+  extract.onchange = () => {
+    absorbance.value = samples[extract.selectedIndex].a275;
+    render();
+  };
+  absorbance.oninput = () => { extract.value = "custom"; render(); };
+  extract.value = "C";
+  extract.onchange();
+}
+
+function opticsExplorer(wavelength) {
+  let sample = samples[2];
+  const buttons = [...document.querySelectorAll("#cells button")];
+  function update() {
+    const nm = wavelength.value;
+    const absorbance = sample["a" + nm];
+    const percent = transmittance(absorbance);
+    const beam = document.querySelector(".beam");
+    beam.style.setProperty("--transmission", percent / 100);
+    beam.style.setProperty("--liquid", nm === "275" ? "#fffce5" : ["#fff491","#eeb93f","#e78820","#a34c19"][samples.indexOf(sample)]);
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(samples[i] === sample)));
+    document.querySelector("#transmitted").textContent = percent.toFixed(2) + "% T";
+    document.querySelector("#measured").textContent = sample.style + " · A = " + absorbance.toFixed(3);
+    document.querySelector("#through").style.width = percent + "%";
+    document.querySelector("#filtered").hidden = sample.id !== "D" || nm === "275";
+  }
+  buttons.forEach((b, i) => { b.onclick = () => { sample = samples[i]; update(); }; });
+  wavelength.addEventListener("change", update);
+  update();
+}

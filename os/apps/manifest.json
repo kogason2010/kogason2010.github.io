@@ -1,4 +1,12 @@
 {
+  "beer-uv-vis": {
+    "bytes": 647153,
+    "files": 8
+  },
+  "coffee-aroma": {
+    "bytes": 653502,
+    "files": 9
+  },
   "hplc-detectors": {
     "bytes": 1602911,
     "files": 16
@@ -30,5 +38,9 @@
   "solvane": {
     "bytes": 2534913,
     "files": 22
+  },
+  "tea-catechins": {
+    "bytes": 651794,
+    "files": 9
   }
 }
