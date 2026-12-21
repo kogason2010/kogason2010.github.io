@@ -130,8 +130,16 @@ const v = new THREE.Vector3();
 const TAG_FIRST = new Set(["desktop", "icpc", "sfcpc", "lcpc"]);
 const clock = new THREE.Clock();
 let rotorAngle = 0, rotorTarget = 0, rotorTimer = 0;
+const trialDialog = document.getElementById("trial");
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+  // Leave the GPU to the chart or the app note while it covers the lab. Never
+  // interrupt a run, floor transition, or the camera returning from an exhibit.
+  if ((readerOpen || trialDialog.open) && !lc.run && !lc.inject && !sfc.run && !sfc.inject &&
+      !worldBusy && !travel && !lvl && !camTween && !TOUR.on) {
+    requestAnimationFrame(frame);
+    return;
+  }
   watchPerformance();
   updateTour(dt);
   if (camTween) {
@@ -193,7 +201,7 @@ function frame() {
     ray.setFromCamera(pointerNDC, camera);
     u.uRayO.value.copy(ray.ray.origin); u.uRayD.value.copy(ray.ray.direction);
     u.uRepel.value += ((pointerIn && pMode ? 1 : 0) - u.uRepel.value) * Math.min(1, dt * 5);
-    if (!pMode && u.uMix.value <= 0 && P.points.visible) { P.points.visible = false; lab.visible = true; if (osFrame && level === "up") osFrame.style.visibility = ""; }
+    if (!pMode && u.uMix.value <= 0 && P.points.visible) { P.points.visible = false; lab.visible = level === "up" && !worldOn; if (osFrame && level === "up") osFrame.style.visibility = ""; }
   }
 
   if (liveCam && sfcAppOpen && !camTween) updateLiveCam(dt);

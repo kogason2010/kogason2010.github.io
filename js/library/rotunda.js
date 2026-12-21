@@ -5,8 +5,6 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-const library = new THREE.Group(); library.visible = false; scene.add(library);
-let libraryBuilt = false;
 const LIB = { R: 14, T: 1.0, H: 13, GAL: 7.0, ENT: 6, ARCH_W: 5.6, ARCH_SPRING: 3.6, UP_W: 4.8, UP_Y0: 7.25, UP_SPRING: 9.4 };
 const LIBFX = { lamps: null, oculus: null, shaft: null, motes: null };
 const libBayAngle = k => k * Math.PI / 4;                                     // outward normal (cos θ, 0, sin θ)

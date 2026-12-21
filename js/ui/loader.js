@@ -31,8 +31,8 @@ function setLoaderProgress(p) { loaderEl.style.setProperty("--p", Math.max(0, Ma
 async function runWithLoader(title, eyebrow, steps) {
   document.getElementById("loaderTitle").textContent = title;
   document.getElementById("loaderEyebrow").textContent = eyebrow;
-  // the refresh tip first, then now and again among the others
-  const tip = loaderTips === 0 || loaderTips % 3 === 2 ? REFRESH_TIP : LOAD_TIPS[(loaderTips * 2 + Math.floor(Math.random() * 2)) % LOAD_TIPS.length];
+  const tip = loaderTips === 0 ? "Select <b>Library</b> indoors to search the app notes and tools."
+    : loaderTips % 3 === 2 ? REFRESH_TIP : LOAD_TIPS[(loaderTips * 2 + Math.floor(Math.random() * 2)) % LOAD_TIPS.length];
   document.getElementById("loaderTip").innerHTML = tip; loaderTips++;
   setLoaderProgress(0.04); loaderEl.hidden = false;
   await nextFrame(); await nextFrame();

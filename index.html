@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Portfolio of kogason2010: a 3D analytical chemistry lab and its campus, with a guided tour, KogasonOS running on the lab's monitor and every project in the library.">
+<meta name="description" content="Explore Kogason Lab, an interactive analytical chemistry lab. Separate peaks in a simulated UHPLC run, tour the instruments or search application notes by technique.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://kogason2010.github.io/">
@@ -28,36 +28,39 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/entrance.css">
 </head>
 <body>
 <noscript><div style="position:fixed;inset:0;overflow:auto;background:#0f181e;color:#e3ecf1;font:16px/1.6 system-ui,sans-serif;padding:48px 16px;z-index:10"><div style="max-width:640px;margin:0 auto"><h1>kogason2010</h1><p>The 3D lab needs JavaScript. You can still browse <a style="color:#6aa6f0" href="https://kogason2010.github.io/projects/">every project</a> or open <a style="color:#6aa6f0" href="https://kogason2010.github.io/os/">KogasonOS</a>.</p></div></div></noscript>
 <header class="lab-top">
 <div class="tag" id="tag">
   <div class="tag-head">
-    <span class="eyebrow" id="eyebrow">Portfolio · lab 01</span>
+    <span class="lab-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 17h4l3-8 3 8 4-13 3 13h3"/></svg></span>
+    <div class="lab-name"><span class="eyebrow" id="eyebrow">kogason2010 · lab 01</span><h1>Kogason Lab</h1></div>
     <button class="tag-toggle" id="tagToggle" type="button" aria-expanded="true" aria-controls="tagMore" aria-label="Hide the introduction"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
-  <h1>kogason2010</h1>
   <div class="tag-more" id="tagMore"><div>
-  <p>Interactive 3D sites about analytical science. Explore the lab, or jump straight to the projects.</p>
-  <div class="intro-actions">
-    <button class="btn primary tour-btn" type="button" data-tour><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>Take the tour</button>
-    <a class="btn" href="https://kogason2010.github.io/os/" target="_blank" rel="noopener" data-launch="showcase">Explore the desktop</a>
-    <a class="btn" href="https://kogason2010.github.io/projects/" target="_blank" rel="noopener" data-same>Browse all projects</a>
-  </div>
-  <p class="featured">Featured: <a href="https://kogason2010.github.io/HPLC-tools/" target="_blank" rel="noopener" data-launch="hplc-tools">HPLC Tools</a> · <a href="https://kogason2010.github.io/nexera-ic/" target="_blank" rel="noopener" data-launch="nexera-ic">Nexera IC</a> · <a href="https://kogason2010.github.io/lcms-2050-oligos/" target="_blank" rel="noopener" data-launch="lcms-2050-oligos">Strand by Strand</a></p>
-  <p class="fresh-note">Updated often. Press <span class="refresh-keys">Ctrl+Shift+R</span> to load the newest version.</p>
+    <p>Explore analytical chemistry in 3D.</p>
+    <button id="quickRun" type="button" aria-haspopup="dialog">
+      <span><small>Diet soda · UHPLC</small>Run a sample</span>
+      <svg class="run-preview" viewBox="0 0 118 44" aria-hidden="true"><path id="runTrace" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </button>
+    <div class="intro-actions">
+      <button class="btn tour-btn" type="button" data-tour><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>Take the tour</button>
+      <a class="btn" href="https://kogason2010.github.io/os/" target="_blank" rel="noopener" data-launch="showcase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 4h20v13H2zM9 21h6m-3-4v4"/></svg>KogasonOS</a>
+    </div>
   </div></div>
 </div>
 
 <div class="tools">
   <button class="btn places-btn" id="placesBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="placesMenu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c-2.5 0-4.5 2-4.5 4.4 0 3.3 4.5 8.6 4.5 8.6s4.5-5.3 4.5-8.6C12.5 3.5 10.5 1.5 8 1.5z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.7" fill="currentColor"/></svg>Places</button>
+  <button class="btn places-btn" id="catalogBtn" type="button" aria-controls="sheet" title="Search the library (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Library</button>
   <a class="btn places-btn compact" id="projectsBtn" href="https://kogason2010.github.io/projects/" target="_blank" rel="noopener" data-same><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5" height="5" rx="1.2" fill="currentColor"/></svg><span class="lbl">Projects</span></a>
-  <button class="btn primary compact" id="particleBtn" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4.5" r="1.6" fill="currentColor"/><circle cx="11.5" cy="3.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.5" r="1.9" fill="currentColor"/><circle cx="3.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12.5" cy="11.5" r="1.5" fill="currentColor"/></svg><span class="lbl">Particles</span></button>
+  <button class="btn compact" id="particleBtn" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4.5" r="1.6" fill="currentColor"/><circle cx="11.5" cy="3.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.5" r="1.9" fill="currentColor"/><circle cx="3.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12.5" cy="11.5" r="1.5" fill="currentColor"/></svg><span class="lbl">Particles</span></button>
   <button class="btn compact" id="levelBtn" type="button" aria-label="Go downstairs to the SFC suite"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 14.5h4v-3.5h4V7.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 2v6M1.5 6l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Go downstairs</span></button>
   <button class="btn compact" id="lightsBtn" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a4.4 4.4 0 00-2.6 7.9c.5.4.8 1 .8 1.6h3.6c0-.6.3-1.2.8-1.6A4.4 4.4 0 008 1.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 13.2h3.6M6.8 15h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl">Lights off</span></button>
   <button class="btn sound-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="Turn sound on" title="Sound"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor"/><path class="wave" d="M10.5 5.5a3.2 3.2 0 010 5M12.3 3.8a5.6 5.6 0 010 8.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="mute" d="M10.5 6l4 4M14.5 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
@@ -70,10 +73,44 @@
 <main class="lab-main" aria-label="The 3D lab">
 <div id="stage"></div>
 <div id="labels"></div>
-<div class="hint" id="hint">Drag to look around · scroll or pinch to zoom · tap a glowing tag · tap the floor to make a mess</div>
+<div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · select a glowing tag</div>
 <div class="caption" id="caption" hidden><b>Caffeine · C₈H₁₀N₄O₂</b><span id="capCount"></span> points · <span id="capHow">move your cursor through it to push them aside</span></div>
 </main>
 
+
+<div id="roomStatus" role="status" hidden></div>
+
+<dialog class="trial" id="trial" aria-labelledby="trialTitle" aria-describedby="trialPrompt">
+  <div class="trial-head">
+    <span>Diet soda &nbsp; / &nbsp; UHPLC simulation</span>
+    <button type="button" class="close" id="trialClose" aria-label="Close simulation">×</button>
+  </div>
+  <h2 id="trialTitle">Separate the peaks</h2>
+  <p id="trialPrompt">Aspartame and benzoic acid overlap at 40 °C. Change the column temperature to reach a resolution of 1.50 or higher.</p>
+  <figure>
+    <div class="trial-plot-head"><span id="trialDetector"></span><span id="trialScore"></span></div>
+    <svg id="trialChart" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="Simulated chromatogram">
+      <g id="trialGrid" aria-hidden="true"></g>
+      <path id="trialRef"/><path id="trialA"/><path id="trialB"/><path id="trialSignal"/>
+    </svg>
+    <div id="trialAxis" aria-hidden="true"></div>
+    <figcaption>
+      <span>Signal</span><span>40 °C reference</span><span>Retention time (min)</span>
+    </figcaption>
+  </figure>
+  <div class="trial-pair"><span id="trialAsp"></span><span id="trialBen"></span></div>
+  <div class="trial-control">
+    <label for="trialTemp">Column temperature</label><output id="trialTempValue" for="trialTemp"></output>
+    <input type="range" id="trialTemp" min="30" max="50" step="1" value="40" autofocus>
+    <span>30 °C</span><span>50 °C</span>
+  </div>
+  <p id="trialResult" role="status"></p>
+  <p class="trial-method" id="trialMethod"></p>
+  <div class="trial-actions">
+    <button type="button" class="btn" id="trialReset">Reset</button>
+    <button type="button" class="btn primary" id="trialContinue">Use method in LC lab →</button>
+  </div>
+</dialog>
 
 <aside class="sheet closed" id="sheet" aria-hidden="true" inert aria-labelledby="sheetTitle">
   <header>
@@ -229,111 +266,66 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Water.js"></script>
-<script>
-  // if the 3D library didn't arrive (a blocked or unreachable CDN), or this browser can't draw WebGL, say so and point to
-  // the plain pages, rather than leave a half-built lab behind the intro card (the lab's own scripts can only fail now)
-  (function () {
-    var ok = !!window.THREE;
-    if (ok) try { var c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); ok = !!g; var x = g && g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) { ok = false; }
-    if (ok) return;
-    document.documentElement.classList.add("no-3d");
-    var d = document.createElement("div"); d.className = "no-3d-card"; d.setAttribute("role", "alert");
-    d.innerHTML = '<div><h1>kogason2010</h1><p>' + (window.THREE ? "The 3D lab needs WebGL, which is turned off or unavailable in this browser." : "The 3D lab couldn\u2019t load its graphics library. Check your connection, then reload the page.") +
-      '</p><p>You can still <a href="https://kogason2010.github.io/projects/">browse every project</a> or open <a href="https://kogason2010.github.io/os/">KogasonOS</a>.</p></div>';
-    document.body.appendChild(d);
-  })();
-</script>
-<script src="js/content.js"></script>
-<script src="js/core/scene.js"></script>
-<script src="js/core/helpers.js"></script>
-<script src="js/lab/room.js"></script>
-<script src="instruments/lab-fume-hood/model.js"></script>
-<script src="js/lab/workstation.js"></script>
-<script src="instruments/lab-projects-pc/model.js"></script>
-<script src="instruments/lab-balance/model.js"></script>
-<script src="instruments/lab-hplc/model.js"></script>
-<script src="js/lab/wall-items.js"></script>
-<script src="instruments/lab-contact-board/model.js"></script>
-<script src="instruments/lab-about-cabinet/model.js"></script>
-<script src="instruments/lab-nexera-ic/model.js"></script>
-<script src="instruments/lab-ic-workstation/model.js"></script>
-<script src="js/lab/island.js"></script>
-<script src="instruments/lab-toc/model.js"></script>
-<script src="instruments/lab-robot-vacuum/model.js"></script>
-<script src="js/lab/robot.js"></script>
-<script src="js/lab/merge.js"></script>
-<script src="js/basement/basement.js"></script>
-<script src="instruments/basement-sfc/model.js"></script>
-<script src="instruments/basement-sfc-pc/model.js"></script>
-<script src="instruments/basement-co2/model.js"></script>
-<script src="js/core/background.js"></script>
-<script src="js/lab/os-monitor.js"></script>
-<script src="js/core/lights.js"></script>
-<script src="js/lab/effects.js"></script>
-<script src="js/ui/labels.js"></script>
-<script src="js/ui/intro.js"></script>
-<script src="js/ui/loader.js"></script>
-<script src="js/ui/sound.js"></script>
-<script src="js/lab/desktop.js"></script>
-<script src="js/lab/ic-workstation.js"></script>
-<script src="js/core/levels.js"></script>
-<script src="js/basement/sfc.js"></script>
-<script src="js/campus/setup.js"></script>
-<script src="js/campus/sky.js"></script>
-<script src="js/campus/ground.js"></script>
-<script src="js/campus/water.js"></script>
-<script src="js/campus/plaza.js"></script>
-<script src="js/campus/buildings.js"></script>
-<script src="js/campus/cars.js"></script>
-<script src="js/campus/park.js"></script>
-<script src="js/campus/bots.js"></script>
-<script src="js/campus/plants.js"></script>
-<script src="js/campus/lamps.js"></script>
-<script src="js/campus/grass.js"></script>
-<script src="js/campus/life.js"></script>
-<script src="js/campus/gameplay.js"></script>
-<script src="js/campus/build.js"></script>
-<script src="js/campus/atmosphere.js"></script>
-<script src="js/campus/drive.js"></script>
-<script src="js/space/space.js"></script>
-<script src="js/core/places.js"></script>
-<script src="js/chemistry/room.js"></script>
-<script src="js/chemistry/instruments.js"></script>
-<script src="instruments/nca-uhplc/model.js"></script>
-<script src="instruments/nca-lc-pc/model.js"></script>
-<script src="instruments/nca-integrated-lc/model.js"></script>
-<script src="instruments/nca-lcms/model.js"></script>
-<script src="instruments/nca-solvent-cabinet/model.js"></script>
-<script src="instruments/nca-columns/model.js"></script>
-<script src="instruments/nca-prep-lc/model.js"></script>
-<script src="instruments/nca-sample-prep/model.js"></script>
-<script src="instruments/nca-hplc-modules/nexera-modules.js"></script>
-<script src="instruments/nca-hplc-modules/model.js"></script>
-<script src="instruments/nca-robot-arm/model.js"></script>
-<script src="js/chemistry/assembly.js"></script>
-<script src="js/chemistry/content.js"></script>
-<script src="js/chemistry/lc.js"></script>
-<script src="js/chemistry/visit.js"></script>
-<script src="js/library/catalog.js"></script>
-<script src="js/library/rotunda.js"></script>
-<script src="js/library/life.js"></script>
-<script src="js/library/reader.js"></script>
-<script src="js/library/visit.js"></script>
-<script src="js/math/lattice.js"></script>
-<script src="js/math/room.js"></script>
-<script src="js/math/content.js"></script>
-<script src="js/math/visit.js"></script>
-<script src="js/ui/places-menu.js"></script>
-<script src="js/ui/tour.js"></script>
-<script src="js/ui/links.js"></script>
-<script src="js/ui/freshness.js"></script>
-<script src="js/core/post.js"></script>
-<script src="js/ui/perf.js"></script>
-<script src="js/main.js"></script>
+<!-- Use the same pinned Three.js r128 files as the instrument viewer. -->
+<script defer src="instruments/viewer/three.min.js"></script>
+<script defer src="instruments/viewer/OrbitControls.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+<script defer src="js/content.js"></script>
+<script defer src="js/core/scene.js"></script>
+<script defer src="js/core/helpers.js"></script>
+<script defer src="js/lab/room.js"></script>
+<script defer src="instruments/lab-fume-hood/model.js"></script>
+<script defer src="js/lab/workstation.js"></script>
+<script defer src="instruments/lab-projects-pc/model.js"></script>
+<script defer src="instruments/lab-balance/model.js"></script>
+<script defer src="instruments/lab-hplc/model.js"></script>
+<script defer src="js/lab/wall-items.js"></script>
+<script defer src="instruments/lab-contact-board/model.js"></script>
+<script defer src="instruments/lab-about-cabinet/model.js"></script>
+<script defer src="instruments/lab-nexera-ic/model.js"></script>
+<script defer src="instruments/lab-ic-workstation/model.js"></script>
+<script defer src="js/lab/island.js"></script>
+<script defer src="instruments/lab-toc/model.js"></script>
+<script defer src="instruments/lab-robot-vacuum/model.js"></script>
+<script defer src="js/lab/robot.js"></script>
+<script defer src="js/lab/merge.js"></script>
+<script defer src="js/basement/basement.js"></script>
+<script defer src="instruments/basement-sfc/model.js"></script>
+<script defer src="instruments/basement-sfc-pc/model.js"></script>
+<script defer src="instruments/basement-co2/model.js"></script>
+<script defer src="js/core/background.js"></script>
+<script defer src="js/lab/os-monitor.js"></script>
+<script defer src="js/core/lights.js"></script>
+<script defer src="js/lab/effects.js"></script>
+<script defer src="js/ui/labels.js"></script>
+<script defer src="js/ui/intro.js"></script>
+<script defer src="js/ui/loader.js"></script>
+<script defer src="js/ui/sound.js"></script>
+<script defer src="js/lab/desktop.js"></script>
+<script defer src="js/lab/ic-workstation.js"></script>
+<script defer src="js/core/levels.js"></script>
+<script defer src="js/basement/sfc.js"></script>
+<script defer src="js/campus/setup.js"></script>
+<script defer src="js/campus/build.js"></script>
+<script defer src="js/campus/atmosphere.js"></script>
+<script defer src="js/campus/drive.js"></script>
+<script defer src="js/space/space.js"></script>
+<script defer src="js/core/room-assets.js"></script>
+<script defer src="js/core/places.js"></script>
+<script defer src="js/chemistry/room.js"></script>
+<script defer src="js/chemistry/lc.js"></script>
+<script defer src="js/chemistry/visit.js"></script>
+<script defer src="js/library/catalog.js"></script>
+<script defer src="js/library/reader.js"></script>
+<script defer src="js/library/visit.js"></script>
+<script defer src="js/math/visit.js"></script>
+<script defer src="js/ui/places-menu.js"></script>
+<script defer src="js/ui/tour.js"></script>
+<script defer src="js/ui/links.js"></script>
+<script defer src="js/ui/freshness.js"></script>
+<script defer src="js/core/post.js"></script>
+<script defer src="js/ui/perf.js"></script>
+<script defer src="js/ui/quick-run.js"></script>
+<script defer src="js/main.js"></script>
 </body>
 </html>

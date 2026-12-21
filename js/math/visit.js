@@ -3,6 +3,9 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
+const mathRoom = new THREE.Group(); mathRoom.visible = false; scene.add(mathRoom);
+let mathBuilt = false;
+
 // from high in the corner by the door, so the opening view takes in the blackboard, the lattice and the exhibits on both sides
 const MATH_VIEW = { pos: new THREE.Vector3(7, 8.3, 11.2), tgt: new THREE.Vector3(-0.5, 1.8, -3.5), minD: 3, maxD: 17, fov: 64 };
 // a little wider than the library's lens on a wide screen: the exhibits stand at both ends of the hall

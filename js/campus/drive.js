@@ -7,7 +7,7 @@ const DRV = { x: SPAWN.x, z: SPAWN.z, h: SPAWN.h, v: 0, w: 0, acc: 0, bumpT: 0, 
 const keys = {}, joy = { active: false, x: 0, y: 0 };
 let boostHeld = false, flyHeld = false;
 window.addEventListener("keydown", e => {
-  if (!worldOn) return;
+  if (!worldOn || worldBusy || !placesMenu.hidden) return;
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   // Space flies: don't let it also press whichever button was clicked last
   if (e.code === "Space" && document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
@@ -223,17 +223,23 @@ function shadowRes(n) { if (LIGHT) n = Math.min(n, 1024); if (sun.shadow.mapSize
 function fade(on, ms, cb, color) { if (on || color) { const bg = color || (night ? "#0b1433" : "#f4fbff"); fadeEl.style.background = bg; fadeEl.classList.toggle("dark", bg !== "#f4fbff"); } if (!on) setTimeout(() => { loaderEl.hidden = true; }, (reduce ? 0 : ms) + 40); fadeEl.style.transitionDuration = (reduce ? 0 : ms) + "ms"; fadeEl.classList.toggle("on", on); setTimeout(cb, reduce ? 0 : ms + 30); }
 function enterWorld() {
   if (worldOn || worldBusy || lvl || deskOpen || pMode || level !== "up") return;
+  if (!prepareRoom("campus", enterWorld)) return;
   worldBusy = true; treeTextures(); foldIntro();
   labView = focusHome ? { pos: focusHome.pos.clone(), tgt: focusHome.tgt.clone() } : { pos: camera.position.clone(), tgt: controls.target.clone() };
   focusHome = null; tween = null; closeSheet(true); setHover(null); botHover = false;
   labelsEl.hidden = true; hint.hidden = true; controls.enabled = false; doorGoal = 1;
   animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, () => fade(true, 420, async () => {
-    if (!worldBuilt) await runWithLoader("Campus", "Heading outside", [...WORLD_STEPS, ["Getting the view ready", () => { setupWorld(); warmUp(); }]]);
-    else setupWorld();
+    await showCampus();
     fade(false, 600, () => { worldBusy = false; });
   }));
 }
 const CAMPUS_FOG = new THREE.FogExp2(0xc9dbe8, 0.0052);   // colour and density follow day and night (js/campus/atmosphere.js)
+async function showCampus(spawn) {
+  if (worldBuilt) return setupWorld(spawn);
+  await runWithLoader("Campus", "Heading outside", [
+    ...WORLD_STEPS, ["Getting the view ready", () => { setupWorld(spawn); warmUp(); }],
+  ]);
+}
 function setupWorld(spawn) {
   spawn = spawn || SPAWN;
   if (!worldBuilt) buildWorld();

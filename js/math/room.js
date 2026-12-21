@@ -6,8 +6,6 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-const mathRoom = new THREE.Group(); mathRoom.visible = false; scene.add(mathRoom);
-let mathBuilt = false;
 const MR = { X: 15, Z: 12, H: 9 };
 const MFX = { lattice: null, links: null, plaqs: null, nodes: null, flux: null, fluxCore: null, charges: [], halos: [], hopf: null, glow: [], t: 0, frame: 0 };
 
