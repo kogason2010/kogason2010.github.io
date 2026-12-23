@@ -173,7 +173,13 @@
 </div>
 
 <aside class="hud" id="hud" hidden aria-label="Drive mode">
-  <span class="eyebrow" id="hudEyebrow">Campus · drive mode</span>
+  <div class="hud-head">
+    <span class="eyebrow" id="hudEyebrow">Campus · drive mode</span>
+    <button class="hud-fold" id="hudFold" type="button" aria-expanded="true" aria-label="Hide the details">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <span class="hud-sum hud-campus" id="hudSum"></span>
   <b class="hud-title" id="hudTitle">Out for a spin</b>
   <div class="hud-row hud-campus"><span>Messes cleaned</span><b id="hudMess">0 / 0</b></div>
   <div class="hud-row hud-campus"><span>Lost items found</span><b id="hudFind">0 / 5</b></div>
@@ -207,6 +213,24 @@
     <p class="loader-tip" id="loaderTip"></p>
   </div>
 </div>
+<script>
+  // A link straight to a building (?go=campus, ?go=library, ...) puts its loading card up from the first paint, instead of
+  // showing the lab and then walking to its door. js/ui/links.js takes over from here, and lifts the card if the trip
+  // can't start.
+  (function () {
+    var go = (new URLSearchParams(location.search).get("go") || "").toLowerCase(), out = ["Campus", "Heading outside"];
+    var nca = ["NCA", "Walking in"], lib = ["Library", "Walking in"], math = ["Mathematics", "Walking in"];
+    var to = { campus: out, outside: out, nca: nca, chem: nca, chemistry: nca, library: lib, math: math, maths: math, mathematics: math }[go];
+    if (!to || location.hash === "#tour") return;
+    var fade = document.getElementById("fade"), loader = document.getElementById("loader");
+    fade.style.transitionDuration = "0ms"; fade.classList.add("on");
+    document.getElementById("loaderTitle").textContent = to[0];
+    document.getElementById("loaderEyebrow").textContent = to[1];
+    document.getElementById("loaderStep").textContent = "Loading\u2026";
+    loader.style.setProperty("--p", "0.04"); loader.hidden = false;
+    document.documentElement.classList.add("arriving");
+  })();
+</script>
 <div class="fresh" id="fresh" role="status" hidden>
   <div class="fresh-text"><b>The lab has just been updated</b><span>You may be looking at an older copy.</span></div>
   <button class="btn primary" id="freshGo" type="button">Load the latest</button>

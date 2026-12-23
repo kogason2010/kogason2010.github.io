@@ -31,7 +31,9 @@ function setLoaderProgress(p) { loaderEl.style.setProperty("--p", Math.max(0, Ma
 async function runWithLoader(title, eyebrow, steps) {
   document.getElementById("loaderTitle").textContent = title;
   document.getElementById("loaderEyebrow").textContent = eyebrow;
-  const tip = loaderTips === 0 ? "Select <b>Library</b> indoors to search the app notes and tools."
+  // the first tip fits where you're going: the campus explains its game, the library its tags
+  const first = { Campus: LOAD_TIPS[2], Library: LOAD_TIPS[4] }[title] || "Select <b>Library</b> indoors to search the app notes and tools.";
+  const tip = loaderTips === 0 ? first
     : loaderTips % 3 === 2 ? REFRESH_TIP : LOAD_TIPS[(loaderTips * 2 + Math.floor(Math.random() * 2)) % LOAD_TIPS.length];
   document.getElementById("loaderTip").innerHTML = tip; loaderTips++;
   setLoaderProgress(0.04); loaderEl.hidden = false;

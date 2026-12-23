@@ -150,3 +150,20 @@ test("catalogue search handles names, notation, note numbers and short shelf cod
   assert.deepEqual(find("IC lithium"), ["lithium-carbonate-ic"]);
   assert.deepEqual(find("imaginary compound"), []);
 });
+
+test("a link to a place waits for every deferred script before it sets off", () => {
+  // main.js is the last deferred script; on a slow line a frame can be drawn before it arrives
+  const later = {}, frames = [], trips = [];
+  const ctx = vm.createContext({
+    URL, URLSearchParams, location: { search: "?go=campus", hash: "", href: "https://example.test/?go=campus" },
+    document: { title: "Lab", documentElement: { classList: { contains: () => false } }, addEventListener: (type, fn) => { later[type] = fn; } },
+    PLACE_LIST: [{ id: "campus", name: "Campus" }], spaceUnlocked: false, TOUR: { on: false }, travel: null,
+    requestAnimationFrame: fn => frames.push(fn), setInterval() {}, travelTo: place => trips.push(place),
+  });
+  run("js/ui/links.js", ctx);
+  frames.splice(0).forEach(fn => fn());
+  assert.deepEqual(trips, []);
+  later.DOMContentLoaded();
+  frames.splice(0).forEach(fn => fn());
+  assert.deepEqual(trips, ["campus"]);
+});

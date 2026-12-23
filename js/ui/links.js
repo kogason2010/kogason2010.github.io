@@ -16,7 +16,21 @@ function placeLink(p) {
   if (dest && dest !== "lab" && PLACE_LIST.some(p => p.id === dest && (!p.secret || spaceUnlocked))) {
     // Defer only until the initial camera is set up. A monitor iframe or a slow
     // optional asset should not postpone navigation or interrupt later actions.
-    requestAnimationFrame(() => { if (!travel && !TOUR.on && location.hash !== "#tour") travelTo(dest); });
+    // (DOMContentLoaded: every deferred script has run by then, main.js included, however slowly it arrived)
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(() => {
+      if (!travel && !TOUR.on && location.hash !== "#tour") travelTo(dest);
+      liftArrivalCard();
+    }), { once: true });
+  } else liftArrivalCard();
+  // the loading card index.html put up for the link: the trip's own fade takes it down on arrival; if the trip couldn't
+  // start or gave up (a room that wouldn't load), it comes down here to show the lab instead of staying up
+  function liftArrivalCard() {
+    const html = document.documentElement; if (!html.classList.contains("arriving")) return;
+    const id = setInterval(() => {
+      if (travel || worldBusy) return;
+      clearInterval(id); html.classList.remove("arriving");
+      if (herePlace() !== dest && fadeEl.classList.contains("on")) fade(false, 300, () => {});
+    }, 300);
   }
   // keep the address and the title in step with where you are (not mid-journey)
   const TITLE = document.title;

@@ -91,12 +91,15 @@ function driveCampus(dt) {
 
 /* chase camera: behind and above, drag to look round, scroll to zoom */
 const CAM = { yaw: 0, pitch: 0.36, dist: 3.8, drag: null, idle: 9, look: new THREE.Vector3(), drop: 0 };   // drop: aim this far below the robot, so it sits higher in the picture (the guided tour, above its caption card)
+// how high above the ground the chase camera aims: 0.75 m puts the robot in the lower third and the campus (the fountain,
+// the dome, the trees) in the rest of the picture, where aiming at the robot itself left half the screen as pavement
+const CAM_AIM = 0.75;
 let camShake = 0;
 function chase(dt, snap) {
   const yaw = DRV.h + CAM.yaw, cp = Math.cos(CAM.pitch), back = V(-Math.cos(yaw) * cp, 0, Math.sin(yaw) * cp);
   const dist = CAM.dist + Math.min(4, DRV.y * 0.16);
   const want = V(DRV.x, 0.2 + DRV.y, DRV.z).addScaledVector(back, dist).add(V(0, Math.sin(CAM.pitch) * dist, 0));
-  const look = V(DRV.x + Math.cos(DRV.h) * 0.9, 0.25 + DRV.y - CAM.drop, DRV.z - Math.sin(DRV.h) * 0.9);
+  const look = V(DRV.x + Math.cos(DRV.h) * 0.9, CAM_AIM + DRV.y - CAM.drop, DRV.z - Math.sin(DRV.h) * 0.9);
   // keep the camera out of buildings: slide it in toward the robot until it's clear
   const rp = V(DRV.x, 0.3 + DRV.y, DRV.z);
   for (let t = 1; t > 0.15; t -= 0.05) {
@@ -128,11 +131,20 @@ function toast(msg) { toastEl.textContent = msg; toastEl.classList.add("on"); cl
 function hudSync() {
   document.getElementById("hudMess").textContent = `${wMessDone} / ${wMessTotal}`;
   document.getElementById("hudFind").textContent = `${wFound} / ${finds.length}`;
+  document.getElementById("hudSum").textContent = `${wMessDone}/${wMessTotal} cleaned · ${wFound}/${finds.length} found`;
   document.getElementById("hudFinds").innerHTML = finds.map(f => `<span class="${f.found ? "got" : ""}">${f.found ? f.name : "?"}</span>`).join("");
   const near = finds.some(f => !f.found && Math.hypot(f.x - DRV.x, f.z - DRV.z) < 11);
   document.getElementById("hudNear").hidden = !near;
 }
 document.getElementById("hudBack").addEventListener("click", () => exitWorld());
+// on a phone the panel starts folded to one line, leaving the view clear; opening or closing it sticks for the visit
+const hudFoldBtn = document.getElementById("hudFold"), HUD_SMALL = window.matchMedia("(max-width: 640px), (max-height: 500px)");
+let hudFoldWant = null;
+function hudFold(on) {
+  hudEl.classList.toggle("folded", on); hudFoldBtn.setAttribute("aria-expanded", String(!on));
+  hudFoldBtn.setAttribute("aria-label", on ? "Show the details" : "Hide the details");
+}
+hudFoldBtn.addEventListener("click", () => { hudFoldWant = !hudEl.classList.contains("folded"); hudFold(hudFoldWant); });
 // shortcuts straight into a building, the same as driving through its doors
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => enterPlace(b.dataset.go)));
 joyEl.addEventListener("pointerdown", ev => { joy.active = true; joy.id = ev.pointerId; joyEl.setPointerCapture(ev.pointerId); joyMove(ev); });
@@ -228,10 +240,10 @@ function enterWorld() {
   labView = focusHome ? { pos: focusHome.pos.clone(), tgt: focusHome.tgt.clone() } : { pos: camera.position.clone(), tgt: controls.target.clone() };
   focusHome = null; tween = null; closeSheet(true); setHover(null); botHover = false;
   labelsEl.hidden = true; hint.hidden = true; controls.enabled = false; doorGoal = 1;
-  animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, () => fade(true, 420, async () => {
-    await showCampus();
-    fade(false, 600, () => { worldBusy = false; });
-  }));
+  const goOut = async () => { await showCampus(); fade(false, 600, () => { worldBusy = false; }); };
+  // arriving by a link (?go=campus), the loading card is already up: no walk to the lab door behind it
+  if (fadeEl.classList.contains("on")) fade(true, 0, goOut);
+  else animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, () => fade(true, 420, goOut));
 }
 const CAMPUS_FOG = new THREE.FogExp2(0xc9dbe8, 0.0052);   // colour and density follow day and night (js/campus/atmosphere.js)
 async function showCampus(spawn) {
@@ -251,6 +263,7 @@ function setupWorld(spawn) {
   applyWorldNight(night); updateWorld.night = night;
   if (spaceOn) closeSpace();
   Object.assign(DRV, { x: spawn.x, z: spawn.z, h: spawn.h, v: 0, w: 0, y: spawn.y || 0, vy: 0, ground: 0, holdT: 0, launch: -1 }); flyHeld = false; spaceBtnSync(); CAM.yaw = 0; CAM.idle = 9; chase(0, true);
+  hudFold(hudFoldWant ?? HUD_SMALL.matches);
   document.body.classList.add("world-mode"); hudEl.hidden = false; mmEl.hidden = false; joyEl.hidden = !COARSE; boostEl.hidden = !COARSE; flyEl.hidden = !COARSE;
   hint.textContent = COARSE ? "Drag the stick to drive · hold Boost or Fly · drag elsewhere to look around" : "W A S D or arrow keys to drive · Shift to boost · hold Space to fly · drag to look · scroll to zoom";
   hint.hidden = false; levelBtn.hidden = true; particleBtn.hidden = true;
