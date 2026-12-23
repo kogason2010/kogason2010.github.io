@@ -1,4 +1,4 @@
-/* js/ui/places-menu.js — The Places menu, direct indoor travel and graphics settings.
+/* js/ui/places-menu.js — The Places menu and direct indoor travel.
    Doors still lead outside. Space appears only once someone has found it the hard way.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
@@ -18,11 +18,10 @@ function renderPlaces() {
   const here = herePlace();
   placesMenu.innerHTML = `<button type="button" role="menuitem" class="pm-tour" data-tour><b>Take the tour</b><span>The highlights of every room, a few minutes</span></button>` + PLACE_LIST.filter(p => !p.secret || spaceUnlocked).map(p =>
     `<button type="button" role="menuitem" data-place="${p.id}"${p.id === here ? ' aria-current="true"' : ""}><b>${p.name}</b><span>${p.id === here ? "You're here" : p.note}</span></button>`).join("") +
-    // graphics: switching reloads the page so the campus is rebuilt at the new level of detail
-    `<div class="pm-quality" role="group" aria-label="Graphics"><span aria-hidden="true">Graphics</span>${["full", "light"].map(q => `<button type="button" role="menuitemradio" data-quality="${q}" aria-checked="${QUALITY === q}">${q === "full" ? "Full" : "Light"}</button>`).join("")}</div>`;
+    `<button type="button" role="menuitem" class="pm-gfx" data-graphics><b>Graphics settings</b><span>Resolution and detail</span></button>`;
 }
 function setPlacesOpen(open) {
-  if (open) renderPlaces();
+  if (open) { renderPlaces(); setGraphicsOpen(false); }   // (they open in the same corner)
   placesMenu.hidden = !open; placesBtn.setAttribute("aria-expanded", String(open));
   if (open) { const f = placesMenu.querySelector("button:not([aria-current])"); if (f) f.focus({ preventScroll: true }); }
 }
@@ -37,7 +36,7 @@ placesMenu.addEventListener("keydown", e => {
   if (n < 0) return;
   e.preventDefault(); items[n].focus();
 });
-placesMenu.addEventListener("click", e => { const qb = e.target.closest("[data-quality]"); if (qb) { if (qb.dataset.quality !== QUALITY) setQuality(qb.dataset.quality); return; } const b = e.target.closest("[data-place]"); if (!b) return; setPlacesOpen(false); travelTo(b.dataset.place); });
+placesMenu.addEventListener("click", e => { if (e.target.closest("[data-graphics]")) { setPlacesOpen(false); setGraphicsOpen(true); return; } const b = e.target.closest("[data-place]"); if (!b) return; setPlacesOpen(false); travelTo(b.dataset.place); });
 
 // one step toward the destination each time nothing else is moving, until we arrive (or give up if 20 s pass and no step gets going)
 let travel = null;

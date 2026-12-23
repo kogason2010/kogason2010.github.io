@@ -13,23 +13,17 @@ function buildGround() {
   const groundGeo = new THREE.PlaneGeometry(760, 760, 190, 190); groundGeo.rotateX(-Math.PI / 2);
   { const p = groundGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hillH(p.getX(i), p.getZ(i))); groundGeo.computeVertexNormals(); }
   paint(groundGeo, (x, y, z, c) => { const n = fbm(x * 0.05, 3.1, z * 0.05, 3), m = fbm(x * 0.012, 7.7, z * 0.012, 2); c.setRGB(0.66 + n * 0.28 - m * 0.1, 0.74 + n * 0.2, 0.52 + n * 0.16 - m * 0.12); if (y > 6) c.multiplyScalar(0.92); });
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: grassDetail, vertexColors: true, roughness: 0.96 })); ground.receiveShadow = true; world.add(ground);
+  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: grassDetail, vertexColors: true, roughness: 0.96, color: new THREE.Color(0.22, 0.24, 0.16) })); ground.receiveShadow = true; world.add(ground);
 }
 
 // paths and plaza paving
 function buildPaths() {
-  /* ---- paths with curbs; plaza with radial pavers ---- */
-  const pc = canvasOf(512, 512), ph = canvasOf(512, 512), pg = pc.getContext("2d"), phg = ph.getContext("2d");
-  pg.fillStyle = "#cfcac0"; pg.fillRect(0, 0, 512, 512); phg.fillStyle = "#808080"; phg.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 9000; i++) { const x = Math.random() * 512, y = Math.random() * 512, k = Math.random(); pg.fillStyle = k < 0.45 ? "rgba(255,255,255,0.4)" : k < 0.9 ? "rgba(96,90,82,0.28)" : "rgba(150,120,90,0.35)"; pg.fillRect(x, y, 1.5, 1.5); phg.fillStyle = k < 0.5 ? "#909090" : "#707070"; phg.fillRect(x, y, 1.5, 1.5); }
-  for (let i = 0; i < 6; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 30 + Math.random() * 60, gr = pg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(120,112,100,0.12)"); gr.addColorStop(1, "rgba(120,112,100,0)"); pg.fillStyle = gr; pg.fillRect(x - r, y - r, r * 2, r * 2); }
-  pg.fillStyle = "rgba(92,86,78,0.7)"; pg.fillRect(0, 0, 512, 3); pg.fillRect(0, 255, 512, 2); phg.fillStyle = "#303030"; phg.fillRect(0, 0, 512, 3); phg.fillRect(0, 255, 512, 2);
-  pathSet = { map: new THREE.CanvasTexture(pc), normalMap: normalFrom(ph, 4) }; pathSet.map.encoding = THREE.sRGBEncoding; pathSet.map.wrapS = pathSet.map.wrapT = THREE.RepeatWrapping; pathSet.map.anisotropy = 8;
-  const curbMat = mat(0xd8d4cb, { roughness: 0.85 });
+  /* ---- flagstone paths with curbs; plaza with radial pavers ---- */
+  const curbMat = aged("trim", { color: 0xb9a78c }), flagM = aged("flag");
   let pathY = 0.012;
   function path(x1, z1, x2, z2, w) {
-    const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), set = setRepeat(pathSet, w / 3, L / 3), ang = Math.atan2(-dx, -dz);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, L), new THREE.MeshStandardMaterial({ ...set, roughness: 0.9 }));
+    const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), ang = Math.atan2(-dx, -dz);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, L), flagM);
     m.rotation.set(-Math.PI / 2, 0, ang); m.position.set((x1 + x2) / 2, pathY += 0.0004, (z1 + z2) / 2); m.receiveShadow = true; world.add(m);
     // curbs stop at the plaza's edge ring instead of running across its paving
     [-1, 1].forEach(sd => {
@@ -57,7 +51,7 @@ function buildPaths() {
   }
   for (let i = 0; i < 60000; i++) { plg.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.18)" : "rgba(70,64,56,0.16)"; plg.fillRect(Math.random() * PS, Math.random() * PS, 2, 2); }
   const plMap = new THREE.CanvasTexture(plc); plMap.encoding = THREE.sRGBEncoding; plMap.anisotropy = 8;
-  flat(new THREE.CircleGeometry(11.6, 96), new THREE.MeshStandardMaterial({ map: plMap, normalMap: normalFrom(plh, 2), roughness: 0.88 }), 0, 0.018, 0);
+  flat(new THREE.CircleGeometry(11.6, 96), new THREE.MeshStandardMaterial({ map: plMap, normalMap: normalFrom(plh, 2), roughness: 0.88, color: new THREE.Color(0.36, 0.29, 0.205) }), 0, 0.018, 0);
   const ringEdge = new THREE.Mesh(new THREE.TorusGeometry(11.62, 0.09, 6, 120), curbMat); ringEdge.rotation.x = Math.PI / 2; ringEdge.position.y = 0.03; ringEdge.scale.z = 0.5; world.add(ringEdge);
   CAMPUS.plazas.push([0, 0, 11]);
 }

@@ -372,7 +372,7 @@ function buildShrubsAndHedge() {
     world.add(cm, lm);
   });
   // the beds: mulch mounded a little in the middle, a low stone edging round the three open sides
-  const mulchM = new THREE.MeshStandardMaterial({ map: K.mulch, normalMap: K.mulchN, roughness: 0.95 }), edgeM = mat(0xc9c2b5, { roughness: 0.85 });
+  const mulchM = new THREE.MeshStandardMaterial({ map: K.mulch, normalMap: K.mulchN, roughness: 0.95 }), edgeM = aged("trim", { color: 0xb9a78c });
   CAMPUS.mulch.forEach(b => {
     const g = new THREE.Group(); g.position.set(b.ex, 0, b.ez); g.rotation.y = b.ry; world.add(g);
     const w = b.x1 - b.x0, dd = b.z1 - b.z0, geo = new THREE.PlaneGeometry(w, dd, Math.ceil(w / 0.4), 5).rotateX(-Math.PI / 2), P = geo.attributes.position, U = geo.attributes.uv;

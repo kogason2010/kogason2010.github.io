@@ -91,12 +91,13 @@
   color: var(--phosphor);
 }
 .lab-top #catalogBtn:hover { background: #84f1c22e; }
-.lab-top .tools .compact:not(#projectsBtn) .lbl {
+.lab-top .tools .compact:not(#projectsBtn, #gfxBtn) .lbl {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .lab-top .tools #levelBtn.going-up .ico { transform: rotate(180deg); }
 .lab-top .tools .btn.compact:not(#projectsBtn), .lab-top .tools .sound-btn { padding: 8px; min-width: 36px; }
-.lab-top .places-menu { top: calc(70px + env(safe-area-inset-top, 0px)); box-sizing: border-box; }
+.lab-top .places-menu, .lab-top .gfx { top: calc(70px + env(safe-area-inset-top, 0px)); box-sizing: border-box; }
+.lab-top .tools #gfxBtn .lbl { padding-right: 3px; }
 body.world-mode #catalogBtn, body:has(#particleBtn[aria-pressed=true]) #catalogBtn { display: none; }
 #roomStatus {
   position: fixed; z-index: 25; pointer-events: none; left: 50%; transform: translateX(-50%);
@@ -122,7 +123,7 @@ body.world-mode #catalogBtn, body:has(#particleBtn[aria-pressed=true]) #catalogB
   }
   .lab-top .tools .btn { flex: none; }
   .lab-top .tag { top: calc(65px + env(safe-area-inset-top)); }
-  .lab-top .places-menu { left: max(10px, env(safe-area-inset-left)); right: auto; top: calc(64px + env(safe-area-inset-top)); }
+  .lab-top .places-menu, .lab-top .gfx { left: max(10px, env(safe-area-inset-left)); right: auto; top: calc(64px + env(safe-area-inset-top)); }
 }
 @media (max-width: 640px), (max-height: 530px) {
   .lab-top .tag { padding: 10px 12px; border-radius: 16px; }

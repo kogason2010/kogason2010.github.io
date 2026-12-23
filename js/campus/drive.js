@@ -7,7 +7,7 @@ const DRV = { x: SPAWN.x, z: SPAWN.z, h: SPAWN.h, v: 0, w: 0, acc: 0, bumpT: 0, 
 const keys = {}, joy = { active: false, x: 0, y: 0 };
 let boostHeld = false, flyHeld = false;
 window.addEventListener("keydown", e => {
-  if (!worldOn || worldBusy || !placesMenu.hidden) return;
+  if (!worldOn || worldBusy || !placesMenu.hidden || inGraphics(e.target)) return;
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   // Space flies: don't let it also press whichever button was clicked last
   if (e.code === "Space" && document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
@@ -15,17 +15,18 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { if (worldOn && e.code === "Space") e.preventDefault(); keys[e.code] = false; });
 // how tall things are, for flying over them (boxes carry their own roof height)
-const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 3.2, fountain: 3.7, pond: 0.2, column: 6.8, car: 1.45, building: 10 };
+const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 3.2, fountain: 3.7, pond: 0.2, column: 6.8, dome: 17.9, car: 1.45, building: 10 };
 const obstH = (type, own) => own != null ? own : OBST_H[type] != null ? OBST_H[type] : 2;
 // the surface under a point: the ground, or a roof or car top you can land on
-function groundAt(x, z) { let g = 0; for (const b of CAMPUS.boxes) if (b[5] != null && x > b[0] && x < b[2] && z > b[1] && z < b[3]) g = Math.max(g, b[5]); return g; }
+const roofAt = (b, x, z, top) => b[6] ? b[6](x, z, top) : b[5];
+function groundAt(x, z) { let g = 0; for (const b of CAMPUS.boxes) if (b[5] != null && x > b[0] && x < b[2] && z > b[1] && z < b[3]) g = Math.max(g, roofAt(b, x, z, true)); return g; }
 window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 function collide(x, z, r, y) {
   let hit = null; y = y || 0;
   for (let it = 0; it < 2; it++) {
     for (const c of CAMPUS.circles) { if (y > obstH(c[3])) continue; const dx = x - c[0], dz = z - c[1], d = Math.hypot(dx, dz), m = c[2] + r; if (d < m && d > 1e-6) { x = c[0] + dx / d * m; z = c[1] + dz / d * m; hit = c[3]; } }
     for (const b of CAMPUS.boxes) {
-      if (y > obstH(b[4], b[5]) - 0.05) continue;
+      if (y > obstH(b[4], b[6] ? roofAt(b, Math.max(b[0], Math.min(b[2], x)), Math.max(b[1], Math.min(b[3], z))) : b[5]) - 0.05) continue;
       const cx = Math.max(b[0], Math.min(b[2], x)), cz = Math.max(b[1], Math.min(b[3], z)), dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
       if (d < r) {
         if (d > 1e-6) { x = cx + dx / d * r; z = cz + dz / d * r; }
@@ -37,7 +38,7 @@ function collide(x, z, r, y) {
   }
   return { x, z, hit };
 }
-const BUMP_LINES = { pond: "Too wet for me", hedge: "That's the edge of campus", car: "Sorry, car!", building: "Bonk!", tree: "Oof, tree", fountain: "Not a swimmer", bed: "Mind the flowers", shrub: "Into the bushes", bench: "Bonk!", lamp: "Bonk!", table: "Bonk!", column: "Bonk!", sculpture: "Careful, that's art" };
+const BUMP_LINES = { pond: "Too wet for me", hedge: "That's the edge of campus", car: "Sorry, car!", building: "Bonk!", tree: "Oof, tree", fountain: "Not a swimmer", bed: "Mind the flowers", shrub: "Into the bushes", bench: "Bonk!", lamp: "Bonk!", table: "Bonk!", column: "Bonk!", dome: "Mind the dome", sculpture: "Careful, that's art" };
 function driveCampus(dt) {
   let thr = 0, str = 0;
   if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
@@ -57,7 +58,7 @@ function driveCampus(dt) {
   if (fly && !DRV.flown) { DRV.flown = true; toast("Lift-off! Hold Space to climb, let go to glide down"); }
   DRV.vy += ((fly ? (DRV.y > FLY_CEIL - 2 ? (FLY_CEIL - DRV.y) * 1.5 : 3.4) : DRV.y > DRV.ground + 0.001 ? -2.8 : 0) - DRV.vy) * Math.min(1, dt * (fly ? 3 : 1.8));
   DRV.y += DRV.vy * dt;
-  const nx = DRV.x + Math.cos(DRV.h) * DRV.v * dt, nz = DRV.z - Math.sin(DRV.h) * DRV.v * dt, res = collide(nx, nz, BOT_R, DRV.y);
+  const nx = DRV.x + Math.cos(DRV.h) * DRV.v * dt, nz = DRV.z - Math.sin(DRV.h) * DRV.v * dt, res = collide(nx, nz, BOT_R, Math.max(DRV.y, DRV.ground > 2 ? DRV.ground + 0.12 : 0));   // (over a roof, a slow frame's drop doesn't count as hitting the building's side)
   DRV.x = res.x; DRV.z = res.z; DRV.bumpT -= dt; DRV.msgT -= dt;
   DRV.ground = Math.max(groundAt(DRV.x, DRV.z), stepsUnder(DRV.x, DRV.z, BOT_R * 0.85));
   // on the ground, steps are driven up and down rather than flown: a quick lift, nose up, or a drop, nose down
@@ -245,7 +246,7 @@ function enterWorld() {
   if (fadeEl.classList.contains("on")) fade(true, 0, goOut);
   else animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, () => fade(true, 420, goOut));
 }
-const CAMPUS_FOG = new THREE.FogExp2(0xc9dbe8, 0.0052);   // colour and density follow day and night (js/campus/atmosphere.js)
+const CAMPUS_FOG = new THREE.FogExp2(0xd8b498, 0.0042);   // colour and density follow day and night (js/campus/atmosphere.js)
 async function showCampus(spawn) {
   if (worldBuilt) return setupWorld(spawn);
   await runWithLoader("Campus", "Heading outside", [
@@ -258,7 +259,7 @@ function setupWorld(spawn) {
   worldOn = true; lab.visible = false; chem.visible = false; library.visible = false; mathRoom.visible = false; world.visible = true; bgGroup.visible = false; botTip.classList.remove("on");
   scene.fog = CAMPUS_FOG; updateWorld.night = null;   // the same fog every time: a new one makes every material outside look up its shader again
   camera.fov = 58; camera.near = 0.1; camera.far = 2400; camera.updateProjectionMatrix();
-  shadowRes(2048); sun.shadow.normalBias = 0.03; renderer.setPixelRatio(DPR_MAX); PERF.last = 0; PERF.sum = PERF.n = PERF.good = 0;
+  shadowRes(2048); sun.shadow.normalBias = 0.03; renderer.setPixelRatio(pixelRatioFor(dprStart())); PERF.last = 0; PERF.cap = 9; PERF.sum = PERF.n = PERF.good = 0;
   Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 110 }); sun.shadow.camera.updateProjectionMatrix();
   applyWorldNight(night); updateWorld.night = night;
   if (spaceOn) closeSpace();
@@ -276,7 +277,7 @@ function teardownWorld() {
   worldOn = false; world.visible = false; bgGroup.visible = true; scene.fog = null;
   camera.fov = 32; camera.far = 100; camera.updateProjectionMatrix();
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
-  sun.position.set(6, 11, 7); sun.target.position.set(0, 0, 0); shadowRes(2048); sun.shadow.normalBias = 0; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXELS_MAX)); restoreLabLighting();
+  sun.position.set(6, 11, 7); sun.target.position.set(0, 0, 0); shadowRes(2048); sun.shadow.normalBias = 0; renderer.setPixelRatio(pixelRatioFor(PIXELS_MAX)); restoreLabLighting();
   document.body.classList.remove("world-mode"); hudEl.hidden = true; mmEl.hidden = true; joyEl.hidden = true; boostEl.hidden = true; flyEl.hidden = true; toastEl.classList.remove("on");
   for (const k in keys) keys[k] = false; joy.active = false; boostHeld = false; flyHeld = false;
 }

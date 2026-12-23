@@ -167,3 +167,18 @@ test("a link to a place waits for every deferred script before it sets off", () 
   frames.splice(0).forEach(fn => fn());
   assert.deepEqual(trips, ["campus"]);
 });
+
+test("a picked resolution is measured across the shorter side and never exceeds the screen", () => {
+  const src = read("js/core/scene.js"), part = src.slice(src.indexOf("let RESOLUTION = "), src.indexOf("// The campus has a finish of its own"));
+  const ratio = (saved, w, h, dpr, max = 1.5) => {
+    const ctx = vm.createContext({ stored: () => saved, stage: { clientWidth: w, clientHeight: h }, window: { devicePixelRatio: dpr } });
+    vm.runInContext(part, ctx);
+    return ctx.pixelRatioFor(max);
+  };
+  assert.equal(ratio(null, 1920, 1080, 2), 1.5);
+  assert.equal(ratio("full", 1920, 1080, 2), 2);
+  assert.equal(ratio("720", 1920, 1080, 1) * 1080, 720);
+  assert.equal(Math.round(ratio("720", 390, 844, 3) * 390), 720);
+  assert.equal(ratio("2160", 1280, 720, 1), 1);
+  assert.equal(ratio("nonsense", 1920, 1080, 1), 1);
+});

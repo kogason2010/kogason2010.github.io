@@ -1,18 +1,18 @@
-/* js/core/post.js — Richer rendering indoors on Full graphics: soft contact shadows where things meet (screen-space
+/* js/core/post.js — Richer rendering indoors on High and Medium graphics: soft contact shadows where things meet (screen-space
    ambient occlusion) and a gentle glow round screens, status LEDs, lit panels and lamps (bloom from just those things).
    The room is drawn into an antialiased off-screen image with its depth; the shadows are worked out from the depth at
    half size and smoothed without bleeding across edges; the glowing things are drawn again on their own, kept only where
    the room doesn't hide them, and blurred at two sizes. One last pass puts it together on screen.
    It keeps what the plain renderer does: the page shows through wherever nothing is drawn (the backdrop behind the
    diorama), and the live KogasonOS monitor, a hole in the canvas with the desktop behind it, stays a clean hole.
-   Light graphics, older browsers (it needs WebGL 2), the campus and orbit draw as before. js/ui/perf.js turns it off for
+   Light graphics, older browsers (it needs WebGL 2) and orbit draw as before; the campus has its own (js/campus/finish.js). js/ui/perf.js turns it off for
    the visit if frames run long, before it lowers the resolution.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
 const GLOW_LAYER = 5;
 const POST = {
-  ok: !LIGHT && renderer.capabilities.isWebGL2,   // Full graphics on a browser that can do it
+  ok: !LIGHT && renderer.capabilities.isWebGL2,   // High or Medium graphics on a browser that can do it
   off: false,                                     // turned off for this visit (too slow, or the visitor's browser objects)
   ao: true, bloom: true, active: false,
   aoStrength: 0.75, bloomStrength: 0.85,
@@ -214,5 +214,5 @@ if (POST.ok) {
     renderer.info.autoReset = true;
   };
 }
-// draw this frame with the effects? Indoors on Full graphics; not outside, in orbit, or while the lab is a cloud of points
+// draw this frame with the effects? Indoors on High or Medium graphics; not outside, in orbit, or while the lab is a cloud of points
 function postWanted() { return POST.ok && !POST.off && !worldOn && !spaceOn && !pMode && !(P && P.points.visible) && (POST.ao || POST.bloom); }

@@ -612,11 +612,28 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 
 @media (max-width: 560px) { .fresh { left: 16px; right: 16px; flex-wrap: wrap; } .fresh-text { flex: 1 1 60%; } }
 @media (prefers-reduced-motion: reduce) { .loader-bar::after { animation: none; } .fresh, .loader-bar i { transition: none; } }
 
-/* graphics switch at the foot of the Places menu */
-.places-menu .pm-quality { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 10px 12px 4px; border-top: 1px solid var(--line); }
-.places-menu .pm-quality span { flex: 1; font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
-.places-menu .pm-quality button { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 500 12px/1 var(--mono); color: var(--ink); }
-.places-menu .pm-quality button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* graphics settings (js/ui/graphics.js): opens where the Places menu does, and stays open while you look round */
+.places-menu .pm-gfx { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 4px 4px 10px 10px; padding-top: 11px; }
+.gfx { position: fixed; z-index: 6; top: calc(58px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: min(332px, calc(100vw - 24px)); box-sizing: border-box;
+  display: grid; gap: 16px; padding: 14px 16px 16px; border-radius: 16px; border: 1px solid var(--line); color: var(--ink); background: color-mix(in srgb, var(--sheet) 95%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0,0,0,.22);
+  max-height: calc(100vh - 74px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 74px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+.gfx[hidden] { display: none; }
+.gfx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gfx h2 { margin: 0; font: 700 18px/1.2 var(--display); letter-spacing: -.01em; }
+.gfx fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.gfx legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.gfx-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.gfx-opts label { position: relative; }
+.gfx-opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.gfx-opts span { display: block; padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; font: 500 13px/1 var(--mono); color: var(--ink); }
+.gfx-opts input:hover + span { border-color: var(--accent); }
+.gfx-opts input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.gfx-opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gfx fieldset p { margin: 9px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.gfx-now { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--ink-soft); }
+.gfx-now b { font-weight: 500; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .gfx { top: calc(56px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: auto; } }
 
 /* the 3D view was taken away by the device (js/core/scene.js) */
 .gl-lost { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(360px, calc(100% - 32px)); box-sizing: border-box;
@@ -687,10 +704,10 @@ body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-t
 /* Windows high contrast (forced colours): fills give way to the system's colours, so anything shown only by a fill would
    vanish. What's chosen or current takes the system highlight, and the progress bars keep their fill */
 @media (forced-colors: active) {
-  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) {
+  :is(.places-menu button[aria-current], .gfx-opts input:checked + span, .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) {
     forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
-  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) * { color: HighlightText; }
-  :is(.places-menu button[aria-current], .places-menu .pm-quality button[aria-checked="true"], .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on):focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  :is(.places-menu button[aria-current], .gfx-opts input:checked + span, .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on) * { color: HighlightText; }
+  :is(.places-menu button[aria-current], .gfx-opts input:checked + span, .ws-tabs button[aria-selected="true"], .ws-topic[aria-pressed="true"], .ws-seg button[aria-pressed="true"], .sfc-vial[aria-checked="true"], .hot.on):focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
   .tour-seg i { outline: 1px solid CanvasText; }
   .tour-seg.cur i { outline: 2px solid Highlight; }
   .tour-seg i::after, .loader-bar i { forced-color-adjust: none; background: Highlight; }

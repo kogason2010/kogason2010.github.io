@@ -1,24 +1,31 @@
-/* js/campus/grass.js — Fluffy grass tufts round the robot (after FluffyGrass by Ebenezer, MIT).
+/* js/campus/grass.js — The lawn: single blades of grass round the robot, swaying in the wind and parting as it drives through,
+   with small yellow flowers.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// grass
+// Two rings of blades travel with the robot: fine ones close by, wider ones further out. Each blade has a fixed place on a
+// tile that repeats, so the grass stays put as the rings move over it. How many, by level: blades in each ring; `wide`
+// makes fewer blades wider so the ground stays covered.
+const LAWN = {
+  high: { near: [260000, 8], far: [300000, 30], wide: 1, flowers: 5600 },
+  medium: { near: [110000, 7], far: [130000, 28], wide: 1.45, flowers: 3200 },
+  light: { near: [36000, 6], far: [46000, 22], wide: 2.1, flowers: 1400 },
+  share: 1, rings: [],
+};
+// draw only part of the blades (they're in no particular order, so the lawn just thins); atmosphere.js asks when frames run long
+function thinLawn(share) { LAWN.share = share; LAWN.rings.forEach(r => { r.geo.instanceCount = Math.round(r.n * share); }); }
+
 function buildGrass() {
-  /* ---- grass: fluffy tufts after "How to Make the Fluffiest Grass with Three.js" (Ebenezer, FluffyGrass, MIT):
-          crossed alpha-cut cards, dark roots fading to noise-varied tips, shading from the sun's shadow only, wind and a parting wake
-          round the robot. The tufts tile a 40 m patch that travels with the robot. ---- */
-  const mask = canvasOf(512, 512), mg = mask.getContext("2d"), MS = 512 / 128, MX = v => (v + 64) * MS;
-  mg.fillStyle = "#fff"; mg.fillRect(0, 0, 512, 512); mg.fillStyle = "#000"; mg.strokeStyle = "#000"; mg.lineCap = "butt";
-  CAMPUS.paths.forEach(p => { mg.lineWidth = (p[4] + 0.5) * MS; mg.beginPath(); mg.moveTo(MX(p[0]), MX(p[1])); mg.lineTo(MX(p[2]), MX(p[3])); mg.stroke(); });
-  CAMPUS.boxes.forEach(b => mg.fillRect(MX(b[0]) - 2, MX(b[1]) - 2, (b[2] - b[0]) * MS + 4, (b[3] - b[1]) * MS + 4));
-  CAMPUS.circles.forEach(c => { if (c[3] === "tree" || c[3] === "lamp" || c[3] === "shrub") return; mg.beginPath(); mg.arc(MX(c[0]), MX(c[1]), (c[2] + 0.3) * MS, 0, 7); mg.fill(); });
-  [[0, 0, 11.9], [-30, 30, 11.4]].forEach(([x, z, r]) => { mg.beginPath(); mg.arc(MX(x), MX(z), r * MS, 0, 7); mg.fill(); });
-  CAMPUS.lots.forEach(l => mg.fillRect(MX(l[0]) - 2, MX(l[1]) - 2, (l[2] - l[0]) * MS + 4, (l[3] - l[1]) * MS + 4));
-  CAMPUS.gardens.forEach(c => { mg.beginPath(); mg.arc(MX(c[0]), MX(c[1]), c[2] * 0.72 * MS, 0, 7); mg.fill(); });
-  CAMPUS.mulch.forEach(({ box: b }) => mg.fillRect(MX(b[0]) - 1, MX(b[1]) - 1, (b[2] - b[0]) * MS + 2, (b[3] - b[1]) * MS + 2));
-  mg.fillRect(MX(-23), MX(-9.5), 11 * MS, 6 * MS);
-  [[0, -WB], [0, WB], [-WB, 0], [WB, 0]].forEach(([x, z]) => mg.fillRect(MX(x - (z ? WB : 1.0)), MX(z - (x ? WB : 1.0)), (z ? WB * 2 : 2.0) * MS, (x ? WB * 2 : 2.0) * MS));
-  const maskTex = new THREE.CanvasTexture(mask); maskTex.wrapS = maskTex.wrapT = THREE.ClampToEdgeWrapping; maskTex.flipY = false;
+  // where grass may grow: white is lawn. Its edges are roughened by noise in the shader, so it creeps over the paths a little
+  const K = 8, S = 128 * K, mask = canvasOf(S, S), g = mask.getContext("2d"), X = v => (v + 64) * K;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, S, S); g.fillStyle = g.strokeStyle = "#000";
+  const rect = b => g.fillRect(X(b[0]) - 2, X(b[1]) - 2, (b[2] - b[0]) * K + 4, (b[3] - b[1]) * K + 4), disc = (x, z, r) => { g.beginPath(); g.arc(X(x), X(z), r * K, 0, 7); g.fill(); };
+  CAMPUS.paths.forEach(p => { g.lineWidth = p[4] * 0.62 * K; g.beginPath(); g.moveTo(X(p[0]), X(p[1])); g.lineTo(X(p[2]), X(p[3])); g.stroke(); });
+  CAMPUS.boxes.forEach(rect); CAMPUS.lots.forEach(rect); CAMPUS.mulch.forEach(m => rect(m.box));
+  CAMPUS.circles.forEach(c => { if (!/tree|lamp|shrub/.test(c[3])) disc(c[0], c[1], c[2] + 0.1); });
+  CAMPUS.gardens.forEach(c => disc(c[0], c[1], c[2] * 0.72)); disc(0, 0, 11.7); disc(-30, 30, 11.2); g.fillRect(X(-23), X(-9.5), 11 * K, 6 * K);
+  [[0, -WB], [0, WB], [-WB, 0], [WB, 0]].forEach(([x, z]) => g.fillRect(X(x - (z ? WB : 1.0)), X(z - (x ? WB : 1.0)), (z ? WB * 2 : 2.0) * K, (x ? WB * 2 : 2.0) * K));   // under the hedge
+  const maskTex = new THREE.CanvasTexture(mask); maskTex.flipY = false;
   // soft, tileable colour-variation noise (blurred random grid, wrapped)
   const noiseTex = ctex(128, 128, (g, w) => {
     const N = 16, cell = [...Array(N * N)].map(() => Math.random()), img = g.createImageData(w, w), sm = t => t * t * (3 - 2 * t);
@@ -29,47 +36,44 @@ function buildGrass() {
     }
     g.putImageData(img, 0, 0);
   }, true);
-  const tuftTex = new THREE.TextureLoader().load("assets/grass/tuft.jpg"); tuftTex.anisotropy = 4;
-  // one tuft: three crossed cards, each two rows tall so it can bend, leaning slightly outward so it still reads from above
-  const tp = [], tuv = [], tix = [];
-  for (let k = 0; k < 3; k++) {
-    const a = k * Math.PI / 3, cx = Math.cos(a), cz = Math.sin(a), lx = -cz * 0.12, lz = cx * 0.12, i0 = tp.length / 3;
-    [0, 0.5, 1].forEach(v => [-0.5, 0.5].forEach(u => { const lean = v * v * (k % 2 ? 1 : -1); tp.push(u * cx + lx * lean, v, u * cz + lz * lean); tuv.push(u + 0.5, v); }));
-    tix.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2, i0 + 2, i0 + 3, i0 + 4, i0 + 3, i0 + 5, i0 + 4);
+  FX.grassU = { uCenter: { value: new THREE.Vector2() }, uMask: { value: maskTex }, uNoise: { value: noiseTex }, uPush: { value: new THREE.Vector3(0, 0, 1) } };
+  FX.grass = new THREE.Group(); world.add(FX.grass);
+  const L = LAWN[QUALITY];
+  // close up a blade is seven points, so it curves; further out a single triangle is enough
+  ring(L.near, 0.0065 * L.wide, 0, [-1, 0, 0, 1, 0, 0, -0.82, 0.4, 0, 0.82, 0.4, 0, -0.5, 0.75, 0, 0.5, 0.75, 0, 0, 1, 0], [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
+  ring(L.far, 0.021 * L.wide, L.near[1] - 2, [-1, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
+  function ring([n, half], width, inner, points, index) {
+    const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); geo.setIndex(index);
+    const at = new Float32Array(n * 2), rnd4 = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { at[i * 2] = Math.random() * half * 2; at[i * 2 + 1] = Math.random() * half * 2; rnd4[i * 4] = Math.random(); rnd4[i * 4 + 1] = Math.random() * 6.283; rnd4[i * 4 + 2] = Math.random(); rnd4[i * 4 + 3] = Math.random(); }
+    geo.setAttribute("aAt", new THREE.InstancedBufferAttribute(at, 2)); geo.setAttribute("aRnd", new THREE.InstancedBufferAttribute(rnd4, 4)); geo.instanceCount = Math.round(n * LAWN.share);
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), f = v => v.toFixed(4);
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, FX.grassU, { uWind: FX.wind });
+      sh.vertexShader = "attribute vec2 aAt; attribute vec4 aRnd; uniform vec2 uCenter; uniform sampler2D uMask, uNoise; uniform vec3 uPush; uniform float uWind; varying float vUp, vOwn, vPatch;\n" + sh.vertexShader
+        .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize(vec3(cos(aRnd.y) * 0.55, 1.0, sin(aRnd.y) * 0.55));")
+        .replace("#include <begin_vertex>", `
+          vec2 gp = uCenter - ${f(half)} + mod(aAt - (uCenter - ${f(half)}), ${f(half * 2)}); float away = length(gp - uCenter);
+          float n = texture2D(uNoise, gp * 0.05).r, n2 = texture2D(uNoise, gp * 0.31 + 0.37).r;
+          float grows = smoothstep(0.45, 0.75, texture2D(uMask, (gp + (vec2(n2, n) - 0.5) * 0.9 + 64.0) / 128.0).r);
+          float s = grows * (1.0 - smoothstep(${f(half * 0.8)}, ${f(half)}, away)) * step(${f(inner)}, away + aRnd.w * 2.0) * (0.55 + 0.5 * aRnd.x + 0.5 * n);
+          float ca = cos(aRnd.y), sa = sin(aRnd.y), y = position.y, tall = 0.17 * s, wide = position.x * ${width.toFixed(5)} * step(0.01, s);
+          float sway = (sin(uWind * 1.6 + dot(gp, vec2(0.31, 0.27)) + n * 5.5) * 0.6 + sin(uWind * 3.1 + aRnd.z * 6.0) * 0.2) * 0.25;
+          vec2 lean = vec2(-sa, ca) * (0.25 + 0.75 * aRnd.z) + vec2(sway, sway * 0.6);
+          vec2 off = gp - uPush.xy; float near = length(off), wake = 1.48 * uPush.z;                     // it parts round the robot
+          if (near < wake) { lean += off / max(near, 0.001) * (wake - near) * 3.0; tall *= mix(0.25, 1.0, smoothstep(0.32, 1.0, near / wake)); }
+          vec3 transformed = vec3(gp.x + ca * wide + lean.x * tall * y * y, tall * y * (1.0 - 0.3 * y * y * aRnd.z), gp.y + sa * wide + lean.y * tall * y * y);
+          vUp = y; vOwn = aRnd.w; vPatch = n;`);
+      sh.fragmentShader = "#undef DOUBLE_SIDED\nvarying float vUp, vOwn, vPatch;\n" + sh.fragmentShader.replace("#include <color_fragment>", `
+        vec3 tip = mix(vec3(0.17, 0.33, 0.06), vec3(0.42, 0.50, 0.10), smoothstep(0.25, 0.8, vPatch * 0.6 + vOwn * 0.4)); if (vOwn > 0.97) tip = vec3(0.6, 0.5, 0.22);   // a dry one here and there
+        diffuseColor.rgb = mix(vec3(0.016, 0.040, 0.014), tip, pow(max(vUp, 0.0), 1.35));`);
+    };
+    m.customProgramCacheKey = () => "lawn" + half + "_" + width;
+    const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; FX.grass.add(mesh); LAWN.rings.push({ geo, n });
   }
-  const GN = LIGHT ? 14000 : 36000, GH = 18, gg = new THREE.InstancedBufferGeometry();
-  gg.setAttribute("position", new THREE.Float32BufferAttribute(tp, 3)); gg.setAttribute("uv", new THREE.Float32BufferAttribute(tuv, 2)); gg.setIndex(tix);
-  gg.setAttribute("normal", new THREE.Float32BufferAttribute(new Array(tp.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const goff = new Float32Array(GN * 2), grnd = new Float32Array(GN * 4);
-  for (let i = 0; i < GN; i++) { goff[i * 2] = Math.random() * GH * 2; goff[i * 2 + 1] = Math.random() * GH * 2; grnd.set([0.75 + Math.random() * 0.6, Math.random() * 6.283, Math.random() * 6.283, Math.random()], i * 4); }
-  gg.setAttribute("aOff", new THREE.InstancedBufferAttribute(goff, 2)); gg.setAttribute("aRnd", new THREE.InstancedBufferAttribute(grnd, 4)); gg.instanceCount = GN;
-  FX.grassU = { uCenter: { value: new THREE.Vector2() }, uMask: { value: maskTex }, uPush: { value: new THREE.Vector3(0, 0, 0.42) }, uTuft: { value: tuftTex }, uNoise: { value: noiseTex },
-    uBase: { value: new THREE.Color(0.04, 0.09, 0.025) }, uTip1: { value: new THREE.Color(0.24, 0.44, 0.08) }, uTip2: { value: new THREE.Color(0.13, 0.28, 0.05) } };
-  const gm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  gm.onBeforeCompile = shd => {
-    Object.assign(shd.uniforms, FX.grassU, { uWind: FX.wind });
-    shd.vertexShader = `attribute vec2 aOff; attribute vec4 aRnd; uniform vec2 uCenter; uniform sampler2D uMask; uniform sampler2D uNoise; uniform vec3 uPush; uniform float uWind;
-      varying vec2 vTuv; varying float vVar;\n` + shd.vertexShader
-      .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0.0, 1.0, 0.0);")
-      .replace("#include <begin_vertex>", `
-        vec2 gp = uCenter - ${GH.toFixed(1)} + mod(aOff - (uCenter - ${GH.toFixed(1)}), ${(GH * 2).toFixed(1)});
-        float m = texture2D(uMask, (gp + 64.0) / 128.0).r;
-        float fade = 1.0 - smoothstep(${(GH * 0.65).toFixed(1)}, ${GH.toFixed(1)}, length(gp - uCenter));
-        float s = aRnd.x * smoothstep(0.35, 0.9, m) * fade;
-        float ca = cos(aRnd.y), sa = sin(aRnd.y), yy = position.y;
-        vec3 p = vec3(position.x * ca - position.z * sa, yy, position.x * sa + position.z * ca) * vec3(0.3, 0.15, 0.3) * s;
-        float n = texture2D(uNoise, gp * 0.035 + uWind * 0.012).r;
-        float sway = (sin(uWind * 1.6 + dot(gp, vec2(0.31, 0.27)) + n * 5.5) * 0.6 + sin(uWind * 3.1 + aRnd.z) * 0.15) * 0.07 * yy * yy * s;
-        vec2 away = gp - uPush.xy; float dd = length(away);
-        vec2 push = dd < uPush.z ? (away / max(dd, 0.001)) * (uPush.z - dd) * 1.1 * yy : vec2(0.0);
-        vec3 transformed = vec3(gp.x + p.x + sway + push.x, p.y * (1.0 - 0.45 * length(push) / max(uPush.z, 0.01)), gp.y + p.z + sway * 0.6 + push.y);
-        vTuv = uv; vVar = texture2D(uNoise, gp * 0.06).r * 0.7 + aRnd.w * 0.3;`);
-    shd.fragmentShader = `#undef DOUBLE_SIDED
-      uniform sampler2D uTuft; uniform vec3 uBase; uniform vec3 uTip1; uniform vec3 uTip2; varying vec2 vTuv; varying float vVar;\n` + shd.fragmentShader
-      .replace("#include <alphatest_fragment>", "if (texture2D(uTuft, vTuv).r < 0.45) discard;")
-      .replace("#include <color_fragment>", "diffuseColor.rgb = mix(uBase, mix(uTip1, uTip2, smoothstep(0.25, 0.75, vVar)), smoothstep(0.0, 0.95, vTuv.y));")
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = 1.0;");
-  };
-  gm.customProgramCacheKey = () => "fluffyGrass";
-  FX.grass = new THREE.Mesh(gg, gm); FX.grass.frustumCulled = false; FX.grass.receiveShadow = true; world.add(FX.grass);
+  // flowers, wherever there's lawn
+  const px = g.getImageData(0, 0, S, S).data, lawnAt = (x, z) => px[(Math.round(X(z)) * S + Math.round(X(x))) * 4] > 200, R = seeded(31415), M = new THREE.Matrix4(); let k = 0;
+  const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.017, 6, 4), new THREE.MeshLambertMaterial({ color: 0xffb000, emissive: 0x2a1800 }), L.flowers);
+  for (let i = 0; i < L.flowers * 1.7 && k < L.flowers; i++) { const x = (R() - 0.5) * 90, z = (R() - 0.5) * 90; if (!lawnAt(x, z)) continue; const s = 0.7 + R() * 0.7; fl.setMatrixAt(k++, M.makeScale(s, s * 0.55, s).setPosition(x, 0.10 + R() * 0.07, z)); }
+  fl.count = k; FX.grass.add(fl);
 }

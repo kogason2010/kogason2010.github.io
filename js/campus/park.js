@@ -6,7 +6,7 @@
 // a park bench: slatted seat and back on iron ends (as round the plaza), facing +z in its own frame
 function parkBench(x, z, ry) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; world.add(g);
-  const wood = mat(0x8a5f3c, { roughness: 0.62 }), iron = mat(0x2a3034, { roughness: 0.4, metalness: 0.6 });
+  const wood = mat(0x8a5f3c, { roughness: 0.62 }), iron = mat(0x120f0c, { roughness: 0.75, metalness: 0.2 });
   [-0.19, -0.065, 0.06].forEach(dz => box(1.72, 0.045, 0.11, wood, 0, 0.46, dz, g));
   [0.6, 0.75].forEach(y => box(1.72, 0.1, 0.04, wood, 0, y, -0.2, g));
   [-0.74, 0.74].forEach(dx => { box(0.05, 0.46, 0.44, iron, dx, 0.23, -0.04, g); box(0.05, 0.45, 0.05, iron, dx, 0.67, -0.21, g); box(0.05, 0.04, 0.4, iron, dx, 0.66, -0.02, g); });

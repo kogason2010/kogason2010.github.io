@@ -54,5 +54,7 @@ async function runWithLoader(title, eyebrow, steps) {
 function warmUp() {
   const odd = [];
   scene.traverse(o => { const m = o.material; if (m && ![].concat(m).every(x => x && x.isMaterial)) { odd.push([o, m]); o.material = null; } });
-  try { renderer.compile(scene, camera); } catch (err) { console.warn(err); } finally { odd.forEach(([o, m]) => { o.material = m; }); }
+  // (the campus is drawn into an off-screen image first, and shaders differ by where they draw)
+  if (worldOn && !spaceOn && LENS.ok) renderer.setRenderTarget(LENS.target);
+  try { renderer.compile(scene, camera); } catch (err) { console.warn(err); } finally { renderer.setRenderTarget(null); odd.forEach(([o, m]) => { o.material = m; }); }
 }

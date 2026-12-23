@@ -19,9 +19,9 @@ const WORLD_STEPS = [
   ["Planting the shrubs", () => { buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
   ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); }],
   ["Tidying up", () => {
-    world.traverse(o => { if (o.isInstancedMesh) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && !FX.windowMats.includes(o.material)) o.material.envMapIntensity = o.material.userData.env || 0.55; });
+    world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && !FX.windowMats.includes(o.material)) o.material.envMapIntensity = o.material.userData.env || 0.55; });
     buildRobot();
-    mergeStatic(FX.dna, new Set()); mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.sky, FX.nightDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    mergeStatic(FX.dna, new Set()); mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
   }],
 ];
 function buildWorld() { WORLD_STEPS.forEach(([, step]) => step()); }
@@ -30,7 +30,7 @@ function mergeStatic(root, keep) {
   const live = new Set([...FX.windowMats, ...FX.carLights, ...(FX.carLamps || []), FX.lampLens, FX.basinMat]);
   const id = t => (t ? t.uuid : "");
   const key = (o, m) => live.has(m) ? m.uuid : [m.type, m.color && m.color.getHex(), m.roughness, m.metalness, id(m.map), id(m.normalMap), id(m.roughnessMap), id(m.metalnessMap), id(m.emissiveMap), m.emissive && m.emissive.getHex(),
-    m.transparent, m.opacity, m.side, m.vertexColors, m.flatShading, m.envMapIntensity, m.alphaTest, m.depthWrite, m.clearcoat, m.toneMapped, o.castShadow, o.receiveShadow, o.renderOrder].join("|");
+    m.transparent, m.opacity, m.side, m.vertexColors, m.flatShading, m.envMapIntensity, m.alphaTest, m.depthWrite, m.clearcoat, m.toneMapped, m.userData.aged, o.castShadow, o.receiveShadow, o.renderOrder].join("|");
   const groups = new Map(), victims = [];
   const walk = o => {
     if (keep.has(o)) return;

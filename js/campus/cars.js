@@ -12,8 +12,8 @@ function buildParking() {
   flat(new THREE.PlaneGeometry(24, 18), new THREE.MeshStandardMaterial({ map: asMap, normalMap: asN, roughness: 0.88 }), 32, 0.016, 32);
   CAMPUS.lots.push([20, 23, 44, 41]);
   // a low concrete curb round the lot so the asphalt doesn't just stop in the grass
-  { const cm = mat(0xd8d4cb, { roughness: 0.85 }); [[32, 23.04, 24.16, 0.16], [32, 40.96, 24.16, 0.16], [20.04, 32, 0.16, 18], [43.96, 32, 0.16, 18]].forEach(([x, z, w, d]) => wbox(w, 0.08, d, cm, x, 0.04, z, { roughness: 0.85 })); }
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7 });
+  { const cm = aged("trim", { color: 0xb9a78c }); [[32, 23.04, 24.16, 0.16], [32, 40.96, 24.16, 0.16], [20.04, 32, 0.16, 18], [43.96, 32, 0.16, 18]].forEach(([x, z, w, d]) => wbox(w, 0.08, d, cm, x, 0.04, z, { roughness: 0.85 })); }
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xa8a294, roughness: 0.8 });
   for (let i = 0; i <= 8; i++) { const lx = 21.6 + i * 2.6; flat(new THREE.PlaneGeometry(0.1, 5.2), lineMat, lx, 0.02, 26.6); flat(new THREE.PlaneGeometry(0.1, 5.2), lineMat, lx, 0.02, 37.4); }
   const bodyShape = new THREE.Shape(); bodyShape.moveTo(-2.15, 0.3); bodyShape.lineTo(-1.76, 0.3); bodyShape.absarc(-1.35, 0.32, 0.41, Math.PI, 0, true); bodyShape.lineTo(0.94, 0.3); bodyShape.absarc(1.35, 0.32, 0.41, Math.PI, 0, true);
   bodyShape.lineTo(2.12, 0.3); bodyShape.quadraticCurveTo(2.26, 0.42, 2.22, 0.64); bodyShape.quadraticCurveTo(2.16, 0.84, 1.86, 0.88); bodyShape.lineTo(0.95, 0.95); bodyShape.lineTo(-1.6, 0.97); bodyShape.quadraticCurveTo(-2.12, 0.95, -2.2, 0.72); bodyShape.lineTo(-2.2, 0.44); bodyShape.quadraticCurveTo(-2.2, 0.3, -2.15, 0.3);

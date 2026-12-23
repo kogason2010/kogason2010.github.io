@@ -1,4 +1,5 @@
 /* js/campus/buildings.js — Campus buildings (walls with real window openings, rooftops, entrances, signs) and the café kiosk.
+   The Library is old stone: its surfaces are in js/campus/stone.js, its roof, porch and ivy in js/campus/library-front.js.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
@@ -9,10 +10,10 @@ function buildBuildings() {
   // window starts and how tall it is (fractions of a storey), ww: window width for a bay width, tile: the wall texture's
   // size in metres, reveal / frame: colours of the opening's sides and the window frames.
   const STYLE = {
-    lab: { bay: 3.2, depth: 0.14, sill: 0.3, wh: 0.52, ww: bw => bw - 0.42, tile: [1.5, 0.75], reveal: 0xaeb6bb, frame: 0x39424a, tint: 0xffffff },
-    brick: { bay: 2.9, depth: 0.2, sill: 0.3, wh: 0.5, ww: bw => Math.min(1.5, bw * 0.5), tile: [1.8, 0.9], reveal: 0x94574a, frame: 0xf2f0ea, tint: 0xffffff },
-    concrete: { bay: 3.0, depth: 0.32, sill: 0.28, wh: 0.5, ww: bw => bw - 0.95, tile: [2.4, 1.2], reveal: 0x9aa0a4, frame: 0x2f363b, tint: 0xffffff },
-    stone: { bay: 2.9, depth: 0.22, sill: 0.2, wh: 0.64, ww: bw => Math.min(1.25, bw * 0.42), tile: [1.2, 0.6], reveal: 0xcbbfa4, frame: 0x3b3a36, tint: 0xffffff },
+    lab: { bay: 3.2, depth: 0.14, sill: 0.3, wh: 0.52, ww: bw => bw - 0.42, tile: [1.5, 0.75], reveal: 0xaeb6bb, frame: 0x39424a, tint: 0xb9b2a4 },
+    brick: { bay: 2.9, depth: 0.2, sill: 0.3, wh: 0.5, ww: bw => Math.min(1.5, bw * 0.5), tile: [1.8, 0.9], reveal: 0x94574a, frame: 0xa39a89, tint: 0xd2c6b8 },
+    concrete: { bay: 3.0, depth: 0.32, sill: 0.28, wh: 0.5, ww: bw => bw - 0.95, tile: [2.4, 1.2], reveal: 0x9aa0a4, frame: 0x2f363b, tint: 0x9b9080 },
+    stone: { bay: 2.9, depth: 0.22, sill: 0.2, wh: 0.64, ww: bw => Math.min(1.25, bw * 0.42), frame: 0x241a12 },
   };
   // wall textures (no windows: those are real openings now) and their bumps, one tile each
   function wallSet(style) {
@@ -34,14 +35,6 @@ function buildBuildings() {
       speck(9000, ["rgba(255,255,255,0.12)", "rgba(50,54,56,0.14)"], 1.5);
       fill(g, "#7a8185", 0, 0, W, 3); fill(g, "#7a8185", 0, 0, 3, H); fill(hg, "#303030", 0, 0, W, 3); fill(hg, "#303030", 0, 0, 3, H);
       [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].forEach(([u, v]) => { g.fillStyle = "#5d6468"; g.beginPath(); g.arc(u * W, v * H, 5, 0, 7); g.fill(); hg.fillStyle = "#202020"; hg.beginPath(); hg.arc(u * W, v * H, 5, 0, 7); hg.fill(); });
-    } else if (style === "stone") {   // ashlar: two courses of blocks, chamfered joints, a little tooling
-      fill(g, "#bcae93", 0, 0, W, H); fill(hg, "#303030", 0, 0, W, H);
-      for (let r = 0; r < 2; r++) for (let i = -1; i < 3; i++) {
-        const x = i * W / 2 + (r % 2) * W / 4, y = r * H / 2, v = R() * 16;
-        fill(g, `rgb(${214 + v | 0},${202 + v | 0},${176 + v | 0})`, x + 4, y + 4, W / 2 - 8, H / 2 - 8); fill(hg, "#c8c8c8", x + 4, y + 4, W / 2 - 8, H / 2 - 8);
-        fill(g, "rgba(255,250,235,0.35)", x + 4, y + 4, W / 2 - 8, 3); fill(g, "rgba(90,80,60,0.25)", x + 4, y + H / 2 - 7, W / 2 - 8, 3);
-      }
-      speck(7000, ["rgba(120,105,80,0.18)", "rgba(255,250,235,0.2)"], 1.5);
     } else {   // white composite panels with fine joints
       fill(g, "#eef1f2", 0, 0, W, H); fill(hg, "#a0a0a0", 0, 0, W, H);
       speck(3000, ["rgba(0,0,0,0.03)", "rgba(255,255,255,0.4)"], 2);
@@ -52,7 +45,7 @@ function buildBuildings() {
     Object.values(set).forEach(x => x.repeat.set(1 / t[0], 1 / t[1]));
     return set;
   }
-  const WALL = { brick: wallSet("brick"), concrete: wallSet("concrete"), stone: wallSet("stone"), lab: wallSet("lab") };
+  const WALL = { brick: wallSet("brick"), concrete: wallSet("concrete"), lab: wallSet("lab") };
   FX.walls = WALL;   // the café borrows the brick
   // glass: by day a dim room, some with blinds; at night some windows lit (FX.windowMats switches their glow on)
   const roomTex = lit => ctex(512, 512, (g, W) => {
@@ -113,14 +106,15 @@ function buildBuildings() {
       if (style === "lab") { const n = Math.max(1, Math.round(ww / 1.4)); for (let i = 1; i < n; i++) boxAt("frame", 0.045, wh, 0.07, x0 + ww * i / n, y0 + wh / 2, fz); boxAt("frame", ww, 0.045, 0.07, cx, y0 + wh * 0.78, fz); }
       else if (style === "brick") { boxAt("frame", 0.05, wh, 0.07, cx, y0 + wh / 2, fz); boxAt("frame", ww, 0.05, 0.07, cx, y0 + wh * 0.64, fz); }
       else if (style === "concrete") { boxAt("frame", 0.05, wh, 0.07, cx, y0 + wh / 2, fz); }
-      else { boxAt("frame", 0.05, ys - y0, 0.07, cx, (y0 + ys) / 2, fz); boxAt("frame", ww, 0.05, 0.07, cx, ys, fz); }
+      else {   // small old panes
+        boxAt("frame", 0.05, ys - y0, 0.07, cx, (y0 + ys) / 2, fz); boxAt("frame", ww, 0.05, 0.07, cx, ys, fz);
+        [-0.5, 0.5].forEach(t => { const yt = ys + r * Math.sqrt(1 - t * t); boxAt("frame", 0.032, yt - y0, 0.05, cx + t * r, (y0 + yt) / 2, fz); });
+        for (let y = y0 + 0.36; y < ys + r - 0.1; y += 0.36) boxAt("frame", (y > ys ? Math.sqrt(r * r - (y - ys) * (y - ys)) : r) * 2, 0.032, 0.05, cx, y, fz);
+      }
       // sills, lintels, arch surrounds
       if (style === "brick") { boxAt("stone", ww + 0.18, 0.08, 0.14, cx, y0 - 0.04, 0.05); boxAt("stone", ww + 0.3, 0.22, 0.05, cx, y0 + wh + 0.11, 0.02); }
-      else if (style === "stone") {
-        boxAt("stone", ww + 0.32, 0.1, 0.16, cx, y0 - 0.05, 0.06); boxAt("stone", 0.2, 0.32, 0.07, cx, ys + r + 0.1, 0.03);
-        add("stone", new THREE.RingGeometry(r, r + 0.15, 18, 1, 0, Math.PI).translate(cx, ys, 0.012));
-        [x0 - 0.075, x1 + 0.075].forEach(xx => add("stone", new THREE.PlaneGeometry(0.15, ys - y0).translate(xx, (y0 + ys) / 2, 0.012)));
-      } else if (style === "lab") boxAt("sill", ww, 0.05, 0.1, cx, y0 - 0.025, 0.03);
+      else if (style === "stone") { /* worn stones go round these: library-front.js */ }
+      else if (style === "lab") boxAt("sill", ww, 0.05, 0.1, cx, y0 - 0.025, 0.03);
       else boxAt("sill", ww + 0.1, 0.06, rd + 0.04, cx, y0 - 0.03, -rd / 2 + 0.02);
     }
     // what runs across or up the whole face
@@ -148,18 +142,18 @@ function buildBuildings() {
       for (let xd = -len / 2 + 0.15; xd < len / 2 - 0.1; xd += 0.3) boxAt("stone", 0.13, 0.14, 0.12, xd, top - 0.37, 0.06);
     }
     // join and add: the wall, its reveals, then one mesh per material
-    const wallM = new THREE.MeshStandardMaterial({ ...WALL[style], color: ST.tint, roughness: style === "lab" ? 0.55 : 0.9 });
-    const wm = new THREE.Mesh(new THREE.ShapeGeometry(shape, 4), wallM); wm.receiveShadow = true; g.add(wm);
+    const old = style === "stone", wallM = old ? aged("blocks") : new THREE.MeshStandardMaterial({ ...WALL[style], color: ST.tint, roughness: style === "lab" ? 0.55 : 0.9 });
+    const wm = new THREE.Mesh(new THREE.ShapeGeometry(shape, 4), wallM); wm.receiveShadow = true; wm.castShadow = old; g.add(wm);
     const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(RV.position, 3)); rg.setAttribute("normal", new THREE.Float32BufferAttribute(RV.normal, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(RV.uv, 2)); rg.setIndex(RV.index);
-    const rm = new THREE.Mesh(rg, mat(ST.reveal, { roughness: 0.85 })); rm.receiveShadow = true; g.add(rm);
-    const M = { frame: mat(ST.frame, { roughness: 0.45, metalness: style === "lab" || style === "concrete" ? 0.6 : 0.1 }), stone: mat(trim, { roughness: 0.75 }), sill: mat(style === "lab" ? 0xc9d0d4 : 0x8f969a, { roughness: 0.6, metalness: style === "lab" ? 0.5 : 0 }),
-      blue: mat(0x0b5fa8, { roughness: 0.4, metalness: 0.3 }), fin: mat(0xf4f6f6, { roughness: 0.5 }), pier: new THREE.MeshStandardMaterial({ ...WALL.concrete, roughness: 0.9 }), glassLit, glassDark };
+    const rm = new THREE.Mesh(rg, old ? aged("trim") : mat(ST.reveal, { roughness: 0.85 })); rm.receiveShadow = true; g.add(rm);
+    const M = { frame: mat(ST.frame, { roughness: 0.45, metalness: style === "lab" || style === "concrete" ? 0.6 : 0.1 }), stone: old ? aged("trim") : style === "brick" ? aged("dressed") : mat(trim, { roughness: 0.75 }), sill: mat(style === "lab" ? 0xc9d0d4 : 0x8f969a, { roughness: 0.6, metalness: style === "lab" ? 0.5 : 0 }),
+      blue: mat(0x0b5fa8, { roughness: 0.4, metalness: 0.3 }), fin: mat(0xb9b2a4, { roughness: 0.5 }), pier: new THREE.MeshStandardMaterial({ ...WALL.concrete, color: STYLE.concrete.tint, roughness: 0.9 }), glassLit: old ? libraryGlass() : glassLit, glassDark: old ? libraryGlass() : glassDark };
     Object.keys(parts).forEach(k => { const m = new THREE.Mesh(joinGeos(parts[k]), M[k]); m.castShadow = !k.startsWith("glass"); m.receiveShadow = true; g.add(m); });
   }
   // things on the roofs: solar panels on the lab, fume-hood exhaust stacks on NCA (it's the chemistry building),
   // a glass skylight on Mathematics, and a copper dome over the library's rotunda
   function rooftop(o) {
-    const { x, z, w, d, h, style } = o, top = h + 0.74;
+    const { x, z, w, d, h, style } = o, top = h + 0.74 + (style === "stone" ? LIBR.raise : 0);
     if (style === "lab") {
       const cells = ctex(256, 128, (g, W, H) => { g.fillStyle = "#c9d2da"; g.fillRect(0, 0, W, H); for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { g.fillStyle = (i + j) % 3 ? "#16264a" : "#1b2d57"; g.fillRect(i * 32 + 2, j * 32 + 2, 28, 28); } });
       const panelM = new THREE.MeshStandardMaterial({ map: cells, roughness: 0.25, metalness: 0.5 });
@@ -174,9 +168,9 @@ function buildBuildings() {
       wbox(4.4, 0.4, 3.4, 0x9aa0a4, x - 1, top + 0.2, z - 6, { roughness: 0.9 });
       const sky = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 4, 1), new THREE.MeshStandardMaterial({ color: 0x8fb4c6, roughness: 0.05, metalness: 0.7 })); sky.rotation.y = Math.PI / 4; sky.position.set(x - 1, top + 1.1, z - 6); sky.scale.set(1, 1, 0.78); sky.castShadow = true; world.add(sky);
     } else {
-      const copper = new THREE.MeshStandardMaterial({ color: 0x5f9c87, roughness: 0.55, metalness: 0.35 }), stoneM = mat(o.trim, { roughness: 0.75 });
+      const copper = aged("copper", { roughness: 0.62, metalness: 0.15 }), stoneM = aged("trim");
       wcyl(3.7, 3.8, 1.8, stoneM, x, top + 0.9, z, 48); wcyl(3.95, 3.95, 0.22, stoneM, x, top + 1.9, z, 48);
-      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; wbox(0.2, 1.2, 0.2, o.trim, x + Math.cos(a) * 3.78, top + 0.95, z + Math.sin(a) * 3.78); }
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; wbox(0.2, 1.2, 0.2, stoneM, x + Math.cos(a) * 3.78, top + 0.95, z + Math.sin(a) * 3.78); }
       const dome = new THREE.Mesh(new THREE.SphereGeometry(3.6, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), copper); dome.position.set(x, top + 2.0, z); dome.scale.y = 0.85; dome.castShadow = dome.receiveShadow = true; world.add(dome);
       for (let i = 0; i < 12; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(3.62, 0.05, 6, 24, Math.PI / 2), copper); rib.position.set(x, top + 2.0, z); rib.rotation.set(0, i / 12 * Math.PI * 2, Math.PI / 2); rib.scale.set(0.85, 1, 1); world.add(rib); }
       wcyl(0.7, 0.8, 1.0, stoneM, x, top + 2.0 + 3.06 + 0.5, z, 24); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.8, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), copper); cap.position.set(x, top + 6.06, z); world.add(cap);
@@ -185,22 +179,25 @@ function buildBuildings() {
   }
   // doorX / doorZ slide the entrance along its face so it lines up with the path that leads to it
   function building(o) {
-    const { x, z, w, d, h, style, name, door, wall, trim } = o, floors = Math.max(1, Math.round((h - 1.6) / 3.4)), rd = STYLE[style].depth;
+    const { x, z, w, d, h, style, name, door } = o, floors = Math.max(1, Math.round((h - 1.6) / 3.4)), rd = STYLE[style].depth, old = style === "stone",   // old: stone, with a tiled roof (library-front.js) instead of a flat one
+      trim = old ? aged("trim") : style === "brick" ? aged("dressed") : o.trim, trimM = trim.isMaterial ? trim : mat(trim, { roughness: 0.7 });   // brick has dressed stone round it
     wbox(w - 2 * rd - 0.04, h, d - 2 * rd - 0.04, 0x262e33, x, h / 2, z, { roughness: 0.9 });   // the core, behind the walls' openings
-    wbox(w + 0.24, 0.8, d + 0.24, style === "brick" ? 0x8f8679 : 0x8a8478, x, 0.4, z, { roughness: 0.9 });
     wbox(w + 0.5, 0.32, d + 0.5, trim, x, h - 0.1, z, { roughness: 0.6 });
-    wbox(w + 0.2, 0.7, d + 0.2, trim, x, h + 0.35, z, { roughness: 0.7 });
-    wbox(w - 0.4, 0.04, d - 0.4, 0x7c7f7e, x, h + 0.72, z, { roughness: 1 });   // roof membrane inside the parapet
-    wbox(2.4, 1.2, 1.8, 0xaab3b8, x - w * 0.2, h + 1.1, z + d * 0.1, { metalness: 0.5, roughness: 0.4 }); wbox(1.5, 0.9, 1.5, 0xaab3b8, x + w * 0.22, h + 0.95, z - d * 0.15, { metalness: 0.5, roughness: 0.4 });
+    if (!old) {
+      wbox(w + 0.24, 0.8, d + 0.24, style === "brick" ? trim : 0x6f685c, x, 0.4, z, { roughness: 0.9 });
+      wbox(w + 0.2, 0.7, d + 0.2, trim, x, h + 0.35, z, { roughness: 0.7 });
+      wbox(w - 0.4, 0.04, d - 0.4, 0x7c7f7e, x, h + 0.72, z, { roughness: 1 });   // roof membrane inside the parapet
+      wbox(2.4, 1.2, 1.8, 0xaab3b8, x - w * 0.2, h + 1.1, z + d * 0.1, { metalness: 0.5, roughness: 0.4 }); wbox(1.5, 0.9, 1.5, 0xaab3b8, x + w * 0.22, h + 0.95, z - d * 0.15, { metalness: 0.5, roughness: 0.4 });
+    }
     rooftop(o);
     // the four faces; the one with the entrance leaves room for it (and the library's portico, o.portico metres either side)
     const dRy = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 }[door], dEx = o.doorX != null ? o.doorX : x + { n: 0, s: 0, e: w / 2, w: -w / 2 }[door], dEz = o.doorZ != null ? o.doorZ : z + { n: -d / 2, s: d / 2, e: 0, w: 0 }[door];
     [[w, 0, d / 2 + 0.03, 0], [w, 0, -d / 2 - 0.03, Math.PI], [d, w / 2 + 0.03, 0, Math.PI / 2], [d, -w / 2 - 0.03, 0, -Math.PI / 2]].forEach(([len, ox, oz, fr]) => {
       const g = new THREE.Group(); g.position.set(x + ox, 0, z + oz); g.rotation.y = fr; world.add(g);
       const mine = Math.abs(Math.atan2(Math.sin(fr - dRy), Math.cos(fr - dRy))) < 0.01, dl = mine ? (dEx - g.position.x) * Math.cos(fr) - (dEz - g.position.z) * Math.sin(fr) : null;
-      facadeFace(g, len, h - 0.2, style, floors, trim, dl, mine ? o.portico : 0);
+      facadeFace(g, len, h - 0.2, style, floors, o.trim, dl, mine ? o.portico : 0);
     });
-    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => wbox(0.36, h - 0.6, 0.36, trim, x + sx * w / 2, (h - 0.6) / 2 + 0.3, z + sz * d / 2, { roughness: 0.7 }));
+    if (!old) [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => wbox(0.36, h - 0.6, 0.36, trim, x + sx * w / 2, (h - 0.6) / 2 + 0.3, z + sz * d / 2, { roughness: 0.7 }));
     const s = { n: [0, -d / 2, Math.PI], s: [0, d / 2, 0], e: [w / 2, 0, Math.PI / 2], w: [-w / 2, 0, -Math.PI / 2] }[door];
     const ex = o.doorX != null ? o.doorX : x + s[0], ez = o.doorZ != null ? o.doorZ : z + s[1], ry = s[2], fx = Math.sin(ry), fz = Math.cos(ry);
     const ent = new THREE.Group(); ent.position.set(ex, 0, ez); ent.rotation.y = ry; world.add(ent);
@@ -211,7 +208,7 @@ function buildBuildings() {
       g.fillStyle = "rgba(20,14,8,0.6)"; g.fillRect(cw * 0.12, ch * 0.5, cw * 0.18, ch * 0.5); g.fillRect(cw * 0.72, ch * 0.42, cw * 0.14, ch * 0.58);
     });
     const glassM = new THREE.MeshStandardMaterial({ color: 0x1d2a33, roughness: 0.05, metalness: 0.85, emissive: 0x000000, emissiveMap: lobby }); FX.windowMats.push(glassM);
-    const bronze = mat(0x3b4045, { metalness: 0.75, roughness: 0.35 }), stoneM = mat(trim, { roughness: 0.7 }), stepM = mat(0xc7c1b6, { roughness: 0.85 });
+    const bronze = mat(0x3b4045, { metalness: 0.75, roughness: 0.35 }), stoneM = trimM, stepM = trim.isMaterial ? trim : mat(0x958d7f, { roughness: 0.85 });
     // a landing at door height and two steps down to the path; the door sits on the landing
     const LH = 0.42;
     box(4.2, LH, 1.1, stepM, 0, LH / 2, 0.67, ent); box(4.2, LH * 2 / 3, 0.38, stepM, 0, LH / 3, 1.41, ent); box(4.2, LH / 3, 0.38, stepM, 0, LH / 6, 1.79, ent);
@@ -220,25 +217,27 @@ function buildBuildings() {
     const DW2 = 2.6, DH2 = 2.75, DY = LH;
     [-1, 1].forEach(sd => box(0.34, DH2 + 0.75, 0.32, stoneM, sd * (DW2 / 2 + 0.17), DY + (DH2 + 0.75) / 2, 0.16, ent));
     box(DW2 + 0.68, 0.36, 0.34, stoneM, 0, DY + DH2 + 0.57, 0.17, ent);
-    // transom over the doors, then two leaves with deep bronze frames, glass, pull handles and kick plates
-    box(DW2, 0.5, 0.05, glassM, 0, DY + DH2 + 0.18, 0.06, ent); box(DW2, 0.06, 0.09, bronze, 0, DY + DH2 - 0.04, 0.07, ent);
-    [-1, 1].forEach(sd => {
-      const cx = sd * DW2 / 4;
-      box(DW2 / 2 - 0.02, DH2 - 0.08, 0.04, bronze, cx, DY + (DH2 - 0.08) / 2, 0.05, ent);
-      box(DW2 / 2 - 0.22, DH2 - 0.62, 0.05, glassM, cx, DY + 0.38 + (DH2 - 0.62) / 2, 0.06, ent);
-      box(DW2 / 2 - 0.16, 0.26, 0.012, mat(0xb9c0c4, { metalness: 0.8, roughness: 0.3 }), cx, DY + 0.17, 0.08, ent);
-      box(0.035, 0.9, 0.035, mat(0xd9dfe2, { metalness: 0.9, roughness: 0.2 }), sd * 0.1, DY + 1.1, 0.13, ent);
-      [DY + 0.75, DY + 1.45].forEach(y => box(0.03, 0.03, 0.08, mat(0xd9dfe2, { metalness: 0.9, roughness: 0.2 }), sd * 0.1, y, 0.1, ent));
-    });
-    if (style !== "stone") box(4.6, 0.2, 2.0, 0xf0f2f1, 0, DY + DH2 + 0.95, 1.0, ent, { roughness: 0.5 });
-    const signTex = ctex(1024, 128, (g, cw, ch) => { g.fillStyle = "#1c252b"; g.fillRect(0, 0, cw, ch); g.fillStyle = "#ffffff"; g.font = "600 70px 'Bricolage Grotesque', 'Segoe UI', sans-serif"; g.textAlign = "center"; g.fillText(name, cw / 2, ch * 0.7); });
-    plane(4.3, 0.54, new THREE.MeshBasicMaterial({ map: signTex }), 0, DY + DH2 + (style !== "stone" ? 1.45 : 1.15), 0.2, 0, ent);
-    [-2.0, 2.0].forEach(dx => { box(0.14, 0.32, 0.12, 0x2a3034, dx, DY + 2.1, 0.08, ent); const l = box(0.1, 0.22, 0.02, new THREE.MeshBasicMaterial({ color: 0x8a8f8f }), dx, DY + 2.1, 0.15, ent); FX.carLights.push(l.material); });
+    if (!old) {   // (the Library has oak doors under its porch, and its name cut into the stone)
+      // transom over the doors, then two leaves with deep bronze frames, glass, pull handles and kick plates
+      box(DW2, 0.5, 0.05, glassM, 0, DY + DH2 + 0.18, 0.06, ent); box(DW2, 0.06, 0.09, bronze, 0, DY + DH2 - 0.04, 0.07, ent);
+      [-1, 1].forEach(sd => {
+        const cx = sd * DW2 / 4;
+        box(DW2 / 2 - 0.02, DH2 - 0.08, 0.04, bronze, cx, DY + (DH2 - 0.08) / 2, 0.05, ent);
+        box(DW2 / 2 - 0.22, DH2 - 0.62, 0.05, glassM, cx, DY + 0.38 + (DH2 - 0.62) / 2, 0.06, ent);
+        box(DW2 / 2 - 0.16, 0.26, 0.012, mat(0xb9c0c4, { metalness: 0.8, roughness: 0.3 }), cx, DY + 0.17, 0.08, ent);
+        box(0.035, 0.9, 0.035, mat(0xd9dfe2, { metalness: 0.9, roughness: 0.2 }), sd * 0.1, DY + 1.1, 0.13, ent);
+        [DY + 0.75, DY + 1.45].forEach(y => box(0.03, 0.03, 0.08, mat(0xd9dfe2, { metalness: 0.9, roughness: 0.2 }), sd * 0.1, y, 0.1, ent));
+      });
+      box(4.6, 0.2, 2.0, trimM, 0, DY + DH2 + 0.95, 1.0, ent);
+      const signTex = ctex(1024, 128, (g, cw, ch) => { g.fillStyle = "#1c252b"; g.fillRect(0, 0, cw, ch); g.fillStyle = "#ffffff"; g.font = "600 70px 'Bricolage Grotesque', 'Segoe UI', sans-serif"; g.textAlign = "center"; g.fillText(name, cw / 2, ch * 0.7); });
+      plane(4.3, 0.54, new THREE.MeshBasicMaterial({ map: signTex }), 0, DY + DH2 + 1.45, 0.2, 0, ent);
+      [-2.0, 2.0].forEach(dx => { box(0.14, 0.32, 0.12, 0x2a3034, dx, DY + 2.1, 0.08, ent); const l = box(0.1, 0.22, 0.02, new THREE.MeshBasicMaterial({ color: 0x8a8f8f }), dx, DY + 2.1, 0.15, ent); FX.carLights.push(l.material); });
+    }
     // planted beds either side of the steps, from o.beds metres beside the door (past the library's portico) to near each corner
     const along = (px, pz) => (px - ex) * Math.cos(ry) - (pz - ez) * Math.sin(ry);
     const ends = door === "s" || door === "n" ? [along(x - w / 2, ez), along(x + w / 2, ez)] : [along(ex, z - d / 2), along(ex, z + d / 2)];
     entranceBeds(ex, ez, ry, o.beds || 2.5, -Math.min(...ends) - 0.6, Math.max(...ends) - 0.6);
-    CAMPUS.boxes.push([x - w / 2 - 0.2, z - d / 2 - 0.2, x + w / 2 + 0.2, z + d / 2 + 0.2, "building", h + 0.74]);   // last: roof height
+    CAMPUS.boxes.push([x - w / 2 - 0.2, z - d / 2 - 0.2, x + w / 2 + 0.2, z + d / 2 + 0.2, "building", old ? 12.8 : h + 0.74, old ? libraryRoofAt : null]);   // then: roof height, and for a sloping roof its height at a point
     CAMPUS.steps.push({ x: ex, z: ez, ry });   // the robots and the vacuum climb these
     [-2.16, 2.16].forEach(dx => {   // the cheek walls either side of them are solid
       const a = [ex + (dx - 0.07) * Math.cos(ry) + 0.12 * Math.sin(ry), ez - (dx - 0.07) * Math.sin(ry) + 0.12 * Math.cos(ry)], b = [ex + (dx + 0.07) * Math.cos(ry) + 2.0 * Math.sin(ry), ez - (dx + 0.07) * Math.sin(ry) + 2.0 * Math.cos(ry)];
@@ -246,14 +245,11 @@ function buildBuildings() {
     });
     CAMPUS.bldg.push({ x, z, w, d, name, door: [ex + fx * 0.6, ez + fz * 0.6] });
   }
-  building({ x: 0, z: -24, w: 16, d: 12, h: 7.4, style: "lab", name: "Kogason Lab", door: "s", wall: 0xe6e9ea, trim: 0xf4f6f6 });
-  building({ x: 40, z: -2, w: 16, d: 20, h: 10.6, style: "brick", name: "NCA", door: "w", doorZ: 0, wall: 0xa86a52, trim: 0xe4ddd0 });
-  building({ x: -40, z: -4, w: 16, d: 18, h: 9.4, style: "concrete", name: "Mathematics", door: "e", doorZ: 0, wall: 0xa9afb3, trim: 0xc8cdd0 });
-  building({ x: 0, z: 42, w: 32, d: 12, h: 9.4, style: "stone", name: "Library", door: "n", beds: 7.4, portico: 7.6, wall: 0xd6cab0, trim: 0xece4d2 });
-  for (let i = 0; i < 6; i++) { const cx = -5 + i * 2, col = new THREE.Mesh(new THREE.LatheGeometry([[0.48, 0], [0.48, 0.25], [0.36, 0.35], [0.33, 5.8], [0.44, 5.95], [0.44, 6.2]].map(p => new THREE.Vector2(p[0], p[1])), 24), mat(0xf1ece2, { roughness: 0.6 })); col.position.set(cx, 0, 34.7); col.castShadow = col.receiveShadow = true; world.add(col); CAMPUS.circles.push([cx, 34.7, 0.45, "column"]); }
-  const ped2 = new THREE.Shape([V(-7, 0, 0), V(7, 0, 0), V(0, 1.6, 0)].map(p => new THREE.Vector2(p.x, p.y)));
-  const pedi = new THREE.Mesh(new THREE.ExtrudeGeometry(ped2, { depth: 2.6, bevelEnabled: false }), mat(0xf1ece2, { roughness: 0.6 })); pedi.position.set(0, 6.55, 33.9); pedi.castShadow = true; world.add(pedi);
-  wbox(14.4, 0.4, 2.8, 0xece4d2, 0, 6.4, 35.2, { roughness: 0.6 });
+  building({ x: 0, z: -24, w: 16, d: 12, h: 7.4, style: "lab", name: "Kogason Lab", door: "s", trim: 0xb9b2a4 });
+  building({ x: 40, z: -2, w: 16, d: 20, h: 10.6, style: "brick", name: "NCA", door: "w", doorZ: 0, trim: 0x8f8268 });
+  building({ x: -40, z: -4, w: 16, d: 18, h: 9.4, style: "concrete", name: "Mathematics", door: "e", doorZ: 0, trim: 0x938a7b });
+  building({ x: 0, z: 42, w: 32, d: 12, h: 9.4, style: "stone", name: "Library", door: "n", beds: 7.4, portico: 7.6, trim: 0xb09c78 });
+  buildLibraryFront();
 }
 
 // Retention Time, the campus coffee shop: brick walls, a green timber shopfront with steel-framed glass, a room you can
@@ -337,7 +333,7 @@ function buildCafe() {
   valance.position.set(CX, H - 1.4, ZF + 1.33); valance.castShadow = true; world.add(valance);
   [X0 + 0.4, X1 - 0.4].forEach(x => { const arm = cyl(0.02, 0.02, 1.5, steel, x, H - 1.55, ZF + 0.66, world, 8); arm.rotation.x = Math.PI / 2 - 0.6; });
   // the terrace: paving, bistro tables with chairs, two parasols, planters, an A-board and string lights
-  flat(new THREE.PlaneGeometry(11, 6), new THREE.MeshStandardMaterial({ ...setRepeat(pathSet, 11 / 3, 2), roughness: 0.9 }), -17.5, 0.014, -6.5);
+  flat(new THREE.PlaneGeometry(11, 6), aged("flag"), -17.5, 0.014, -6.5);
   CAMPUS.boxes.push([X0, ZB, X1, ZF + 0.3, "building", H + 0.38]); CAMPUS.bldg.push({ x: CX, z: -12, w: 7, d: 5, name: "Café" });
   const iron = mat(0x1d2124, { roughness: 0.45, metalness: 0.5 }), cane = mat(0xa8763f, { roughness: 0.7 }), seatM = mat(0x24493c, { roughness: 0.6 });
   function chair(x, z, ry) {
