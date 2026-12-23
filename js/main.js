@@ -109,6 +109,7 @@ function fitBoxView(box, dir, pad) {
 }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
+  if (RESOLUTION !== "auto") renderer.setPixelRatio(pixelRatioFor(PIXELS_MAX));   // (720p stays 720p when the window changes)
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (cssRenderer) {
@@ -212,7 +213,7 @@ function frame() {
     const want = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.05, 0.6);
     if (Math.abs(want - camera.near) > 0.005) { camera.near = want; camera.updateProjectionMatrix(); }
   }
-  if (!osFull) { POST.active = postWanted(); if (POST.active) POST.render(); else renderer.render(scene, camera); if (cssRenderer && lab.visible && !worldOn) cssRenderer.render(cssScene, camera); }   // (the live desktop is only on screen in the lab)
+  if (!osFull) { POST.active = postWanted(); if (POST.active) POST.render(); else if (worldOn && !spaceOn) drawCampus(); else renderer.render(scene, camera); if (cssRenderer && lab.visible && !worldOn) cssRenderer.render(cssScene, camera); }   // (the live desktop is only on screen in the lab)
 
   if (!pMode && !labelsEl.hidden && !worldOn) {   // (nothing to lay out while the tags are hidden: outside, zoomed in, moving)
     const w = stage.clientWidth, h = stage.clientHeight;

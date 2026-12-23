@@ -30,11 +30,12 @@ const LIB_DOOR = { x: 0, z: 35.6, hinted: false }, LIB_SPAWN = { x: 0, z: 31.6, 
 const wSpots = [], wSpotLayer = new THREE.Group(), finds = [];
 let wMessTotal = 0, wMessDone = 0, wFound = 0;
 // everything the campus needs to animate or retint, filled in by buildWorld()
-const FX = { wind: { value: 0 }, sunV: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0, 0, 0) }, grass: null, grassU: null, sky: null, envDay: null, envNight: null, pond: null, basinMat: null, basinN: null,
+const FX = { wind: { value: 0 }, sunV: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0, 0, 0) }, leafFill: { value: new THREE.Color(0, 0, 0) }, grass: null, grassU: null, skyDome: null, ivy: null, envDay: null, envNight: null, pond: null, basinMat: null, basinN: null,
   jets: null, jetSeeds: null, dna: null, lampGlow: null, lampPools: null, windowMats: [], carLights: [], stars: null, fireflies: null, flySeeds: null,
-  motes: null, birds: [], butterflies: [], clouds: [], night: null };
+  motes: null, birds: [], butterflies: [], night: null };
 let wbot = null, wJet = null, wSpotShadow = null, wBrush = null, wTurret = null, wLightMat = null, headlight = null, burstRing = null;
-const SUN_DIR = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(56), THREE.MathUtils.degToRad(118)), MOON_DIR = new THREE.Vector3(-300, 230, -380).normalize();
+// a low, late sun: long shadows across the lawns, and the light falls on the Library's front
+const SUN_DIR = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(67), THREE.MathUtils.degToRad(132)), MOON_DIR = new THREE.Vector3(-300, 230, -380).normalize();
 
 /* small procedural toolkit: value noise, canvas textures, normal maps from height */
 function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
@@ -67,9 +68,9 @@ const windy = (m, amount, from, oneSided) => {   // leaves sway with the shared 
     sh.uniforms.uWind = FX.wind;
     // cut-out leaves must still write full alpha, or the page behind the transparent canvas glows through their edges
     if (oneSided) {
-      Object.assign(sh.uniforms, { uSunV: FX.sunV, uSunCol: FX.sunCol });
-      sh.fragmentShader = "#undef DOUBLE_SIDED\nuniform vec3 uSunV;\nuniform vec3 uSunCol;\nvarying vec3 vVP;\n" + sh.fragmentShader
-        .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight += diffuseColor.rgb * uSunCol * pow(max(dot(normalize(vVP), uSunV), 0.0), 3.0) * (0.3 + 0.7 * getShadowMask());\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );")
+      Object.assign(sh.uniforms, { uSunV: FX.sunV, uSunCol: FX.sunCol, uFill: FX.leafFill });   // uFill: light that has bounced about inside the crown, so leaves in shade are deep green, not black
+      sh.fragmentShader = "#undef DOUBLE_SIDED\nuniform vec3 uSunV;\nuniform vec3 uSunCol;\nuniform vec3 uFill;\nvarying vec3 vVP;\n" + sh.fragmentShader
+        .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight += diffuseColor.rgb * uSunCol * pow(max(dot(normalize(vVP), uSunV), 0.0), 3.0) * (0.3 + 0.7 * getShadowMask()) + diffuseColor.rgb * uFill + vec3(0.012, 0.026, 0.006);\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );")
         .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = 1.0;");
       sh.vertexShader = "varying vec3 vVP;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n\tvVP = mvPosition.xyz;");
     }
@@ -87,7 +88,7 @@ const windy = (m, amount, from, oneSided) => {   // leaves sway with the shared 
 };
 
 /* shared while the campus is being built (buildWorld fills these) */
-let rnd = null, blobTex = null, pathSet = null;
+let rnd = null, blobTex = null;
 const blobs = [];                                                          // contact shadows: [x, z, sx, sz, rot]
 const shrubs = [];                                                         // [x, y, z, size, kind, turn]: the entrance beds and plaza planters
 const blooms = [];                                                         // [x, y, z, colour]: flowers in the plaza planters

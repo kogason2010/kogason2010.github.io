@@ -9,12 +9,7 @@
   birch https://www.texturecan.com/details/221/, pine https://www.texturecan.com/details/588/,
   oak https://polyhaven.com/a/bark_brown_02 (CC0).
 
-## Grass (`grass/`)
-- The grass shading follows "How to Make the Fluffiest Grass with Three.js" (Codrops, 2025) and
-  **FluffyGrass** by Ebenezer (https://github.com/thebenezer/FluffyGrass), MIT License,
-  Copyright (c) 2023 Ebenezer. `tuft.jpg` is its grass alpha texture, resized.
-
-MIT License text (applies to the EZ-Tree and FluffyGrass portions):
+MIT License text (applies to the EZ-Tree portions):
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction,

@@ -116,7 +116,7 @@ sheetBody.addEventListener("click", e => { if (e.target.closest("[data-particles
 document.getElementById("closeBtn").addEventListener("click", () => { closeSheet(); returnFocus(); });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (!document.getElementById("placesMenu").hidden) return;   // the Places menu closes itself (js/ui/places-menu.js); nothing else should go with it
+  if (!document.getElementById("placesMenu").hidden || !document.getElementById("gfx").hidden) return;   // the Places menu and the graphics panel close themselves (js/ui/places-menu.js, js/ui/graphics.js); nothing else should go with them
   if (worldOn) exitWorld(); else if (readerOpen) closeReader(); else if (lcAppOpen) closeLcApp(); else if (sfcAppOpen) closeSfcApp(); else if (wsOpen) closeWorkstation(); else if (deskOpen) closeDesktop(); else if (pMode) setParticleMode(false); else if (!sheet.classList.contains("closed")) { closeSheet(); returnFocus(); } else closeSheet();
 });
 

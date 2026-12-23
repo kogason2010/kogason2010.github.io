@@ -11,7 +11,7 @@ function buildWater() {
   wcg.putImageData(wimg, 0, 0);
   const waterN = normalFrom(wc, 3);
   flat(new THREE.CircleGeometry(8.6, 64), mat(0x6b5d44, { roughness: 1 }), -30, 0.014, 30);   // a muddy bank under the stones
-  flat(new THREE.RingGeometry(9.6, 11.2, 72), new THREE.MeshStandardMaterial({ ...setRepeat(pathSet, 6, 1), roughness: 0.9 }), -30, 0.016, 30);
+  flat(new THREE.RingGeometry(9.6, 11.2, 72), aged("flag"), -30, 0.016, 30);
   if (THREE.Water && !LIGHT) {
     FX.pond = new THREE.Water(new THREE.CircleGeometry(8.1, 64), { textureWidth: 256, textureHeight: 256, waterNormals: waterN, sunDirection: SUN_DIR.clone(), sunColor: 0xffffff, waterColor: 0x3d7f86, distortionScale: 1.4, fog: true, alpha: 1.0 });
     FX.pond.material.uniforms.size.value = 5.5; FX.pond.rotation.x = -Math.PI / 2; FX.pond.position.set(-30, 0.05, 30); world.add(FX.pond);
@@ -20,7 +20,7 @@ function buildWater() {
     const reflect = FX.pond.onBeforeRender; let frame = 0, skip = null;
     FX.pond.onBeforeRender = function (...a) {
       if (Math.hypot(camera.position.x + 30, camera.position.z - 30) > 70 || frame++ % 3) return;
-      if (!skip) { skip = [FX.grass, FX.jets, ...(FX.people || [])]; world.traverse(o => { if (o.isMesh && o.material && o.material.alphaTest > 0 && !FX.chunks.some(ch => ch.meshes.includes(o))) skip.push(o); }); }
+      if (!skip) { skip = [FX.grass, FX.ivy, FX.jets, ...(FX.people || [])]; world.traverse(o => { if (o.isMesh && o.material && o.material.alphaTest > 0 && !FX.chunks.some(ch => ch.meshes.includes(o))) skip.push(o); }); }
       const was = skip.map(o => o.visible), saved = FX.chunks.map(ch => ch.meshes[0].visible), cast = FX.chunks.map(ch => ch.meshes[0].castShadow);
       skip.forEach(o => { o.visible = false; }); FX.chunks.forEach(ch => { const v = !ch.far && Math.hypot(ch.sphere.center.x + 30, ch.sphere.center.z - 30) < 30 + ch.sphere.radius; ch.meshes.forEach(m => { m.visible = v; }); });
       reflect.apply(this, a);
@@ -156,7 +156,7 @@ function buildFountain(waterN) {
   const sMap = greyTex(256, 256, (x, y) => 0.78 + 0.22 * sv[y * 256 + x]), sBump = greyTex(256, 256, (x, y) => sv[y * 256 + x]);
   sMap.tex.encoding = THREE.sRGBEncoding; const sN = normalFrom(sBump.canvas, 0.7);
   const stoneSet = (ru, rv) => setRepeat({ map: sMap.tex, normalMap: sN }, ru, rv);
-  const stoneM = (ru, rv) => new THREE.MeshStandardMaterial({ color: 0xbfb29a, roughness: 0.82, ...stoneSet(ru, rv) });
+  const stoneM = (ru, rv) => new THREE.MeshStandardMaterial({ color: 0x857660, roughness: 0.82, ...stoneSet(ru, rv) });
   const lathe = (pts, seg, m, y, ripple) => {
     const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg);
     if (ripple) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), yy = P.getY(i), z = P.getZ(i), k = ripple(Math.atan2(z, x), yy); P.setXYZ(i, x * k, yy, z * k); } g.computeVertexNormals(); }

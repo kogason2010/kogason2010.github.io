@@ -8,8 +8,10 @@
 | Words in NCA's panels | `chemistry/content.js` |
 | **App notes in the library** (add one here) | `library/catalog.js` |
 | **Instruments**: the look of each one (HPLC, IC, SFC, NCA's instruments, the robot arm…) | `../instruments/<name>/model.js` (see `instruments/README.md`) |
-| Renderer, camera, room size | `core/scene.js` |
-| Richer rendering on Full graphics: contact shadows and glow indoors | `core/post.js` |
+| Renderer, camera, room size, choosing the level of detail | `core/scene.js` |
+| **Graphics settings** (resolution and detail) | `ui/graphics.js` |
+| Richer rendering on High and Medium graphics: contact shadows and glow indoors | `core/post.js` |
+| The campus's film look, glow and blurred distance | `campus/finish.js`, `LOOK_GLSL` in `core/scene.js` |
 | Colours (`C`), materials and the modelling helpers every instrument uses (`box`, `cyl`, `plane`, `mat`, `tex`, `module`, `lcModule`…) | `core/helpers.js` |
 | Lights and the Lights on/off switch | `core/lights.js` |
 | Floating molecules behind the dioramas | `core/background.js` |
@@ -27,6 +29,8 @@
 | Tags, hovering, clicking, the info sheet | `ui/labels.js` |
 | **Campus** constants and toolkit | `campus/setup.js` |
 | Sky, ground and paths, water, plaza, buildings, cars | `campus/sky.js`, `ground.js`, `water.js`, `plaza.js`, `buildings.js`, `cars.js` |
+| Weathered stone, tiles, oak, copper and paving (`aged("blocks")` and the rest) | `campus/stone.js` |
+| The outside of the Library: roof, porch, windows, ivy | `campus/library-front.js` |
 | Trees (EZ-Tree port), shrubs, hedge | `campus/plants.js` |
 | Lamps, grass, wildlife | `campus/lamps.js`, `grass.js`, `life.js` |
 | Messes and lost items outside | `campus/gameplay.js` |
@@ -54,7 +58,7 @@
 | Entering the library, its camera and lighting | `library/visit.js` |
 | Main loop, resize, camera easing, start-up | `main.js` |
 
-Styles are in `css/style.css`; textures for trees and grass are in `assets/` (credits in `assets/CREDITS.md`).
+Styles are in `css/style.css`; textures for trees are in `assets/` (credits in `assets/CREDITS.md`).
 
 ## Adding an app note to the library
 

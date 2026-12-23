@@ -1,38 +1,49 @@
-/* js/campus/sky.js — Sky, sun, image-based lighting, clouds, stars, night dome and moon.
+/* js/campus/sky.js — The painted sky and its clouds, the light it casts, stars, the moon, and what lies beyond the hedge.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// sky, sun, clouds, stars
+// The sky you see is painted by a shader: peach at the horizon through pale to deep blue, a glow round the sun, and
+// drifting clouds lit from the sun's side; at night, dusk colours under a dark blue. The light things reflect comes from a
+// physical sky with the same low sun (THREE.Sky), rendered once for day and once for night.
+const SKY_FS = `
+  uniform vec3 uSun; uniform float uNight, uTime, uDirect; varying vec3 vP;
+  ${LOOK_GLSL}
+  float cloudy(vec2 p) { return fb(p) + 0.03; }
+  void main() {
+    vec3 d = normalize(vP), sun = normalize(uSun); float y = max(d.y, 0.0), s = max(dot(d, sun), 0.0);
+    vec2 u = d.xz / (y + 0.16) * 0.9 + uTime * vec2(0.0022, 0.0009), bent = u * 1.1 + cloudy(u * 0.7) * 1.1;
+    float w = cloudy(bent), k = smoothstep(0.57, 0.82, w) * smoothstep(0.02, 0.22, y), lit = cloudy(bent + normalize(sun.xz) * 0.16);
+    vec3 c;
+    if (uNight < 0.5) {
+      c = mix(vec3(1.25, 0.86, 0.54), vec3(0.62, 0.74, 0.86), smoothstep(0.0, 0.20, y)); c = mix(c, vec3(0.13, 0.34, 0.74), smoothstep(0.10, 0.75, y));
+      c += vec3(1.1, 0.55, 0.22) * (pow(s, 6.0) * 0.35 + pow(s, 60.0) * 0.8);
+      c = mix(c, mix(vec3(0.74, 0.60, 0.62), vec3(1.75, 1.30, 0.96), clamp((w - lit) * 5.0 + 0.55, 0.0, 1.0)), k * 0.85);
+    } else {
+      c = mix(vec3(0.95, 0.42, 0.30), vec3(0.20, 0.17, 0.42), smoothstep(0.0, 0.22, y)); c = mix(c, vec3(0.012, 0.028, 0.11), smoothstep(0.12, 0.7, y));
+      c = mix(c, vec3(0.42, 0.22, 0.32) * (1.0 - y), k * 0.5);
+    }
+    gl_FragColor = vec4(uDirect > 0.5 ? lookFinish(c, uNight < 0.5 ? ${LOOK_DAY.toFixed(2)} : ${LOOK_NIGHT.toFixed(2)}) : c, 1.0);   // (uDirect: no finishing passes to come)
+  }`;
 function buildSky() {
-  /* ---- sky, sun, clouds, stars ---- */
-  const sky = new THREE.Sky(); sky.scale.setScalar(1400); world.add(sky); FX.sky = sky;
-  const su = sky.material.uniforms; su.turbidity.value = 5.5; su.rayleigh.value = 1.35; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82; su.sunPosition.value.copy(SUN_DIR);
-  const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envSky = new THREE.Sky(); envSky.scale.setScalar(1400); envScene.add(envSky);
-  Object.keys(su).forEach(k => { if (envSky.material.uniforms[k] && su[k].value !== undefined) envSky.material.uniforms[k].value = su[k].value.clone ? su[k].value.clone() : su[k].value; });
+  const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), air = new THREE.Sky(), su = air.material.uniforms; air.scale.setScalar(1400); envScene.add(air);
+  su.turbidity.value = 7; su.rayleigh.value = 2.6; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.86; su.sunPosition.value.copy(SUN_DIR);
   FX.envDay = pm.fromScene(envScene, 0, 1, 3000).texture;
-  envSky.material.uniforms.sunPosition.value.setFromSphericalCoords(1, THREE.MathUtils.degToRad(95), THREE.MathUtils.degToRad(118));
+  su.turbidity.value = 2; su.rayleigh.value = 0.6; su.sunPosition.value.setFromSphericalCoords(1, THREE.MathUtils.degToRad(95), THREE.MathUtils.degToRad(118));
   FX.envNight = pm.fromScene(envScene, 0, 1, 3000).texture; pm.dispose();
-  const cloudTex = ctex(256, 128, (g, w, h) => {
-    for (let i = 0; i < 26; i++) { const x = w * (0.18 + Math.random() * 0.64), y = h * (0.38 + Math.random() * 0.3), r = 18 + Math.random() * 34, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,0.75)"); gr.addColorStop(0.6, "rgba(255,255,255,0.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
-  });
-  for (let i = 0; i < 16; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, transparent: true, opacity: 0.85 }));
-    const a = rnd() * 6.283, r = 160 + rnd() * 300; sp.position.set(Math.cos(a) * r, 95 + rnd() * 70, Math.sin(a) * r); sp.scale.set(110 + rnd() * 120, 45 + rnd() * 35, 1); world.add(sp); FX.clouds.push(sp);
-  }
+  for (let i = 0; i < 80; i++) rnd();   // (the clouds used to take these numbers; taking them still keeps every tree where it was)
   { const N = 1600, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, y = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - y * y); p.set([Math.cos(a) * r * 650, y * 650, Math.sin(a) * r * 650], i * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
     FX.stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, color: 0xe8efff, fog: false, transparent: true, opacity: 0.85, depthWrite: false })); FX.stars.visible = false; world.add(FX.stars); }
-  FX.nightDome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x03071a) }, hor: { value: new THREE.Color(0x1a2a52) } },
-    vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(hor, top, pow(clamp(h, 0.0, 1.0), 0.45)), 1.0); }" }));
-  FX.nightDome.visible = false; world.add(FX.nightDome);
+  FX.skyDome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    uniforms: { uSun: { value: SUN_DIR }, uNight: { value: 0 }, uTime: FX.wind, uDirect: { value: 0 }, uStone: { value: stoneNoise() } },
+    vertexShader: "varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: NOISE_GLSL + SKY_FS }));
+  FX.skyDome.renderOrder = -2; world.add(FX.skyDome);
   { const mt = ctex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(255,252,236,1)"); r.addColorStop(0.16, "rgba(250,246,226,1)"); r.addColorStop(0.2, "rgba(200,214,255,0.35)"); r.addColorStop(1, "rgba(160,180,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
     FX.moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, fog: false, depthWrite: false, transparent: true })); FX.moon.position.set(-300, 230, -380); FX.moon.scale.setScalar(110); FX.moon.visible = false; world.add(FX.moon); }
   buildHorizon();
 }
 
-/* ---- what lies beyond the hedge: two ranges of mountains, a forest on the hills, a far-off town, low clouds.
+/* ---- what lies beyond the hedge: two ranges of mountains, a forest on the hills, a far-off town.
         The far things ignore the fog and are coloured for the haze themselves (FX.horizon; horizonNight swaps day and night).
         Its own random numbers, so the campus keeps its layout. ---- */
 function buildHorizon() {
@@ -64,8 +75,8 @@ function buildHorizon() {
   }
   // a small town far off past the library side, under the mountains: hazy by day, windows lit at night
   { const win = lit => ctex(128, 256, (g, w, h) => {
-      g.fillStyle = lit ? "#0e1424" : "#b9c8d4"; g.fillRect(0, 0, w, h);
-      for (let y = 8; y < h - 6; y += 14) for (let x = 6; x < w - 6; x += 12) { if (lit && R() < 0.55) continue; g.fillStyle = lit ? (R() < 0.7 ? "#ffd9a0" : "#dfe8ff") : "#a6b7c4"; g.fillRect(x, y, 6, 8); }
+      g.fillStyle = lit ? "#665b84" : "#cdb09c"; g.fillRect(0, 0, w, h);
+      for (let y = 8; y < h - 6; y += 14) for (let x = 6; x < w - 6; x += 12) { if (lit && R() < 0.55) continue; g.fillStyle = lit ? (R() < 0.7 ? "#ffd9a0" : "#dfe8ff") : "#b99a8a"; g.fillRect(x, y, 6, 8); }
     });
     H.townDay = new THREE.MeshBasicMaterial({ map: win(false), fog: false }); H.townNight = new THREE.MeshBasicMaterial({ map: win(true), fog: false });
     const parts = [], dirA = Math.atan2(0.94, 0.34);
@@ -77,19 +88,13 @@ function buildHorizon() {
     H.town = new THREE.Mesh(joinGeos(parts), H.townDay); H.town.renderOrder = -1; H.town.material.map.wrapS = H.town.material.map.wrapT = THREE.RepeatWrapping; world.add(H.town);
     H.townNight.map.wrapS = H.townNight.map.wrapT = THREE.RepeatWrapping;
   }
-  // low clouds along the horizon (drifting with the others)
-  const tex = FX.clouds[0] && FX.clouds[0].material.map;
-  if (tex) for (let i = 0; i < 12; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false, transparent: true, opacity: 0.7 }));
-    const a = R() * 6.283, r = 380 + R() * 90; sp.position.set(Math.cos(a) * r, 55 + R() * 35, Math.sin(a) * r); sp.scale.set(150 + R() * 140, 38 + R() * 22, 1); world.add(sp); FX.clouds.push(sp);
-  }
   horizonNight(false);
 }
-// day: blue-grey ranges fading into the haze, the far one paler; night: dark silhouettes against the night sky
+// day: mauve ranges fading into a warm haze, the far one paler; night: dark silhouettes against the last of the dusk
 function horizonNight(on) {
   const H = FX.horizon; if (!H) return;
   H.ridges.forEach(m => {
-    const top = on ? (m.userData.far ? [0.07, 0.09, 0.16] : [0.045, 0.06, 0.11]) : (m.userData.far ? [0.66, 0.74, 0.82] : [0.55, 0.64, 0.72]), foot = on ? [0.09, 0.13, 0.24] : [0.79, 0.86, 0.91];
+    const top = on ? (m.userData.far ? [0.15, 0.12, 0.25] : [0.085, 0.075, 0.17]) : (m.userData.far ? [0.62, 0.47, 0.50] : [0.40, 0.32, 0.40]), foot = on ? [0.34, 0.21, 0.30] : [0.88, 0.66, 0.50];
     const C = m.geometry.attributes.color; m.userData.hgt.forEach((t, i) => C.setXYZ(i, ...(t ? top : foot))); C.needsUpdate = true;
   });
   if (H.town) H.town.material = on ? H.townNight : H.townDay;
