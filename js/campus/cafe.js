@@ -235,17 +235,17 @@ function buildBicycle({ put, std, iron, brass, oak, linen, bun, R, green }) {
 /* ---- who's there: a robot behind the counter, polishing a cup, and one at a table with a coffee ---- */
 function buildCafeStaff() {
   if (typeof cbotBuild !== "function") return;
-  const seat = CAFE.chairs[6], who = [[{ role: "Barista bot", kind: "biped", h: 1.0, w: 1.0, accent: 0x1f5a41, eye: "#ffd36b" }, CAFE.x + 0.72, CAFE.z + CAFE.d / 2 - 3.42, 0, "idle"]];
-  if (!LIGHT) who.push([{ role: "Regular", kind: "biped", h: 0.97, w: 1.0, accent: 0xa85c2a, eye: "#7fe3ff", carry: "cup" }, seat[0], seat[1], seat[2], "sit"]);
+  const seat = CAFE.chairs[6], who = [[{ role: "Barista bot", tag: "K-07", kind: "biped", h: 1.0, w: 1.0, accent: 0x1f5a41, eye: "#ffd36b" }, CAFE.x + 0.72, CAFE.z + CAFE.d / 2 - 3.42, 0, "idle"]];
+  if (!LIGHT) who.push([{ role: "Regular", tag: "K-08", kind: "biped", h: 0.97, w: 1.0, accent: 0xa85c2a, eye: "#7fe3ff", carry: "cup" }, seat[0], seat[1], seat[2], "sit"]);
   CAFE.staff = who.map(([o, x, z, a, state]) => { const p = cbotBuild(o); Object.assign(p, { x, z, heading: a, state, sitBlend: state === "sit" ? 1 : 0 }); p.root.position.set(x, state === "sit" ? 0.0 : 0.05, z); p.root.rotation.y = a; if (state === "idle") { p.sk.castShadow = false; const ap = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.235, 0.46, 20, 1, true, -1.15, 2.3), mat(0x0c2b1e, { roughness: 0.9, side: THREE.DoubleSide })); ap.scale.z = 0.8; ap.position.set(0, 0.10, 0.012); ap.userData.keep = true; p.spine.add(ap); } return p; });
 }
 function updateCafe(dt, time) {
   if (!CAFE.staff || Math.hypot(camera.position.x - CAFE.x, camera.position.z - CAFE.z) > 60) return;
   CAFE.staff.forEach(p => {
     p.t += dt; const dx = DRV.x - p.x, dz = DRV.z - p.z; p.lookYaw = DRV.y < 1.5 && Math.hypot(dx, dz) < 6 ? Math.max(-1.1, Math.min(1.1, cbotWrap(Math.atan2(dx, dz) - p.heading))) : null; cbotPose(p, Math.min(dt, 0.1), false);
-    if (p.state !== "idle") return;
-    const s = Math.sin(time * 3.4); p.arms[0].sh.rotation.set(-0.72, 0, -0.30); p.arms[0].el.rotation.x = -1.35; p.arms[1].sh.rotation.set(-0.78 + 0.05 * s, 0, 0.34 + 0.07 * Math.cos(time * 3.4)); p.arms[1].el.rotation.x = -1.42 + 0.08 * s;   // both hands on a cup, rubbing it dry
-    if (!p.cup) { p.cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.07, 14), mat(0xd8d0bc, { roughness: 0.3 })); p.cup.position.set(0.03, -0.10, 0.03); p.arms[0].hand.add(p.cup); }
+    if (p.state !== "idle") { p.arms[0].sh.rotation.set(-0.42, 0, -0.08); p.arms[0].el.rotation.x = -0.6; return; }   // (its free hand on its knee)
+    const s = Math.sin(time * 3.4); p.arms[0].sh.rotation.set(-0.42, 0.70, -0.05); p.arms[0].el.rotation.x = -1.46; p.arms[1].sh.rotation.set(-0.46 + 0.04 * s, -0.66 + 0.05 * Math.cos(time * 3.4), 0.05); p.arms[1].el.rotation.x = -1.52 + 0.06 * s;   // both hands on a cup, rubbing it dry
+    if (!p.cup) { p.cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.07, 14), mat(0xd8d0bc, { roughness: 0.3 })); p.cup.rotation.x = Math.PI / 2; p.cup.position.set(0.052, -0.062, 0.004); p.arms[0].hand.add(p.cup); }
   });
 }
 

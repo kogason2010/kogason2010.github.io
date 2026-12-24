@@ -128,7 +128,7 @@ function buildTraffic(cream) {
 }
 // a robot at the wheel, sitting still, both hands on it
 function addDriver(car, S, accent) {
-  if (typeof cbotBuild !== "function") return; const p = cbotBuild({ role: "Driver", kind: "biped", h: 1, w: 1, accent, eye: "#7fe3ff" }), k = 0.74;
+  if (typeof cbotBuild !== "function") return; const p = cbotBuild({ role: "Driver", kind: "biped", h: 1, w: 1, accent, eye: "#7fe3ff", aerial: false }), k = 0.67;
   Object.assign(p, { state: "sit", sitBlend: 1, t: 1, lookYaw: 0 }); for (let i = 0; i < 60; i++) cbotPose(p, 0.1, false); p.arms.forEach((a, i) => { a.sh.rotation.set(-1.05, 0, i ? -0.12 : 0.12); a.el.rotation.x = -0.55; });
   p.root.scale.setScalar(k); p.root.position.set(0.29, 0.70 - 0.55 * k, S.seats[0] - 0.02); p.sk.castShadow = false; car.add(p.root);
 }
