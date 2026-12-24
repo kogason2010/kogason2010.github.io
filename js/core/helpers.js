@@ -18,13 +18,37 @@ const C = {
 function mat(color, opts) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0.05 }, opts || {})); }
 const glass = new THREE.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false });
 const smoked = new THREE.MeshStandardMaterial({ color: 0x1c2a36, roughness: 0.1, transparent: true, opacity: 0.75 });
+// Nothing real has a perfectly sharp edge: boxes and cylinders get a slim rounded one (up to 6 mm) that catches the light,
+// and cylinders more sides. Light graphics keeps the plain shapes.
+const PLAIN_SHAPES = typeof LIGHT !== "undefined" && LIGHT;
+let boxLinks = null;   // the triangles that join a box's six faces along its edges and corners (the same for every box)
+function boxGeo(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d), least = Math.min(w, h, d); if (PLAIN_SHAPES || least < 0.012) return g;
+  const b = Math.min(0.006, least * 0.14), P = g.attributes.position, N = g.attributes.normal, S = [];
+  for (let i = 0; i < 24; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], n = [N.getX(i), N.getY(i), N.getZ(i)], a = n.findIndex(v => v !== 0); S.push([p.map(Math.sign), a]); P.setXYZ(i, ...p.map((v, k) => k === a ? v : v - Math.sign(v) * b)); }
+  if (!boxLinks) {
+    boxLinks = []; const at = (s, a) => S.findIndex(q => q[1] === a && q[0].every((v, k) => v === s[k])), v = i => new THREE.Vector3(...S[i][0].map((q, k) => q * (k === S[i][1] ? 1 : 0.8)));
+    const tri = (i, j, k, out) => { const A = v(i), n = v(j).sub(A).cross(v(k).sub(A)); if (n.dot(new THREE.Vector3(...out)) < 0) boxLinks.push(i, k, j); else boxLinks.push(i, j, k); };
+    for (let a = 0; a < 3; a++) for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) { const B = (a + 1) % 3, C2 = (a + 2) % 3, p = [0, 0, 0], q = [0, 0, 0], o = [0, 0, 0]; p[a] = -1; q[a] = 1; p[B] = q[B] = o[B] = s1; p[C2] = q[C2] = o[C2] = s2; const i = at(p, B), j = at(q, B), k = at(q, C2), l = at(p, C2); tri(i, j, k, o); tri(i, k, l, o); }
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const c = [x, y, z]; tri(at(c, 0), at(c, 1), at(c, 2), c); }
+  }
+  g.setIndex([...g.index.array, ...boxLinks]); g.clearGroups(); return g;
+}
+function cylGeo(rt, rb, h, seg) {
+  seg = seg || 24; const least = Math.min(Math.max(rt, rb) * 0.4, h * 0.3); if (PLAIN_SHAPES || seg < 8 || least < 0.0015) return new THREE.CylinderGeometry(rt, rb, h, seg);
+  const b = Math.min(0.005, least * 0.4), S = Math.min(64, Math.round(seg * 1.7)), rings = [[Math.max(0, rb - b), -h / 2, 0, -1], [rb, -h / 2 + b, 1, 0], [rt, h / 2 - b, 1, 0], [Math.max(0, rt - b), h / 2, 0, 1]], pos = [], nor = [], uv = [], idx = [], sl = (rb - rt) / h, k = 1 / Math.hypot(1, sl);
+  rings.forEach(([r, y, out, up]) => { for (let i = 0; i <= S; i++) { const a = i / S * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); pos.push(s * r, y, c * r); nor.push(out ? s * k : 0, out ? sl * k : up, out ? c * k : 0); uv.push(out ? i / S : 0.5 + c * 0.5, out ? y / h + 0.5 : 0.5 + s * 0.5 * up); } });
+  const n = S + 1; for (let j = 0; j < 3; j++) for (let i = 0; i < S; i++) { const a = j * n + i; idx.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+  [[0, -1], [3, 1]].forEach(([j, up]) => { const c = pos.length / 3; pos.push(0, up * h / 2, 0); nor.push(0, up, 0); uv.push(0.5, 0.5); for (let i = 0; i < S; i++) { const a = j * n + i; if (up > 0) idx.push(c, a, a + 1); else idx.push(c, a + 1, a); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
 function box(w, h, d, color, x, y, z, parent, opts) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof color === "object" ? color : mat(color, opts));
+  const m = new THREE.Mesh(Array.isArray(color) ? new THREE.BoxGeometry(w, h, d) : boxGeo(w, h, d), typeof color === "object" ? color : mat(color, opts));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   (parent || lab).add(m); return m;
 }
 function cyl(rt, rb, h, color, x, y, z, parent, seg, opts) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 24), typeof color === "object" ? color : mat(color, opts));
+  const m = new THREE.Mesh(cylGeo(rt, rb, h, seg), typeof color === "object" ? color : mat(color, opts));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   (parent || lab).add(m); return m;
 }
@@ -32,18 +56,33 @@ function plane(w, h, material, x, y, z, ry, parent) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
   m.position.set(x, y, z); if (ry) m.rotation.y = ry; (parent || lab).add(m); return m;
 }
+// something turned on a lathe: [radius, height] from the bottom of the outside up (and back down the inside, for glass)
+function turned(prof, material, x, y, z, parent, seg) {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), PLAIN_SHAPES ? Math.min(20, seg || 40) : seg || 40), typeof material === "object" ? material : mat(material));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || lab).add(m); return m;
+}
+const liquidMat = c => mat(c, { roughness: 0.12, transparent: true, opacity: 0.85 });
+// the white graduations printed on glassware, facing the front
+function gradMarks(r, y0, y1, n, x, y, z, parent) {
+  if (PLAIN_SHAPES) return;
+  const t = tex((g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = g.strokeStyle = "#fff"; g.lineWidth = 3; g.font = "600 24px sans-serif"; for (let i = 0; i <= n * 2; i++) { const q = h - 14 - i / (n * 2) * (h - 34), long = i % 2 === 0; g.beginPath(); g.moveTo(8, q); g.lineTo(long ? 66 : 40, q); g.stroke(); if (long && i) g.fillText(String(i / 2 * (n > 4 ? 50 : 100)), 74, q + 8); } }, 128, 256); t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 12, 1, true, -0.35, 0.62), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: true })); m.material.userData.noGlow = true;
+  m.position.set(x, y + (y0 + y1) / 2, z); m.userData.noSample = true; (parent || lab).add(m);
+}
 function beaker(x, y, z, r, h, liquid, fill, parent) {
-  const g = cyl(r, r, h, glass, x, y + h / 2, z, parent, 20); g.castShadow = false;
-  if (liquid != null) cyl(r * 0.92, r * 0.92, h * fill, liquid, x, y + (h * fill) / 2 + 0.005, z, parent, 20, { roughness: 0.25, transparent: true, opacity: 0.85 });
+  const t = Math.min(0.006, r * 0.06), g = turned([[0, 0], [r * 0.88, 0], [r * 0.97, r * 0.03], [r, r * 0.12], [r, h * 0.92], [r * 1.02, h * 0.965], [r * 1.07, h * 0.995], [r * 1.055, h], [r - t * 0.4, h * 0.955], [r - t, h * 0.92], [r - t, r * 0.14], [r * 0.9, r * 0.06], [0, r * 0.05]], glass, x, y, z, parent); g.castShadow = false;
+  if (liquid != null) { const top = h * fill, q = r - t * 1.6; turned([[0, r * 0.06], [q * 0.94, r * 0.07], [q, r * 0.15], [q, top + 0.003], [q * 0.97, top], [0, top]], liquidMat(liquid), x, y, z, parent); }
+  gradMarks(r * 1.004, h * 0.16, h * 0.84, 4, x, y, z, parent);
 }
 function flask(x, y, z, r, liquid, parent) {
-  const body = cyl(r * 0.3, r, r * 1.5, glass, x, y + r * 0.75, z, parent, 20); body.castShadow = false;
-  const neck = cyl(r * 0.28, r * 0.28, r * 0.9, glass, x, y + r * 1.95, z, parent, 14); neck.castShadow = false;
-  if (liquid != null) cyl(r * 0.62, r * 0.92, r * 0.6, liquid, x, y + r * 0.31, z, parent, 20, { roughness: 0.25, transparent: true, opacity: 0.85 });
+  const g = turned([[0, 0], [r * 0.9, 0], [r * 0.985, r * 0.04], [r, r * 0.12], [r * 0.96, r * 0.24], [r * 0.34, r * 1.42], [r * 0.29, r * 1.58], [r * 0.29, r * 2.22], [r * 0.33, r * 2.3], [r * 0.36, r * 2.36], [r * 0.34, r * 2.4], [r * 0.27, r * 2.33], [r * 0.25, r * 2.2], [r * 0.25, r * 1.58], [r * 0.30, r * 1.42]], glass, x, y, z, parent); g.castShadow = false;
+  if (liquid != null) turned([[0, r * 0.03], [r * 0.88, r * 0.03], [r * 0.955, r * 0.12], [r * 0.92, r * 0.24], [r * 0.735, r * 0.605], [r * 0.715, r * 0.6], [0, r * 0.6]], liquidMat(liquid), x, y, z, parent);
 }
+// a reagent bottle: rounded shoulders, a paper label, a screw cap
 function bottle(x, y, z, r, h, color, cap, parent) {
-  cyl(r, r, h, color, x, y + h / 2, z, parent, 14, { roughness: 0.35 });
-  cyl(r * 0.55, r * 0.55, h * 0.18, cap, x, y + h + h * 0.09, z, parent, 12);
+  turned([[0, 0], [r * 0.90, 0], [r * 0.98, h * 0.012], [r, h * 0.035], [r, h * 0.70], [r * 0.965, h * 0.76], [r * 0.80, h * 0.835], [r * 0.60, h * 0.885], [r * 0.52, h * 0.915], [r * 0.52, h * 1.02]], mat(color, { roughness: 0.22 }), x, y, z, parent, 32);
+  cyl(r * 0.60, r * 0.60, h * 0.15, cap, x, y + h * 1.055, z, parent, 14, { roughness: 0.45 });
+  if (!PLAIN_SHAPES) { const l = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.008, r * 1.008, h * 0.34, 24, 1, true), mat(0xf6f7f4, { roughness: 0.75 })); l.position.set(x, y + h * 0.38, z); const s = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.012, r * 1.012, h * 0.045, 24, 1, true), mat(cap, { roughness: 0.7 })); s.position.set(x, y + h * 0.515, z); (parent || lab).add(l, s); }
 }
 function tex(draw, w, h) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;

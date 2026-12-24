@@ -3,133 +3,20 @@
    of the campus that prefers paving to lawn), go in and out of the buildings and the café, sit on the benches, stop to
    chat, check a tablet, look at the fountain, the pond and the physic garden, and wait for the robot vacuum to pass
    (turning to watch it, with a smile, when it comes close).
-   Each robot is one skinned mesh (its jointed parts merged onto a skeleton) plus its screen face and a glow layer, so
-   all six cost a handful of draw calls.
+   What they look like is in robot.js: each is one skinned mesh, so all six cost a handful of draw calls.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
 // in this order so the four shown in Light graphics are a mix
 const CBOT_TYPES = [
-  { role: "Courier bot", kind: "biped", h: 1.0, w: 1.0, accent: 0x2f6fb5, eye: "#7fe3ff", carry: "rack" },
-  { role: "Roller bot", kind: "ball", h: 1.0, w: 1.0, accent: 0x7a5fc0, eye: "#d2b8ff", carry: "phone" },
-  { role: "Coffee-run bot", kind: "biped", h: 0.88, w: 1.0, accent: 0xc8463c, eye: "#ffd36b", carry: "cup" },
-  { role: "Survey drone", kind: "hover", h: 1.0, w: 1.0, accent: 0x0a5fb4, eye: "#7fe3ff" },
-  { role: "Lab-assist bot", kind: "biped", h: 1.16, w: 1.22, accent: 0xf2c230, eye: "#5fe39a", carry: "clipboard" },
-  { role: "Little helper bot", kind: "biped", h: 0.7, w: 0.92, accent: 0x3a9d5a, eye: "#7fe3ff", pack: true },
+  { role: "Courier bot", tag: "K-01", kind: "biped", h: 1.0, w: 1.0, accent: 0x2f6fb5, eye: "#7fe3ff", carry: "rack" },
+  { role: "Roller bot", tag: "K-02", kind: "ball", h: 1.0, w: 1.0, accent: 0x7a5fc0, eye: "#d2b8ff", carry: "phone" },
+  { role: "Coffee-run bot", tag: "K-03", kind: "biped", h: 0.88, w: 1.0, accent: 0xc8463c, eye: "#ffd36b", carry: "cup" },
+  { role: "Survey drone", tag: "K-04", kind: "hover", h: 1.0, w: 1.0, accent: 0x0a5fb4, eye: "#7fe3ff" },
+  { role: "Lab-assist bot", tag: "K-05", kind: "biped", h: 1.16, w: 1.22, accent: 0xf2c230, eye: "#5fe39a", carry: "clipboard" },
+  { role: "Little helper bot", tag: "K-06", kind: "biped", h: 0.7, w: 0.92, accent: 0x3a9d5a, eye: "#7fe3ff", pack: true },
 ];
 const CBOT_HIP = 0.95;   // a two-legged bot's hip height, standing (before its own scale)
-
-/* ---- building a robot ---- */
-// a capsule along -y from 0 (top) to -len, radius r1 at the top and r2 at the bottom
-function cbotCapsule(r1, r2, len) {
-  const p = [], n = 5;
-  for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI / 2; p.push(new THREE.Vector2(Math.cos(a) * r2, -len + r2 + Math.sin(a) * r2)); }
-  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI / 2; p.push(new THREE.Vector2(Math.cos(a) * r1, -r1 + Math.sin(a) * r1)); }
-  return new THREE.LatheGeometry(p, 12);
-}
-// a screen face: eyes drawn per expression (normal, blink, happy, down, rest)
-function cbotFace(color) {
-  const c = document.createElement("canvas"); c.width = 128; c.height = 64; const g = c.getContext("2d"), t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-  const draw = expr => {
-    g.fillStyle = "#0b1218"; g.fillRect(0, 0, 128, 64); g.fillStyle = color; g.strokeStyle = color; g.lineWidth = 7; g.lineCap = "round";
-    [38, 90].forEach(x => {
-      if (expr === "blink") { g.beginPath(); g.moveTo(x - 11, 34); g.lineTo(x + 11, 34); g.stroke(); }
-      else if (expr === "happy") { g.beginPath(); g.arc(x, 38, 11, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-      else if (expr === "rest") { g.beginPath(); g.arc(x, 28, 11, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); }
-      else { const y = expr === "down" ? 40 : 32; g.beginPath(); if (g.roundRect) g.roundRect(x - 9, y - 12, 18, 24, 8); else g.rect(x - 9, y - 12, 18, 24); g.fill(); g.fillStyle = "rgba(255,255,255,0.55)"; g.fillRect(x - 4, y - 8, 4, 5); g.fillStyle = color; }
-    });
-    t.needsUpdate = true;
-  };
-  draw("normal"); return { t, draw, expr: "normal" };
-}
-// merge parts (each a geometry placed on a bone) into one skinned geometry with vertex colours
-function cbotMerge(parts, bones) {
-  let nv = 0, ni = 0;
-  parts.forEach(e => { e.geo.applyMatrix4(e.b.matrixWorld.clone().multiply(e.m)); nv += e.geo.attributes.position.count; ni += e.geo.index ? e.geo.index.count : e.geo.attributes.position.count; });
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), si = new Float32Array(nv * 4), sw = new Float32Array(nv * 4), idx = new Uint32Array(ni), c = new THREE.Color();
-  let v = 0, k = 0;
-  parts.forEach(e => {
-    const g = e.geo, n = g.attributes.position.count, b = bones.indexOf(e.b); c.set(e.col);
-    pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3);
-    for (let i = 0; i < n; i++) { col[(v + i) * 3] = c.r; col[(v + i) * 3 + 1] = c.g; col[(v + i) * 3 + 2] = c.b; si[(v + i) * 4] = b; sw[(v + i) * 4] = 1; }
-    if (g.index) for (let i = 0; i < g.index.count; i++) idx[k++] = g.index.array[i] + v; else for (let i = 0; i < n; i++) idx[k++] = v + i;
-    v += n; g.dispose();
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  geo.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4)); geo.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-  geo.computeBoundingSphere(); geo.boundingSphere.radius += 0.5;   // room for the limbs to swing
-  return geo;
-}
-function cbotBuild(o) {
-  const P = [], GL = [], bones = [], tmp = new THREE.Object3D(), keep = m => { m.userData.keep = true; return m; };
-  const SHELL = 0xeef1f2, DARK = 0x2a3036, ACC = o.accent, EYE = new THREE.Color(o.eye).getHex(), biped = o.kind === "biped", hover = o.kind === "hover";
-  const bone = (parent, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); if (parent) parent.add(b); bones.push(b); return b; };
-  const add = (geo, col, x, y, z, b, rot, scl, glow) => {
-    tmp.position.set(x, y, z); tmp.rotation.set(...(rot || [0, 0, 0])); tmp.scale.set(...(scl || [1, 1, 1])); tmp.updateMatrix();
-    (glow ? GL : P).push({ geo, col, b, m: tmp.matrix.clone() });
-  };
-  const body = bone(null, 0, 0, 0); body.scale.set(o.w, o.h, o.w);
-  const hips = bone(body, 0, biped ? CBOT_HIP : o.kind === "ball" ? 0.62 : 1.25, 0), spine = bone(hips, 0, 0, 0), extra = {};
-  if (biped) add(new THREE.CylinderGeometry(0.15, 0.15, 0.14, 18), DARK, 0, 0, 0, hips);
-  if (o.kind === "ball") {
-    const ball = extra.ball = bone(body, 0, 0.3, 0);
-    add(new THREE.SphereGeometry(0.3, 22, 14), DARK, 0, 0, 0, ball); add(new THREE.TorusGeometry(0.3, 0.025, 8, 32), ACC, 0, 0, 0, ball, [0, Math.PI / 2, 0]);
-    add(new THREE.CylinderGeometry(0.2, 0.26, 0.12, 20), SHELL, 0, -0.06, 0, hips);
-  }
-  if (hover) add(new THREE.TorusGeometry(0.22, 0.05, 10, 28), DARK, 0, -0.08, 0, hips, [Math.PI / 2, 0, 0]);
-  add(cbotCapsule(0.19, 0.17, hover ? 0.45 : 0.56), SHELL, 0, hover ? 0.42 : 0.6, 0, spine, null, [1, 1, 0.78]);
-  add(new THREE.CylinderGeometry(0.2, 0.196, 0.08, 24, 1, true), ACC, 0, 0.36, 0, spine, null, [1, 1, 0.78]);
-  add(new THREE.CircleGeometry(0.035, 16), EYE, 0.07, 0.46, 0.15, spine, null, null, true);
-  if (o.pack) { add(new THREE.BoxGeometry(0.26, 0.3, 0.12), ACC, 0, 0.36, -0.17, spine); add(new THREE.BoxGeometry(0.1, 0.04, 0.02), EYE, 0, 0.42, -0.235, spine, null, null, true); }
-  const neck = bone(spine, 0, hover ? 0.46 : 0.6, 0); add(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 12), DARK, 0, 0.04, 0, neck);
-  const head = bone(neck, 0, 0.19, 0);
-  add(cbotCapsule(0.13, 0.13, 0.3), SHELL, -0.15, 0, 0, head, [0, 0, Math.PI / 2], [1, 1, 0.9]);   // a pill-shaped head, lying sideways
-  [-1, 1].forEach(sd => { add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), DARK, sd * 0.17, 0, 0, head, [0, 0, Math.PI / 2]); add(new THREE.TorusGeometry(0.05, 0.012, 6, 18), ACC, sd * 0.192, 0, 0, head, [0, Math.PI / 2, 0]); });
-  add(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), DARK, 0.05, 0.19, 0, head); add(new THREE.SphereGeometry(0.022, 10, 8), EYE, 0.05, 0.27, 0, head, null, null, true);
-  const legs = [-1, 1].map(sd => {
-    const thigh = bone(hips, sd * 0.09, -0.04, 0), knee = bone(thigh, 0, -0.42, 0), ankle = bone(knee, 0, -0.42, 0);
-    if (biped) {
-      add(cbotCapsule(0.075, 0.065, 0.42), SHELL, 0, 0, 0, thigh); add(new THREE.SphereGeometry(0.07, 12, 8), DARK, 0, 0, 0, knee);
-      add(cbotCapsule(0.065, 0.075, 0.42), ACC, 0, -0.02, 0, knee); add(cbotCapsule(0.06, 0.06, 0.24), DARK, 0, -0.03, 0.15, ankle, [Math.PI / 2, 0, 0], [1.25, 1, 0.75]);
-    }
-    return { thigh, knee, ankle };
-  });
-  const arms = [-1, 1].map(sd => {
-    const sh = bone(spine, sd * 0.235, hover ? 0.36 : 0.5, 0); add(new THREE.SphereGeometry(0.065, 12, 8), DARK, 0, 0, 0, sh); add(cbotCapsule(0.05, 0.045, 0.28), SHELL, 0, -0.02, 0, sh);
-    const el = bone(sh, 0, -0.28, 0); add(new THREE.SphereGeometry(0.05, 10, 8), DARK, 0, 0, 0, el); add(cbotCapsule(0.048, 0.042, 0.25), ACC, 0, -0.01, 0, el);
-    const hand = bone(el, 0, -0.26, 0); add(new THREE.BoxGeometry(0.07, 0.05, 0.06), DARK, 0, -0.01, 0, hand); [-0.022, 0.022].forEach(x => add(new THREE.BoxGeometry(0.016, 0.07, 0.03), DARK, x, -0.06, 0.012, hand));
-    return { sh, el, hand };
-  });
-  const hand = arms[1].hand;
-  if (o.carry === "cup") { add(new THREE.CylinderGeometry(0.035, 0.028, 0.11, 12), 0xf2f0ea, 0, -0.07, 0.05, hand); add(new THREE.CylinderGeometry(0.037, 0.037, 0.03, 12), 0x1f3d33, 0, -0.1, 0.05, hand); }
-  if (o.carry === "phone") { add(new THREE.BoxGeometry(0.18, 0.012, 0.13), DARK, 0, -0.08, 0.05, hand); add(new THREE.PlaneGeometry(0.16, 0.11), 0x7fd3ff, 0, -0.073, 0.05, hand, [-Math.PI / 2, 0, 0], null, true); }
-  if (o.carry === "rack") { add(new THREE.BoxGeometry(0.2, 0.03, 0.08), ACC, 0, -0.1, 0.05, hand); [0xe3632d, 0x3fa7d6, 0x9b7bff].forEach((c, i) => add(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 8), c, (i - 1) * 0.06, -0.04, 0.05, hand)); }
-  if (o.carry === "clipboard") add(new THREE.BoxGeometry(0.03, 0.26, 0.2), 0xb8946a, 0.02, -0.09, 0.02, arms[0].hand);
-  if (o.carry === "book") { add(new THREE.BoxGeometry(0.036, 0.23, 0.17), o.book || 0x7a2430, 0.02, -0.1, 0.03, hand); add(new THREE.BoxGeometry(0.028, 0.214, 0.17), 0xf3ead8, 0.02, -0.1, 0.038, hand); }   // (the library's robots)
-
-  // one skinned mesh for the body, one for the glowing bits, on a shared skeleton
-  body.updateMatrixWorld(true);
-  const bodyM = new THREE.MeshStandardMaterial({ vertexColors: true, skinning: true, roughness: 0.4, metalness: 0.2 });
-  const glowM = new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true, toneMapped: false });
-  const root = keep(new THREE.Group()), sk = keep(new THREE.SkinnedMesh(cbotMerge(P, bones), bodyM));
-  sk.castShadow = sk.receiveShadow = true; sk.add(body); root.add(sk); sk.bind(new THREE.Skeleton(bones));
-  const gl = keep(new THREE.SkinnedMesh(cbotMerge(GL, bones), glowM)); root.add(gl); gl.bind(sk.skeleton);
-  const face = cbotFace(o.eye), faceM = new THREE.MeshBasicMaterial({ map: face.t, toneMapped: false });
-  const fm = keep(new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.13), faceM)); fm.position.z = 0.123; head.add(fm);
-  const mats = [bodyM, glowM, faceM];
-  if (hover) {
-    extra.jet = keep(new THREE.Mesh(new THREE.CircleGeometry(0.2, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: EYE, transparent: true, opacity: 0.8, toneMapped: false }))); extra.jet.position.y = -0.1; hips.add(extra.jet);
-    extra.wash = keep(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.42, 1.1, 24, 1, true), new THREE.MeshBasicMaterial({ color: EYE, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); extra.wash.position.y = -0.66; hips.add(extra.wash);
-  }
-  world.add(root);
-  return {
-    o, root, sk, mats, glowM, hips, spine, neck, head, legs, arms, face, extra, biped,
-    speed: biped ? 0.8 + 0.25 * o.h : 1.2, lawn: hover ? 1.3 : o.kind === "ball" ? 6 : 4,
-    x: 0, z: 0, y: 0, heading: 0, phase: Math.random() * 6.28, state: "idle", t: 0, dur: 0, route: null, ri: 0, then: null,
-    sitBlend: 0, sitOff: [0, 0], fade: 1, faded: false, blinkT: Math.random() * 3, lookYaw: null,
-  };
-}
 
 /* ---- the campus map they find their way on: 0.5 m cells, each paving, gravel, lawn or blocked ---- */
 const CBOT_NAV = { G: 0.5, N: 0, t: null };
@@ -372,12 +259,13 @@ function cbotWalk(p, dt, walking, speed) {
   lerp(p.hips.rotation, "y", 0.045 * s * amt); lerp(p.hips.rotation, "z", 0.035 * s * amt);
   lerp(p.spine.rotation, "y", -0.075 * s * amt); lerp(p.spine.rotation, "x", 0.06 * amt * speed - sb * 0.08);
   [0, 1].forEach(i => {
-    const sg = i ? 1 : -1; let sh = 0.38 * Math.sin(ph) * sg * amt, el = -(0.25 + 0.3 * amt * Math.max(0, Math.sin(ph) * sg)), roll = (i ? -1 : 1) * 0.08;
+    const sg = i ? 1 : -1; let sh = 0.38 * Math.sin(ph) * sg * amt, el = -(0.25 + 0.3 * amt * Math.max(0, Math.sin(ph) * sg)), roll = (i ? 1 : -1) * 0.09;
     if (p.state === "sit") { sh = -0.5; el = -0.9; }
-    if (p.state === "chat" && i === 1) { sh = -0.5 + 0.25 * Math.sin(p.t * 3.1); el = -1.2 + 0.3 * Math.sin(p.t * 4.3); roll = -0.25; }
-    if (i === 1 && p.o.carry === "cup") { const sip = Math.sin(p.t * 0.9 + p.phase) > 0.93 && !walking; sh = sip ? -1.15 : -0.35 + sh * 0.25; el = sip ? -1.9 : -1.25; }
-    if (i === 1 && (p.o.carry === "rack" || p.o.carry === "book")) { sh = -0.3 + sh * 0.2; el = -1.3; }
-    if (i === 0 && p.o.carry === "clipboard") { sh = -0.15; el = -1.6; roll = 0.45; }
+    if (p.state === "chat" && i === 1) { sh = -0.5 + 0.25 * Math.sin(p.t * 3.1); el = -1.2 + 0.3 * Math.sin(p.t * 4.3); roll = -0.12; }
+    if (i === 1 && p.o.carry === "cup") { const sip = Math.sin(p.t * 0.9 + p.phase) > 0.93 && !walking; sh = sip ? -0.95 : -0.35 + sh * 0.25; el = sip ? -1.75 : -1.25; if (sip) roll = -0.24; lerp(A[i].sh.rotation, "y", sip ? -0.5 : 0); }
+    if (i === 1 && p.o.carry === "book") { sh = -0.3 + sh * 0.2; el = -1.3; }
+    if (p.o.carry === "rack") { sh = -0.34; el = -1.16; roll = 0; }   // both hands on the tray, held level
+    if (p.o.carry === "clipboard") { const w = i ? Math.sin(p.t * 7) * (Math.sin(p.t * 0.6) > 0 ? 0.03 : 0) : 0; if (!i || !walking) { sh = (i ? -0.50 : -0.34) + w; el = i ? -1.18 : -1.28; roll = i ? -0.50 : 0.10; } }   // writing on it when it stops
     lerp(A[i].sh.rotation, "x", sh); lerp(A[i].el.rotation, "x", el); lerp(A[i].sh.rotation, "z", roll);
   });
   lerp(p.head.rotation, "x", p.state === "chat" ? -0.05 + 0.06 * Math.sin(p.t * 2.2) : p.state === "look" ? -0.05 : -0.06 * amt);
@@ -395,19 +283,20 @@ function cbotPose(p, dt, walking) {
     if (p.extra.ball && walking) p.extra.ball.rotation.x += dt * speed / 0.3;
     if (p.extra.jet) {
       p.hips.position.y = 1.25 + Math.sin(p.t * 2.1 + p.phase) * 0.05;
-      p.extra.jet.material.opacity = (0.55 + 0.3 * Math.sin(p.t * 9)) * p.fade; p.extra.wash.material.opacity = (0.12 + 0.06 * Math.sin(p.t * 7)) * p.fade;
+      p.extra.jet.material.opacity = (0.55 + 0.3 * Math.sin(p.t * 9)) * p.fade; p.extra.wash.material.opacity = (0.05 + 0.02 * Math.sin(p.t * 7)) * p.fade;
     }
     [0, 1].forEach(i => {
-      const sg = i ? 1 : -1; let sh = walking ? 0.15 * Math.sin(p.phase) * sg - 0.1 : -0.15, el = p.extra.jet ? -1.3 : -0.5;   // the drone keeps its arms folded
+      const sg = i ? 1 : -1; let sh = walking ? 0.15 * Math.sin(p.phase) * sg - 0.1 : -0.15, el = p.extra.jet ? -1.3 : -0.75;   // the drone keeps its arms folded
       if (p.state === "chat" && i === 1) { sh = -0.6 + 0.25 * Math.sin(p.t * 3.1); el = -1.2 + 0.3 * Math.sin(p.t * 4.3); }
       if (i === 1 && p.o.carry === "phone") { sh = p.state === "phone" ? -1.1 : -0.5; el = p.state === "phone" ? -1.0 : -1.2; }
-      p.arms[i].sh.rotation.x += (sh - p.arms[i].sh.rotation.x) * k; p.arms[i].el.rotation.x += (el - p.arms[i].el.rotation.x) * k;
+      p.arms[i].sh.rotation.x += (sh - p.arms[i].sh.rotation.x) * k; p.arms[i].sh.rotation.z += ((i ? 0.16 : -0.16) - p.arms[i].sh.rotation.z) * k; p.arms[i].el.rotation.x += (el - p.arms[i].el.rotation.x) * k;
     });
     p.head.rotation.x += ((p.state === "phone" ? 0.45 : 0) - p.head.rotation.x) * k;
     const yaw = p.lookYaw != null ? p.lookYaw : p.state === "look" || p.state === "idle" ? 0.6 * Math.sin(p.t * 1.1) : p.state === "chat" ? 0.15 * Math.sin(p.t * 0.7) : 0;
     p.head.rotation.y += (yaw - p.head.rotation.y) * k;
   }
   // the face: blinks now and then, smiles while chatting or watching the vacuum, looks down at a tablet, drowsy on a bench
+  p.face.look = p.lookYaw != null ? Math.max(-1, Math.min(1, (p.lookYaw - p.head.rotation.y) * 3)) : 0; if (p.extra.fan) p.extra.fan.rotation.y += dt * 38;
   p.blinkT -= dt;
   let expr = p.state === "chat" || p.lookYaw != null ? "happy" : p.state === "phone" ? "down" : p.state === "sit" ? "rest" : "normal";
   if (p.blinkT < 0.12 && expr !== "happy") expr = "blink"; if (p.blinkT < 0) p.blinkT = 2 + Math.random() * 3;

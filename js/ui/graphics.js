@@ -9,8 +9,8 @@ const inGraphics = el => !!(el && el.closest && el.closest("#gfx"));   // (typin
 const DETAIL_NAME = { light: "Light", medium: "Medium", high: "High" };
 const DETAIL_NOTE = {
   light: "Thinner grass, fewer trees and leaves. The smoothest, and easiest on a battery.",
-  medium: "Fuller grass, trees and ivy, and soft shadows indoors.",
-  high: "The thickest grass and ivy, with a softly blurred distance outside. Best with a dedicated graphics card.",
+  medium: "Fuller grass, trees and ivy, finer robots, and soft shadows indoors.",
+  high: "The thickest grass and ivy, a softly blurred distance outside, and a floor that mirrors the lab. Best with a dedicated graphics card.",
 };
 // the usual sizes that are smaller than this view's own, then the view's own
 function resolutionChoices() {

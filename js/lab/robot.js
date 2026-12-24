@@ -3,6 +3,9 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
+// its parts, a mesh per material: it moves as one, apart from the brush and the range-finder (the campus and orbit copy it)
+mergeByMaterial(bot, new Set([brush, turret])); mergeByMaterial(turret); mergeByMaterial(dock);
+
 /* ---------- Robot brain: maps the floor from the scene, plans routes, finds messes, cleans them, docks to charge ---------- */
 const GN = 120, CELL = ROOMSZ / GN, NAV_R = BOT_R + 0.05;
 const cIdx = v => Math.floor((v - ROOM0) / CELL), cPos = i => ROOM0 + (i + 0.5) * CELL;

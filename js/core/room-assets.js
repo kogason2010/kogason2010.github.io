@@ -25,6 +25,7 @@ const ROOM_SCRIPTS = {
       "js/campus/coachwork.js",
       "js/campus/cars.js",
       "js/campus/park.js",
+      "js/campus/robot.js",
       "js/campus/bots.js",
       "js/campus/plants.js",
       "js/campus/lamps.js",
@@ -58,6 +59,7 @@ const ROOM_SCRIPTS = {
   ],
   library: [
     [
+      "js/campus/robot.js",
       "js/campus/bots.js",
       "js/library/rotunda.js",
       "js/library/life.js",

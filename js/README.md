@@ -16,11 +16,12 @@
 | Lights and the Lights on/off switch | `core/lights.js` |
 | Floating molecules behind the dioramas | `core/background.js` |
 | Going up and down stairs | `core/levels.js` |
-| **Kogason lab** room, window, exit door | `lab/room.js` |
+| **Kogason lab** room, floor, window, the name on the wall, exit door; stools and cabinet fronts | `lab/room.js` |
+| How light behaves in the lab: ceiling, window, wall strips and lamps, sunbeam, reflections (day and night colours in `LAB_DAY`, `LAB_NIGHT`) | `lab/light.js` |
 | Back bench, stool, shelf | `lab/workstation.js` |
 | Island bench, glassware, stools | `lab/island.js` |
 | Lab coat and waste bin | `lab/wall-items.js` |
-| Robot vacuum's brain (mapping, cleaning, docking) | `lab/robot.js` |
+| Robot vacuum's brain (mapping, cleaning, docking); its look is `../instruments/lab-robot-vacuum/model.js` | `lab/robot.js` |
 | Desktop portfolio, live KogasonOS on the monitor | `lab/desktop.js`, `lab/os-monitor.js` |
 | IC workstation app | `lab/ic-workstation.js` |
 | Particle mode, distillation vapour | `lab/effects.js` |
@@ -40,6 +41,8 @@
 | The outside of each building | `campus/library-front.js`, `nca-front.js`, `math-front.js`, `lab-front.js`; the plots, steps and what the robot bumps into are in `buildings.js` |
 | Trees (EZ-Tree port), shrubs, hedge | `campus/plants.js` |
 | Lamps, grass, wildlife | `campus/lamps.js`, `grass.js`, `life.js` |
+| What the walking robots look like (campus, café, cars, library): shells, hands, visor, eyes, what they carry | `campus/robot.js` |
+| What they do all day, and how they walk | `campus/bots.js` |
 | Messes and lost items outside | `campus/gameplay.js` |
 | Build order and mesh merging | `campus/build.js` |
 | Day/night outside, culling, adaptive resolution | `campus/atmosphere.js` |

@@ -116,7 +116,7 @@ if (POST.ok) {
   // put it together: the room, darkened by the shadows, plus the glow. Over the page's backdrop the glow brings its own
   // alpha so a halo shows there too; the monitor's hole (drawn, but see-through) stays exactly as it was
   const compMat = pass(`
-    uniform sampler2D tColor, tDepth, tAO, tB1, tB2; uniform float uAO, uBloom, uDebug;
+    uniform sampler2D tColor, tDepth, tAO, tB1, tB2; uniform float uAO, uBloom, uDebug, uGrade;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tColor, vUv); float d = texture2D(tDepth, vUv).x;
@@ -125,9 +125,10 @@ if (POST.ok) {
       float ao = d < 1.0 ? mix(1.0, max(texture2D(tAO, vUv).r, 0.45), uAO) : 1.0;   // (never darker than about half: soft, not sooty)
       vec3 bl = (texture2D(tB1, vUv).rgb * 0.4 + texture2D(tB2, vUv).rgb * 0.75) * uBloom;
       vec3 col = c.rgb * ao + bl * (1.0 - c.rgb * 0.5);                   // screen-ish add, so white doesn't blow out
+      if (uGrade > 0.0) { col = min(col, 1.0); col = mix(col, col * col * (3.0 - 2.0 * col), uGrade); }   // a little more contrast
       float a = max(c.a, min(1.0, max(bl.r, max(bl.g, bl.b))));
       gl_FragColor = vec4(col, a);
-    }`, { tColor: { value: main.texture }, tDepth: { value: main.depthTexture }, tAO: { value: aoB.texture }, tB1: { value: b4b.texture }, tB2: { value: b8b.texture }, uAO: { value: 1 }, uBloom: { value: 1 }, uDebug: { value: 0 } });
+    }`, { tColor: { value: main.texture }, tDepth: { value: main.depthTexture }, tAO: { value: aoB.texture }, tB1: { value: b4b.texture }, tB2: { value: b8b.texture }, uAO: { value: 1 }, uBloom: { value: 1 }, uDebug: { value: 0 }, uGrade: { value: 0 } });
 
   const black = new THREE.Color(0, 0, 0), clearWas = new THREE.Color();
   const osGlowMat = new THREE.MeshBasicMaterial({ color: 0x5d8fd0, toneMapped: false });
@@ -206,9 +207,10 @@ if (POST.ok) {
       blurMat.uniforms.tSrc.value = b8a.texture; blurMat.uniforms.uDir.value.set(0, 1 / h8); draw(blurMat, b8b);
     }
     // 4. on screen
-    compMat.uniforms.uAO.value = POST.ao ? POST.aoStrength : 0;
+    compMat.uniforms.uAO.value = POST.ao ? POST.aoStrength * (LU.uLab.value ? 0.5 : 1) : 0;   // (the ground-floor lab's own light already has the broad shadows: js/lab/light.js)
     // glow shows most in the dark: by day, in a bright room, a screen barely haloes
     compMat.uniforms.uBloom.value = POST.bloom ? POST.bloomStrength * (darkScene ? 1 : 0.4) : 0;
+    compMat.uniforms.uGrade.value = LU.uLab.value * (night ? 0.10 : 0.28);
     compMat.uniforms.uDebug.value = POST.debug || 0;   // (1: the shadows alone, 2: the glow alone; for tuning)
     draw(compMat, null);
     renderer.info.autoReset = true;

@@ -1,4 +1,5 @@
-/* js/core/lights.js — Lights and the Lights on/off (night) switch.
+/* js/core/lights.js — Lights and the Lights on/off (night) switch. The ground-floor lab works out most of its light for
+   itself (js/lab/light.js); these are for the other rooms, and for shadows.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
@@ -28,3 +29,4 @@ function setNight(on) {
   lightsBtn.setAttribute("aria-pressed", String(on));
 }
 lightsBtn.addEventListener("click", () => setNight(!night));
+labLightStart();   // (js/lab/light.js: everything in the room is built by now)
