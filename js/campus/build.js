@@ -21,9 +21,15 @@ const WORLD_STEPS = [
   ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
   ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); buildCafeStaff(); buildPuffs(); }],
   ["Tidying up", () => {
+    const spread = []; world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull && !FX.chunks.some(ch => ch.meshes.includes(o))) spread.push(o); }); spread.forEach(o => byArea(o));
     world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && (o.material.userData.env || !FX.windowMats.includes(o.material))) o.material.envMapIntensity = o.material.userData.env || 0.55; });
     buildRobot();
-    mergeStatic(FX.dna, new Set()); mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    mergeStatic(FX.dna, new Set());
+    // the sculpture turns, so its shadow is drawn every frame: a coarse copy of it, never seen itself, does that
+    { const cast = []; FX.dna.traverse(o => { if (o.isMesh && o.castShadow) { cast.push(o); o.castShadow = false; } }); FX.dna.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(FX.dna.matrixWorld).invert(), g = joinGeos(cast.map(o => coarse(o.geometry, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), 0.075)));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.userData.keep = true; FX.dna.add(m); }
+    mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    cullReady();
   }],
 ];
 function buildWorld() { WORLD_STEPS.forEach(([, step]) => step()); }
@@ -46,7 +52,15 @@ function mergeStatic(root, keep) {
   };
   root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(); root.children.slice().forEach(walk);
   let merged = 0;
+  // things of one material that are spread about are joined area by area, so the areas out of view needn't be drawn
+  const lists = [], tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, mid = new THREE.Vector3();
   groups.forEach(list => {
+    if (root !== world || list.reduce((a, o) => a + tris(o), 0) < 900) { lists.push(list); return; }
+    const areas = new Map(), few = [];
+    list.forEach(o => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); mid.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); const k = Math.floor((mid.x + 12) / 24) + "_" + Math.floor((mid.z + 12) / 24); if (!areas.has(k)) areas.set(k, []); areas.get(k).push(o); });
+    areas.forEach(a => { if (areas.size > 1 && a.reduce((t, o) => t + tris(o), 0) < 250) few.push(...a); else lists.push(a); }); if (few.length) lists.push(few);
+  });
+  lists.forEach(list => {
     if (list.length < 2) return;
     let n = 0; const parts = list.map(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let off = 0;

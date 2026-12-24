@@ -22,9 +22,9 @@ const smoked = new THREE.MeshStandardMaterial({ color: 0x1c2a36, roughness: 0.1,
 // and cylinders more sides. Light graphics keeps the plain shapes.
 const PLAIN_SHAPES = typeof LIGHT !== "undefined" && LIGHT;
 let boxLinks = null;   // the triangles that join a box's six faces along its edges and corners (the same for every box)
-function boxGeo(w, h, d) {
-  const g = new THREE.BoxGeometry(w, h, d), least = Math.min(w, h, d); if (PLAIN_SHAPES || least < 0.012) return g;
-  const b = Math.min(0.006, least * 0.14), P = g.attributes.position, N = g.attributes.normal, S = [];
+function boxGeo(w, h, d, edge) {
+  const g = new THREE.BoxGeometry(w, h, d), least = Math.min(w, h, d); if (!edge && (PLAIN_SHAPES || least < 0.012)) return g;
+  const b = edge || Math.min(0.006, least * 0.14), P = g.attributes.position, N = g.attributes.normal, S = [];
   for (let i = 0; i < 24; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], n = [N.getX(i), N.getY(i), N.getZ(i)], a = n.findIndex(v => v !== 0); S.push([p.map(Math.sign), a]); P.setXYZ(i, ...p.map((v, k) => k === a ? v : v - Math.sign(v) * b)); }
   if (!boxLinks) {
     boxLinks = []; const at = (s, a) => S.findIndex(q => q[1] === a && q[0].every((v, k) => v === s[k])), v = i => new THREE.Vector3(...S[i][0].map((q, k) => q * (k === S[i][1] ? 1 : 0.8)));

@@ -318,7 +318,7 @@ function buildTrees() {
       pts.forEach(t => (groups[cellOf(t, lod)] = groups[cellOf(t, lod)] || []).push(t));
       Object.values(groups).forEach(g => {
         const bm = new THREE.InstancedMesh(tr.bark, barkMat(si, barkName), g.length), lm = new THREE.InstancedMesh(tr.leaves, leafMat(si, tex), g.length);
-        bm.castShadow = lm.castShadow = false; bm.receiveShadow = lm.receiveShadow = true; lm.customDepthMaterial = depthMat(tex);
+        bm.castShadow = lm.castShadow = !lod; bm.receiveShadow = lm.receiveShadow = true; lm.customDepthMaterial = depthMat(tex);
         FX.treeTris += (tr.bark.index.count + tr.leaves.index.count) / 3 * g.length;
         const c = new THREE.Vector3(); let rad = 0;
         g.forEach((t, i) => {

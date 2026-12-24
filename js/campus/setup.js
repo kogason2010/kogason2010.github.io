@@ -71,7 +71,8 @@ const windy = (m, amount, from, oneSided) => {   // leaves sway with the shared 
     if (oneSided) {
       Object.assign(sh.uniforms, { uSunV: FX.sunV, uSunCol: FX.sunCol, uFill: FX.leafFill });   // uFill: light that has bounced about inside the crown, so leaves in shade are deep green, not black
       sh.fragmentShader = "#undef DOUBLE_SIDED\nuniform vec3 uSunV;\nuniform vec3 uSunCol;\nuniform vec3 uFill;\nvarying vec3 vVP;\n" + sh.fragmentShader
-        .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight += diffuseColor.rgb * uSunCol * pow(max(dot(normalize(vVP), uSunV), 0.0), 3.0) * (0.3 + 0.7 * getShadowMask()) + diffuseColor.rgb * uFill + vec3(0.012, 0.026, 0.006);\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );")
+        .replace("* getShadowMask();", "* sunlit;").replace("reflectedLight.directDiffuse *=", "float sunlit = getShadowMask(); reflectedLight.directDiffuse *=")
+        .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight += diffuseColor.rgb * uSunCol * pow(max(dot(normalize(vVP), uSunV), 0.0), 3.0) * (0.3 + 0.7 * sunlit) + diffuseColor.rgb * uFill + vec3(0.012, 0.026, 0.006);\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );")
         .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = 1.0;");
       sh.vertexShader = "varying vec3 vVP;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n\tvVP = mvPosition.xyz;");
     }

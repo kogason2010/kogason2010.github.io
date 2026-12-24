@@ -7,6 +7,7 @@ const ROOM_SCRIPTS = {
     [
       "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js",
       "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Water.js",
+      "js/campus/cull.js",
       "js/campus/sky.js",
       "js/campus/ground.js",
       "js/campus/water.js",

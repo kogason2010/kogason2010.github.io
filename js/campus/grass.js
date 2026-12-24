@@ -3,17 +3,40 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// Two rings of blades travel with the robot: fine ones close by, wider ones further out. Each blade has a fixed place on a
+// Two rings of blades travel with the view, round a point in front of the camera and near the robot: fine ones close by,
+// wider ones further out. Each blade has a fixed place on a
 // tile that repeats, so the grass stays put as the rings move over it. How many, by level: blades in each ring; `wide`
 // makes fewer blades wider so the ground stays covered.
 const LAWN = {
   high: { near: [260000, 8], far: [300000, 30], wide: 1, flowers: 5600 },
   medium: { near: [110000, 7], far: [130000, 28], wide: 1.45, flowers: 3200 },
   light: { near: [36000, 6], far: [46000, 22], wide: 2.1, flowers: 1400 },
-  share: 1, rings: [],
+  share: 1, rings: [], sums: null, at: new THREE.Vector2(),   // at: the middle of the rings
 };
 // draw only part of the blades (they're in no particular order, so the lawn just thins); atmosphere.js asks when frames run long
-function thinLawn(share) { LAWN.share = share; LAWN.rings.forEach(r => { r.geo.instanceCount = Math.round(r.n * share); }); }
+function thinLawn(share) { LAWN.share = share; LAWN.rings.forEach(r => r.geos.forEach(g => { g.geo.instanceCount = Math.round(r.n * g.share * share); })); }
+// Each ring is laid in squares. A square is drawn if it's in view, within the ring, and there's lawn in it. (The tile
+// repeats round the middle, so a square on its edge can be in two places, or four at a corner: it's drawn if any of them is seen.)
+const _lawnBox = new THREE.Box3(), _lawnEye = new THREE.Vector3(), _lawnFwd = new THREE.Vector3();
+function lawnIn(x0, z0, x1, z1) {
+  const S = LAWN.sums, i0 = Math.max(0, Math.floor(x0 + 63)), j0 = Math.max(0, Math.floor(z0 + 63)), i1 = Math.min(128, Math.ceil(x1 + 65)), j1 = Math.min(128, Math.ceil(z1 + 65)); if (i1 <= i0 || j1 <= j0) return false;
+  return S[j1 * 129 + i1] - S[j0 * 129 + i1] - S[j1 * 129 + i0] + S[j0 * 129 + i0] > 0;
+}
+function cullLawn() {
+  const cam = _lawnEye.setFromMatrixPosition(camera.matrixWorld), half = LAWN.rings[0].half, f = camera.getWorldDirection(_lawnFwd), ahead = half * 0.72 / Math.max(0.05, Math.hypot(f.x, f.z));
+  LAWN.at.set(cam.x + f.x * ahead - DRV.x, cam.z + f.z * ahead - DRV.z).clampLength(0, half * 0.5); LAWN.at.x += DRV.x; LAWN.at.y += DRV.z;
+  const cx = LAWN.at.x, cz = LAWN.at.y, scale = renderer.domElement.height * camera.projectionMatrix.elements[5] / 2;
+  LAWN.rings.forEach(r => {
+    const w = r.half * 2, bx = cx - r.half, bz = cz - r.half, x = bx + (((r.x - bx) % w) + w) % w, z = bz + (((r.z - bz) % w) + w) % w; let seen = false, near = 1e9;
+    for (let k = 0; k < 4; k++) {
+      const x0 = Math.max(bx, x - (k & 1 ? w : 0)), z0 = Math.max(bz, z - (k & 2 ? w : 0)), x1 = Math.min(bx + w, x - (k & 1 ? w : 0) + r.cell), z1 = Math.min(bz + w, z - (k & 2 ? w : 0) + r.cell); if (x1 <= x0 || z1 <= z0) continue;
+      const nx = Math.max(x0 - cx, 0, cx - x1), nz = Math.max(z0 - cz, 0, cz - z1), fx = Math.max(cx - x0, x1 - cx), fz = Math.max(cz - z0, z1 - cz);
+      if (nx * nx + nz * nz > r.half * r.half || fx * fx + fz * fz < Math.pow(Math.max(0, r.inner - 2), 2) || !lawnIn(x0, z0, x1, z1)) continue;
+      _lawnBox.min.set(x0 - 0.2, 0, z0 - 0.2); _lawnBox.max.set(x1 + 0.2, 0.35, z1 + 0.2); if (_frustum.intersectsBox(_lawnBox)) { seen = true; near = Math.min(near, Math.hypot(Math.max(x0 - cam.x, 0, cam.x - x1), cam.y, Math.max(z0 - cam.z, 0, cam.z - z1))); }
+    }
+    r.mesh.visible = seen || CULL.off; if (seen) r.mesh.geometry = r.geos.find(g => r.width * scale / near >= g.px || !g.px).geo; if (CULL.off) r.mesh.geometry = r.geos[0].geo;
+  });
+}
 
 function buildGrass() {
   // where grass may grow: white is lawn. Its edges are roughened by noise in the shader, so it creeps over the paths a little
@@ -37,17 +60,19 @@ function buildGrass() {
     }
     g.putImageData(img, 0, 0);
   }, true);
-  FX.grassU = { uCenter: { value: new THREE.Vector2() }, uMask: { value: maskTex }, uNoise: { value: noiseTex }, uPush: { value: new THREE.Vector3(0, 0, 1) } };
+  FX.grassU = { uCenter: { value: LAWN.at }, uMask: { value: maskTex }, uNoise: { value: noiseTex }, uPush: { value: new THREE.Vector3(0, 0, 1) } };
   FX.grass = new THREE.Group(); world.add(FX.grass);
   const L = LAWN[QUALITY];
-  // close up a blade is seven points, so it curves; further out a single triangle is enough
-  ring(L.near, 0.0065 * L.wide, 0, [-1, 0, 0, 1, 0, 0, -0.82, 0.4, 0, 0.82, 0.4, 0, -0.5, 0.75, 0, 0.5, 0.75, 0, 0, 1, 0], [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
-  ring(L.far, 0.021 * L.wide, L.near[1] - 2, [-1, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]);
-  function ring([n, half], width, inner, points, index) {
-    const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); geo.setIndex(index);
-    const at = new Float32Array(n * 2), rnd4 = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { at[i * 2] = Math.random() * half * 2; at[i * 2 + 1] = Math.random() * half * 2; rnd4[i * 4] = Math.random(); rnd4[i * 4 + 1] = Math.random() * 6.283; rnd4[i * 4 + 2] = Math.random(); rnd4[i * 4 + 3] = Math.random(); }
-    geo.setAttribute("aAt", new THREE.InstancedBufferAttribute(at, 2)); geo.setAttribute("aRnd", new THREE.InstancedBufferAttribute(rnd4, 4)); geo.instanceCount = Math.round(n * LAWN.share);
+  // Close up a blade is seven points, so it curves; as it gets thinner on the screen, five, then a single triangle, and
+  // fewer of them, each wider, so the ground stays as covered. shapes: [least width in pixels, how many are drawn, points, triangles]
+  const wide = (k, p) => p.map((v, i) => (i % 3 ? v : v * k));
+  ring(L.near, 0.0065 * L.wide, 0, [
+    [2.6, 1, [-1, 0, 0, 1, 0, 0, -0.82, 0.4, 0, 0.82, 0.4, 0, -0.5, 0.75, 0, 0.5, 0.75, 0, 0, 1, 0], [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]],
+    [1.5, 0.72, wide(1.2, [-1, 0, 0, 1, 0, 0, -0.68, 0.58, 0, 0.68, 0.58, 0, 0, 1, 0]), [0, 1, 2, 1, 3, 2, 2, 3, 4]],
+    [0, 0.5, wide(1.75, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
+  ring(L.far, 0.021 * L.wide, L.near[1] - 2, [[2, 1, [-1, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]], [0, 0.62, wide(1.4, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
+  function ring([n, half], width, inner, shapes) {
+    const forms = shapes.map(([px, share, points, index]) => ({ px, share, blade: new THREE.Float32BufferAttribute(points, 3), up: new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3), order: new THREE.Uint16BufferAttribute(index, 1) }));
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), f = v => v.toFixed(4);
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, FX.grassU, { uWind: FX.wind });
@@ -70,11 +95,20 @@ function buildGrass() {
         diffuseColor.rgb = mix(vec3(0.016, 0.040, 0.014), tip, pow(max(vUp, 0.0), 1.35));`);
     };
     m.customProgramCacheKey = () => "lawn" + half + "_" + width;
-    const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; FX.grass.add(mesh); LAWN.rings.push({ geo, n });
+    const K = half > 12 ? 9 : 7, cell = half * 2 / K, each = Math.round(n / (K * K));
+    for (let k = 0; k < K * K; k++) {
+      const x = (k % K) * cell, z = ((k / K) | 0) * cell, at = new Float32Array(each * 2), rnd4 = new Float32Array(each * 4);
+      for (let i = 0; i < each; i++) { at[i * 2] = x + Math.random() * cell; at[i * 2 + 1] = z + Math.random() * cell; rnd4[i * 4] = Math.random(); rnd4[i * 4 + 1] = Math.random() * 6.283; rnd4[i * 4 + 2] = Math.random(); rnd4[i * 4 + 3] = Math.random(); }
+      const A = new THREE.InstancedBufferAttribute(at, 2), B = new THREE.InstancedBufferAttribute(rnd4, 4), geos = forms.map(f => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", f.blade); g.setAttribute("normal", f.up); g.setIndex(f.order); g.setAttribute("aAt", A); g.setAttribute("aRnd", B); g.instanceCount = Math.round(each * f.share * LAWN.share); return { geo: g, px: f.px, share: f.share }; });
+      const mesh = new THREE.Mesh(geos[0].geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; FX.grass.add(mesh); LAWN.rings.push({ geos, n: each, mesh, x, z, cell, half, inner, width: width * 2 });
+    }
   }
   // flowers, wherever there's lawn
   const px = g.getImageData(0, 0, S, S).data, lawnAt = (x, z) => px[(Math.round(X(z)) * S + Math.round(X(x))) * 4] > 200, R = seeded(31415), M = new THREE.Matrix4(); let k = 0;
   const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.017, 6, 4), new THREE.MeshLambertMaterial({ color: 0xffb000, emissive: 0x2a1800 }), L.flowers);
   for (let i = 0; i < L.flowers * 1.7 && k < L.flowers; i++) { const x = (R() - 0.5) * 90, z = (R() - 0.5) * 90; if (!lawnAt(x, z)) continue; const s = 0.7 + R() * 0.7; fl.setMatrixAt(k++, M.makeScale(s, s * 0.55, s).setPosition(x, 0.10 + R() * 0.07, z)); }
   fl.count = k; FX.grass.add(fl);
+  const plainer = new THREE.OctahedronGeometry(0.019); byArea(fl, 9).forEach(o => bySize(o, 0.034, [[6, o.geometry], [1.1, plainer]]));   // (from 30 m off they're smaller than a pixel)
+  // how much lawn there is in any rectangle of whole metres: running totals
+  LAWN.sums = new Uint32Array(129 * 129); for (let j = 0; j < 128; j++) { let row = 0; for (let i = 0; i < 128; i++) { let any = 0; for (let b = 1; b < K && !any; b += 2) for (let a = 1; a < K; a += 2) if (px[((j * K + b) * S + i * K + a) * 4] > 60) { any = 1; break; } row += any; LAWN.sums[(j + 1) * 129 + i + 1] = LAWN.sums[j * 129 + i + 1] + row; } }
 }
