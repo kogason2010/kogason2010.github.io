@@ -10,7 +10,7 @@
 const SPU = {
   uSun: { value: ORB.sun }, uMoon: { value: ORB.moon }, uSky: { value: ORB.toSky }, uGround: { value: ORB.toGround }, uTime: { value: 0 }, uDay: { value: 1 },
   uExpo: { value: 0.6 }, uDirect: { value: 0 },   // (uDirect: 1 where there are no finishing passes, and each thing puts on the film look itself)
-  uNoise: { value: null }, uMilky: { value: null }, uFace: { value: null },
+  uSkyGain: { value: 0.4 }, uStarGain: { value: 20 }, uNoise: { value: null }, uMilky: { value: null }, uFace: { value: null },
 };
 const SP_E0 = 10;   // sunlight
 const SP_OUT = `uniform float uExpo, uDirect; ${LOOK_GLSL}
@@ -62,11 +62,11 @@ function milkyWay(map) {
         vec3 q = normalize(d + ((a.rgb - 0.5) * 0.05 + (b.rgb - 0.5) * 0.02)); float ra = atan(q.y, q.x), dec = asin(q.z);
         float m = texture2D(tMap, vec2(ra / 6.2831853 + 0.5, dec / 3.1415927 + 0.5)).r;
         float lat = asin(clamp(dot(q, ${glv(pole)}), -1.0, 1.0)), away = acos(clamp(dot(d, ${glv(core)}), -1.0, 1.0));   // from the plane of the galaxy, and from its middle
-        float thick = exp(-abs(lat) / 0.26) * 0.055 * (0.5 + a.r), grain = 0.45 + 1.1 * (b.r * 0.55 + c.g * 0.45), v = m * m * 1.05 * grain + m * 0.13 * (0.4 + a.g) + thick * (0.6 + 0.6 * exp(-away * 1.2));
+        float thick = exp(-abs(lat) / 0.26) * 0.055 * (0.5 + a.r), grain = 0.15 + 1.7 * smoothstep(0.25, 0.8, b.r * 0.5 + c.g * 0.5), v = m * m * 1.05 * grain + m * 0.13 * (0.4 + a.g) + thick * (0.6 + 0.6 * exp(-away * 1.2));
         float lane = smoothstep(0.52, 0.80, a.g * 0.5 + b.g * 0.35 + c.r * 0.22) * exp(-lat * lat / 0.012) * smoothstep(2.4, 0.3, away) * 0.85; v *= 1.0 - lane;   // dust, in front of the light
-        vec3 warm = mix(vec3(0.62, 0.74, 1.0), vec3(1.0, 0.80, 0.55), exp(-away * 1.1) * 0.9 + 0.1 * a.b); warm = mix(warm, vec3(1.0, 0.55, 0.35), lane * 0.6);
+        vec3 warm = mix(vec3(0.55, 0.72, 1.0), vec3(1.0, 0.76, 0.48), clamp(exp(-away * 1.0) * 1.05 + (b.g - 0.5) * 0.7, 0.0, 1.0)); warm = mix(warm, vec3(1.0, 0.55, 0.35), lane * 0.6);
         vec3 col = warm * v; float hii = smoothstep(0.70, 0.82, b.b * 0.5 + c.b * 0.5) * m; col += vec3(0.9, 0.18, 0.28) * hii * 0.12;   // glowing hydrogen
-        col += vec3(0.80, 0.88, 1.0) * (smudge(d, ${glv(spStar(80.9, -69.8))}, 0.045, 0.22) * grain + smudge(d, ${glv(spStar(84, -69.1))}, 0.012, 0.25) + smudge(d, ${glv(spStar(13.2, -72.8))}, 0.022, 0.18) * grain);   // the Magellanic Clouds
+        col += vec3(0.80, 0.88, 1.0) * (smudge(q, ${glv(spStar(80.9, -69.8))}, 0.040, 0.13) * grain * grain + smudge(q, ${glv(spStar(79.5, -69.2))}, 0.014, 0.10) * grain + smudge(d, ${glv(spStar(84.7, -69.1))}, 0.004, 0.25) + smudge(q, ${glv(spStar(13.2, -72.8))}, 0.019, 0.10) * grain * grain);   // the Magellanic Clouds
         col += vec3(1.0, 0.88, 0.74) * smudge(d, ${glv(spStar(10.68, 41.27))}, 0.010, 0.16) + vec3(1.0, 0.5, 0.6) * smudge(d, ${glv(spStar(83.82, -5.39))}, 0.007, 0.35);   // Andromeda, and Orion's nebula
         vec3 k = d * 420.0, i = floor(k); float s = h31(i); vec3 o = fract(k) - 0.5; float star = step(0.9965 - 0.045 * min(1.0, v * 1.8), s) * smoothstep(0.42, 0.0, length(o)); col += star * (0.10 + 0.35 * pow(h31(i + 7.0), 6.0)) * mix(vec3(1.0, 0.85, 0.7), vec3(0.75, 0.85, 1.0), h31(i + 3.0));   // the stars too faint to see one by one
         gl_FragColor = vec4(sqrt(clamp(col, 0.0, 1.0)), 1.0);
@@ -80,14 +80,14 @@ function buildSky(parent, stars) {
   SPU.uFace.value = moonFace();
   const far = new THREE.PlaneGeometry(2, 2), size = 4;
   const back = SPX.sky = new THREE.Mesh(far, new THREE.ShaderMaterial({ transparent: true, blending: THREE.NoBlending, depthWrite: false, toneMapped: false, uniforms: { ...SPU, uView: spView }, vertexShader: SP_FAR, fragmentShader: `
-    varying vec3 vDir; uniform vec3 uSun, uMoon; uniform mat3 uSky; uniform samplerCube uMilky; uniform sampler2D uFace; ${SP_OUT}
+    varying vec3 vDir; uniform vec3 uSun, uMoon; uniform mat3 uSky; uniform float uSkyGain; uniform samplerCube uMilky; uniform sampler2D uFace; ${SP_OUT}
     const float SUN_A = ${(0.267 * size * Math.PI / 180).toFixed(5)}, MOON_A = ${(0.259 * size * Math.PI / 180).toFixed(5)};
     void main() {
-      vec3 d = normalize(vDir), s = uSky * d; vec3 m = textureCube(uMilky, s).rgb; vec3 c = m * m * 0.42;
+      vec3 d = normalize(vDir), s = uSky * d; vec3 m = textureCube(uMilky, s).rgb; vec3 c = m * m * uSkyGain;
       float a = acos(clamp(dot(d, uSun), -1.0, 1.0)), px = length(fwidth(d)) * 0.8;
       // the Sun: a white disc a little dimmer at its edge, and the glare round it that any lens gives
       float disc = smoothstep(SUN_A + px, SUN_A - px, a), mu = sqrt(max(0.0, 1.0 - a * a / (SUN_A * SUN_A))); c += vec3(1.0, 0.97, 0.92) * disc * 260.0 * (0.4 + 0.6 * mu);
-      c += vec3(1.0, 0.95, 0.88) * (0.030 / (0.0012 + a * a * 9.0) * exp(-a * 5.0) * 0.35 + 0.02 * exp(-a * 2.5));
+      c += vec3(1.0, 0.95, 0.88) * (0.0075 / (0.0010 + a * a * 9.0) * exp(-a * 6.0) + 0.012 * exp(-a * 2.5));
       // the Moon, its north toward the pole star, lit from where the Sun is
       vec3 q = normalize(uMoon); float b = acos(clamp(dot(d, q), -1.0, 1.0)); if (b < MOON_A + px * 2.0) {
         vec3 n = normalize(vec3(0.0, 0.0, 1.0) * uSky), e = normalize(cross(n, q)), u = cross(q, e); vec2 p = vec2(-dot(d, e), dot(d, u)) / sin(MOON_A); float r2 = min(dot(p, p), 1.0), z = sqrt(1.0 - r2);
@@ -99,14 +99,14 @@ function buildSky(parent, stars) {
   const n = stars.byteLength / 6 | 0, dv = new DataView(stars), P = new Float32Array(n * 3), C = new Float32Array(n * 3), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     orbAim(dv.getUint16(i * 6, true) / 65535 * Math.PI * 2, dv.getUint16(i * 6 + 2, true) / 65535 * Math.PI - Math.PI / 2, v).toArray(P, i * 3);
-    const mag = dv.getUint8(i * 6 + 4) / 30 - 1.5, bv = dv.getUint8(i * 6 + 5) / 100 - 0.4, T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)), light = Math.pow(10, -0.4 * mag * 0.82);   // (Ballesteros' formula. The faintest are helped a little, as a long exposure would)
+    const mag = dv.getUint8(i * 6 + 4) / 30 - 1.5, bv = dv.getUint8(i * 6 + 5) / 100 - 0.4, T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)), light = Math.pow(10, -0.4 * mag * 0.70);   // (Ballesteros' formula. The faintest are helped a little, as a long exposure would)
     const t = T / 100, r = t <= 66 ? 1 : 1.292936 * Math.pow(t - 60, -0.1332047592), g = t <= 66 ? 0.39008 * Math.log(t) - 0.63184 : 1.129891 * Math.pow(t - 60, -0.0755148492), b = t >= 66 ? 1 : t <= 19 ? 0 : 0.543207 * Math.log(t - 10) - 1.196254;
     C.set([r, g, b].map(x => Math.pow(Math.min(1, Math.max(0, x)), 1.9) * light), i * 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aLight", new THREE.BufferAttribute(C, 3));
   SPX.stars = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { ...SPU, uPx: SPX.px = { value: 1 } }, vertexShader: `
-    attribute vec3 aLight; uniform mat3 uSky; uniform float uPx; uniform vec3 uMoon; varying vec3 vC; varying float vR;
+    attribute vec3 aLight; uniform mat3 uSky; uniform float uPx, uStarGain; uniform vec3 uMoon; varying vec3 vC; varying float vR;
     void main() { vec3 d = position * uSky; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.0); float l = max(aLight.r, max(aLight.g, aLight.b)), s = clamp(1.5 + 1.7 * pow(l, 0.30), 1.6, 5.4) * uPx;
-      vC = aLight * 7.0 / (s * s) * uPx * uPx; vC *= smoothstep(${(0.262 * size * Math.PI / 180).toFixed(5)}, ${(0.268 * size * Math.PI / 180).toFixed(5)}, acos(clamp(dot(d, normalize(uMoon)), -1.0, 1.0))); vR = s; gl_PointSize = s + 1.0; gl_Position = vec4(p.xy, p.w * 0.999999, p.w); }`,
+      vC = aLight * uStarGain / (s * s) * uPx * uPx; vC *= smoothstep(${(0.262 * size * Math.PI / 180).toFixed(5)}, ${(0.268 * size * Math.PI / 180).toFixed(5)}, acos(clamp(dot(d, normalize(uMoon)), -1.0, 1.0))); vR = s; gl_PointSize = s + 1.0; gl_Position = vec4(p.xy, p.w * 0.999999, p.w); }`,
     fragmentShader: `varying vec3 vC; varying float vR; ${SP_OUT} void main() { vec2 q = (gl_PointCoord - 0.5) * (vR + 1.0) / vR * 2.0; float a = exp(-3.2 * dot(q, q)); if (a < 0.01) discard; gl_FragColor = spOut(vC * a, 1.0); }` })); SPX.stars.frustumCulled = false; SPX.stars.renderOrder = -29; parent.add(SPX.stars);
 }
