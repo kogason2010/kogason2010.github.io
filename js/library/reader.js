@@ -20,7 +20,7 @@ LIB_SHELVES.forEach(s => {
   SECTIONS["lib_" + s.id] = {
     kicker: "Library · " + s.name.toLowerCase(), title: s.name,
     html: notes.length ? `<p>${notes.length === 1 ? "One project" : notes.length + " projects"} on this shelf.</p><div class="lib-notes">${notes.map(noteCard).join("")}</div>`
-      : `<p>Nothing on this shelf yet. New projects will appear on the lectern in front of the alcove.</p>`,
+      : `<p>Nothing on this shelf yet. New projects will appear on the table in front of the alcove.</p>`,
   };
 });
 const libraryFilters = [{ id: "", name: "All" }, ...LIB_SHELVES.filter(s => notesOn(s.id).length)];

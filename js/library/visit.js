@@ -1,7 +1,7 @@
 /* js/library/visit.js — The library as a place on the campus: drive through its doors to arrive in the reading room.
    Inside, the camera orbits the room's centre (look all the way round, zoom in toward an alcove, or out for the whole
-   room); warm light comes down through the oculus (a shaft with dust drifting in it) and from the desk lamps. The bronze doors lead back out.
-   The robots reading, shelving and minding the desk, and the things on the desks, are in life.js.
+   room). Sunlight comes in beams through the high windows, or moonlight with the lights off. The bronze doors lead back out.
+   The robots reading, shelving and minding the desk, and the things on the desks, are in life.js; the light is in light.js.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
