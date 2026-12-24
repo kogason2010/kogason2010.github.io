@@ -68,9 +68,9 @@ function buildGrass() {
   const wide = (k, p) => p.map((v, i) => (i % 3 ? v : v * k));
   ring(L.near, 0.0065 * L.wide, 0, [
     [2.6, 1, [-1, 0, 0, 1, 0, 0, -0.82, 0.4, 0, 0.82, 0.4, 0, -0.5, 0.75, 0, 0.5, 0.75, 0, 0, 1, 0], [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]],
-    [1.5, 0.72, wide(1.2, [-1, 0, 0, 1, 0, 0, -0.68, 0.58, 0, 0.68, 0.58, 0, 0, 1, 0]), [0, 1, 2, 1, 3, 2, 2, 3, 4]],
-    [0, 0.5, wide(1.75, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
-  ring(L.far, 0.021 * L.wide, L.near[1] - 2, [[2, 1, [-1, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]], [0, 0.62, wide(1.4, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
+    [1.5, 0.72, wide(1.5, [-1, 0, 0, 1, 0, 0, -0.68, 0.58, 0, 0.68, 0.58, 0, 0, 1, 0]), [0, 1, 2, 1, 3, 2, 2, 3, 4]],
+    [0, 0.55, wide(2.15, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
+  ring(L.far, 0.021 * L.wide, L.near[1] - 2, [[2, 1, [-1, 0, 0, 1, 0, 0, 0, 1, 0], [0, 1, 2]], [0, 0.62, wide(1.6, [-1, 0, 0, 1, 0, 0, 0, 1, 0]), [0, 1, 2]]]);
   function ring([n, half], width, inner, shapes) {
     const forms = shapes.map(([px, share, points, index]) => ({ px, share, blade: new THREE.Float32BufferAttribute(points, 3), up: new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3), order: new THREE.Uint16BufferAttribute(index, 1) }));
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), f = v => v.toFixed(4);
