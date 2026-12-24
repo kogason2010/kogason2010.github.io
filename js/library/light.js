@@ -116,7 +116,7 @@ function libBaked(r) {
 // Six small pictures from the middle of the room: all at once the first time, and one a frame when the lights have changed
 const LIB_SEEN = { rt: null, next: null, cam: null, side: 0, stale: true };
 function libLook() {
-  const S = LIB_SEEN, make = () => new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), first = !S.rt;
+  const S = LIB_SEEN, gl = renderer.getContext(), wide = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"), make = () => new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: wide ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), first = !S.rt;
   if (first) { S.cam = new THREE.CubeCamera(0.3, 60, make()); S.cam.position.set(0, 4.2, 0); S.cam.updateMatrixWorld(); S.next = S.cam.renderTarget; }
   if (S.stale) { S.side = 0; S.stale = false; }
   const T = renderer.getRenderTarget(), tm = renderer.toneMapping, A = renderer.shadowMap.autoUpdate, hid = [...LIBLIFE.live, LIBFX.centre].filter(o => o && o.visible), clear = renderer.autoClear;

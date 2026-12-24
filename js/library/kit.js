@@ -87,13 +87,13 @@ class LibParts {
   constructor() { this.by = new Map(); }
   add(m, g, M) { if (M) g = g.clone().applyMatrix4(M); if (!this.by.has(m)) this.by.set(m, []); this.by.get(m).push(g); return this; }
   board(m, w, h, d, x, y, z, o) { o = o || {}; return this.add(m, lkBoard(w, h, d, o.e), lkAt(x, y, z, o.ry, o.rx, o.rz)); }
-  // into each of `parents`, which share the shapes. o: { shadow: false: they cast none; solid: false: too small to matter to the light (js/library/light.js) }
+  // into each of `parents`, which share the shapes. o: { order: what's in front is drawn first, so that what it hides needn't be; shadow: false: they cast none; solid: false: too small to matter to the light (js/library/light.js) }
   build(parents, o) {
-    o = o || {}; const out = []; this.by.forEach((list, m) => { const g = lkJoin(list); [].concat(parents).forEach(p => { const q = new THREE.Mesh(g, m); q.castShadow = o.shadow !== false; q.receiveShadow = true; q.userData.keep = true; q.userData.solid = o.solid !== false; p.add(q); out.push(q); }); }); return out;
+    o = o || {}; const out = []; this.by.forEach((list, m) => { const g = lkJoin(list); [].concat(parents).forEach(p => { const q = new THREE.Mesh(g, m); q.castShadow = o.shadow !== false; q.receiveShadow = true; q.renderOrder = o.order || 0; q.userData.keep = true; q.userData.solid = o.solid !== false; p.add(q); out.push(q); }); }); return out;
   }
   // these for when you're within `near` metres, and `far`, the same made more plainly, for when you aren't (each parent by itself)
   twin(parents, far, near, o) {
-    const plain = far.build(parents, o), fine = this.build(parents, { shadow: false, solid: false }); fine.forEach(m => { m.visible = false; });
+    const plain = far.build(parents, o), fine = this.build(parents, { shadow: false, solid: false, order: o && o.order }); fine.forEach(m => { m.visible = false; });
     parents.forEach(p => { p.updateMatrixWorld(true); const c = new THREE.Vector3(0, 0, p.position.lengthSq() ? 0 : -LIB.R).applyMatrix4(p.matrixWorld); LIBFX.twins.push({ x: c.x, z: c.z, near, on: false, plain: plain.filter(m => m.parent === p), fine: fine.filter(m => m.parent === p) }); });
   }
   // the same thing in many places: matrices
@@ -108,7 +108,7 @@ class LibParts {
     c.set = (i, M) => { at[i] = M.clone(); spot[i].setFromMatrixPosition(M); key[i] = 9; };
     c.sort = (f, eye) => {
       let same = true; for (let i = 0; i < n; i++) { _lkS.center.copy(spot[i]); _lkS.center.y += o.up || 0; _lkS.radius = o.r; const d = eye.distanceTo(_lkS.center), k = !f.intersectsSphere(_lkS) ? 2 : d < o.near * (key[i] === 0 ? 1.1 : 1) ? 0 : 1; if (k !== key[i]) { key[i] = k; same = false; } } if (same) return;
-      const L = [[], [], []]; for (let i = 0; i < n; i++) L[key[i]].push(i); c.n = L[0].length; c.k = L[1].length; const put = (q, l) => { l.forEach((i, j) => q.setMatrixAt(j, at[i])); q.instanceMatrix.needsUpdate = true; }; plain.forEach(q => put(q, [...L[1], ...L[0], ...L[2]])); if (c.n) fine.forEach(q => put(q, L[0]));
+      const L = [[], [], []]; for (let i = 0; i < n; i++) L[key[i]].push(i); L.forEach(l => l.sort((a, b) => eye.distanceToSquared(spot[a]) - eye.distanceToSquared(spot[b]))); c.n = L[0].length; c.k = L[1].length; const put = (q, l) => { l.forEach((i, j) => q.setMatrixAt(j, at[i])); q.instanceMatrix.needsUpdate = true; }; plain.forEach(q => put(q, [...L[1], ...L[0], ...L[2]])); if (c.n) fine.forEach(q => put(q, L[0]));
     };
     LIBFX.crowds.push(c); return c;
   }
