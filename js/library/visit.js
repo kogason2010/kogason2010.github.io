@@ -10,7 +10,7 @@ let libraryBuilt = false;
 
 // what moves about in here, for the kept shadows (js/core/shadows.js)
 function libMovers() { return [...LIBLIFE.live.map(o => ({ o, r: 1.5, up: 0.8 })), { o: LIBFX.centre, r: 1.9, up: 1.2 }]; }
-const LIB_VIEW = { pos: new THREE.Vector3(0, 8.2, -12.2), tgt: new THREE.Vector3(0, 2.6, 1.5), minD: 3.5, maxD: 21 };
+const LIB_VIEW = { pos: new THREE.Vector3(0, 5.8, -12.2), tgt: new THREE.Vector3(0, 4.8, 1.5), minD: 3.5, maxD: 21 };
 // narrow screens get a wider field of view (about 80° across where it fits) and a higher, further starting view
 const libAspect = () => stage.clientWidth / Math.max(1, stage.clientHeight);
 const libFov = () => Math.min(78, Math.max(55, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(40)) / libAspect()))));
@@ -38,7 +38,7 @@ function buildLibrary() {
   libHot.forEach(addHotButton);
 }
 function libHomeView() {
-  const a = libAspect(), pos = a < 0.8 ? new THREE.Vector3(0, 15.5, -11.6) : a < 1.25 ? new THREE.Vector3(0, 11.5, -12.2) : LIB_VIEW.pos;
+  const a = libAspect(), pos = LIB_VIEW.pos.clone(); pos.y = a < 0.8 ? 9.0 : a < 1.25 ? 7.4 : pos.y;
   camera.fov = libFov(); camera.updateProjectionMatrix();
   camera.position.copy(pos); controls.target.copy(LIB_VIEW.tgt); camera.lookAt(LIB_VIEW.tgt); controls.minDistance = LIB_VIEW.minD;
   libClampCamera();
@@ -52,7 +52,7 @@ PLACES.library = {
     Object.assign(controls, { minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity, minPolarAngle: 0.3, maxPolarAngle: 1.52, maxDistance: LIB_VIEW.maxD });
     camera.fov = libFov(); camera.far = 200; camera.updateProjectionMatrix();
     bgGroup.visible = false;
-    if (LIB_ON) { Object.assign(sun.shadow.camera, { left: -17.5, right: 17.5, top: 17, bottom: -14, near: 10, far: 72 }); shadowRes(QUALITY === "high" ? 3072 : LIGHT ? 1536 : 2048); sun.shadow.bias = -0.0009; LIBFX.sunFrom = null; libNight = -1; keepShadows({ root: library, moving: libMovers() }); libLight(0); LIB_SEEN.stale = true; }
+    if (LIB_ON) { Object.assign(sun.shadow.camera, { left: -18.4, right: 18.4, top: 17, bottom: -14, near: 10, far: 72 }); shadowRes(QUALITY === "high" ? 3072 : LIGHT ? 1536 : 2048); sun.shadow.bias = -0.0009; LIBFX.sunFrom = null; libNight = -1; keepShadows({ root: library, moving: libMovers() }); libLight(0); LIB_SEEN.stale = true; }
     else { sun.position.set(3, 40, 5); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 10, far: 60 }); }
     sun.shadow.camera.updateProjectionMatrix(); LIB_VIEW.finished = true;
     hemi.color.setHex(0xfff1dc); hemi.groundColor.setHex(0x8a6a4a);

@@ -338,7 +338,7 @@ function buildLibraryRoom() {
     q.build(library, { solid: false }); const gm = new THREE.Mesh(lkJoin(G), LIBFX.globeM = libGlow([1.5, 1.15, 0.72], [4.6, 3.2, 1.65])); gm.userData.keep = true; library.add(gm);
     // nothing outside the walls is built, so this keeps the sun out everywhere but the windows
     const sh = new LibParts(), hole = new THREE.Shape(), X = 7.2; hole.moveTo(-X, -1); hole.lineTo(X, -1); hole.lineTo(X, 26); hole.lineTo(-X, 26); hole.lineTo(-X, -1); hole.holes.push(lkArchPath(new THREE.Path(), LIB_WIN.w / 2 + 0.1, LIB_WIN.y0 - 0.1, LIB_WIN.spring)); const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-    sh.add(dark, new THREE.ShapeGeometry(hole, 20).translate(0, 0, -LIB_WIN.r - 0.35)); sh.build(bays).forEach(m => { m.receiveShadow = false; m.userData.solid = false; m.renderOrder = 50; }); const lid = new THREE.Mesh(new THREE.CircleGeometry(18, 24).rotateX(-Math.PI / 2).translate(0, 25.5, 0), dark); lid.castShadow = lid.userData.keep = true; library.add(lid);
+    sh.add(dark, new THREE.ShapeGeometry(hole, 20).translate(0, 0, -LIB_WIN.r - 0.35)); sh.add(dark, new THREE.PlaneGeometry(14.8, 7.9).translate(0, 2.9, -18.1)); sh.add(dark, new THREE.PlaneGeometry(14.8, 3.2).rotateX(-Math.PI / 2).translate(0, 6.8, -16.5)); sh.build(bays).forEach(m => { m.receiveShadow = false; m.userData.solid = false; m.renderOrder = 50; }); const lid = new THREE.Mesh(new THREE.CircleGeometry(18, 24).rotateX(-Math.PI / 2).translate(0, 25.5, 0), dark); lid.castShadow = lid.userData.keep = true; library.add(lid);
   }
 
   /* ---- the alcoves: vaulted, lined with books, a lamp over every shelf and the emblem above ---- */

@@ -75,11 +75,12 @@ test("a stalled room releases navigation and a late response cannot move the vis
   assert.ok(!ctx.worldBusy);
   assert.equal(canceled, 1);
   assert.match(status.textContent, /try again/);
-  pending.forEach(finish => finish());
-  await new Promise(setImmediate);
+  const arrive = async () => { pending.splice(0).forEach(finish => finish()); await new Promise(setImmediate); };
+  await arrive();
   assert.equal(moved, 0);
   visit();
   await new Promise(setImmediate);
+  await arrive();   // (the library's scripts come in two lots, the second once the first is in)
   assert.equal(moved, 1);
   assert.ok(status.hidden);
 });
