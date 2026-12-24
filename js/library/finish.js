@@ -27,12 +27,15 @@ if (LIBFIN.ok) {
     void main() { float z = Z(texture2D(tD, vUv).x), s = 0.0, w = 0.0; for (int i = -5; i <= 5; i ++) { vec2 u = vUv + uDir * float(i); float k = exp(-float(i * i) / 14.0) * exp(-abs(Z(texture2D(tD, u).x) - z) / (0.06 * z)); s += texture2D(tC, u).r * k; w += k; } gl_FragColor = vec4(vec3(s / w), 1.0); }`, { tC: val(null), tD: val(main.depthTexture), uDir: val(new THREE.Vector2()), uNear: val(0.1), uFar: val(100) });
   const spread = pass(`uniform sampler2D tC; uniform vec2 uDir; uniform float uCut; varying vec2 vUv;
     void main() { vec3 s = vec3(0.0); float w = 0.0; for (int i = -8; i <= 8; i ++) { float k = exp(-float(i * i) / 26.0); vec3 c = min(texture2D(tC, vUv + uDir * float(i)).rgb, vec3(9.0)); float l = max(c.r, max(c.g, c.b)); s += c * max(0.0, l - uCut) / max(l, 1e-3) * k; w += k; } gl_FragColor = vec4(s / w, 1.0); }`, { tC: val(null), uDir: val(new THREE.Vector2()), uCut: val(0) });
-  const last = pass(`uniform sampler2D tC, tAO, tAir, tG1, tG2; uniform vec3 uSunC; uniform float uExposure, uAO, uAir; varying vec2 vUv; ${LOOK_GLSL}
+  const last = pass(`uniform sampler2D tC, tAO, tAir, tG1, tG2, tD; uniform vec2 uPx; uniform float uNear, uFar; uniform vec3 uSunC; uniform float uExposure, uAO, uAir; varying vec2 vUv; ${LOOK_GLSL}
+    float Z(vec2 u) { return (uNear * uFar) / (uFar - (uFar - uNear) * texture2D(tD, u).x); }
+    // the beams were drawn at half size: take them from whichever neighbours are as far off as this pixel is
+    float air() { float z = Z(vUv), s = 0.0, w = 1e-4; for (int i = 0; i < 5; i ++) { vec2 o = i == 0 ? vec2(0.0) : i == 1 ? vec2(1.5, 0.5) : i == 2 ? vec2(-0.5, 1.5) : i == 3 ? vec2(-1.5, -0.5) : vec2(0.5, -1.5), u = vUv + o * uPx; float k = exp(-abs(Z(u) - z) / (0.04 * z)) + 1e-3; s += texture2D(tAir, u).r * k; w += k; } return s / w; }
     void main() {
       vec3 c = texture2D(tC, vUv).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); if (uAO > 0.0) c *= mix(vec3(1.0), pow(vec3(texture2D(tAO, vUv).r), vec3(0.88, 1.0, 1.12)), uAO * (1.0 - 0.6 * smoothstep(0.5, 2.0, l)));
-      c += uSunC * texture2D(tAir, vUv).r * uAir + texture2D(tG1, vUv).rgb * 0.16 + texture2D(tG2, vUv).rgb * 0.13; vec2 v = vUv - 0.5; c *= 1.0 - 0.42 * dot(v, v);
+      c += (uAir > 0.0 ? uSunC * air() * uAir : vec3(0.0)) + texture2D(tG1, vUv).rgb * 0.16 + texture2D(tG2, vUv).rgb * 0.13; vec2 v = vUv - 0.5; c *= 1.0 - 0.42 * dot(v, v);
       c = lookFinish(c, uExposure); c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0);
-    }`, { tC: val(main.texture), tAO: val(null), tAir: val(airA.texture), tG1: val(g4b.texture), tG2: val(g16b.texture), uSunC: val(new THREE.Color()), uExposure: val(1), uAO: val(0.9), uAir: val(0.012) });
+    }`, { tC: val(main.texture), tAO: val(null), tAir: val(airA.texture), tD: val(main.depthTexture), uPx: val(new THREE.Vector2()), uNear: val(0.1), uFar: val(100), tG1: val(g4b.texture), tG2: val(g16b.texture), uSunC: val(new THREE.Color()), uExposure: val(1), uAO: val(0.9), uAir: val(0.012) });
   // dust turning over in the beams: each speck shows only while the sun is on it
   {
     const n = QUALITY === "high" ? 1500 : 600, R = seeded(404), P = new Float32Array(n * 3), K = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const r = Math.sqrt(R()) * 13.2, a = R() * 6.2832; P.set([Math.cos(a) * r, 0.4 + R() * 13, Math.sin(a) * r], i * 3); K.set([R(), R()], i * 2); }
@@ -57,7 +60,7 @@ if (LIBFIN.ok) {
     } last.uniforms.uAir.value = air ? LIBFIN.air || 0.0085 : 0;
     fit(g4a, W >> 2, H >> 2); fit(g4b, W >> 2, H >> 2); fit(g16a, W >> 4, H >> 4); fit(g16b, W >> 4, H >> 4);
     mu.tC.value = main.texture; mu.uCut.value = 1.1; mu.uDir.value.set(4 / W, 0); draw(spread, g4a); mu.tC.value = g4a.texture; mu.uCut.value = 0; mu.uDir.value.set(0, 4 / H); draw(spread, g4b); mu.tC.value = g4b.texture; mu.uDir.value.set(16 / W, 0); draw(spread, g16a); mu.tC.value = g16a.texture; mu.uDir.value.set(0, 16 / H); draw(spread, g16b);
-    last.uniforms.uExposure.value = libExposure(); draw(last, null); renderer.info.autoReset = true;
+    last.uniforms.uExposure.value = libExposure(); last.uniforms.uPx.value.set(1 / W, 1 / H); last.uniforms.uNear.value = camera.near; last.uniforms.uFar.value = camera.far; draw(last, null); renderer.info.autoReset = true;
   };
   // the room, upside down below the floor (as the lab's own floor does it: js/lab/light.js)
   const M = { rt: null, cam: new THREE.PerspectiveCamera() };

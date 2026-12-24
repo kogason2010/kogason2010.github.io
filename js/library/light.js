@@ -14,14 +14,14 @@ const LIB_DAY = { sky: [22, 27.5, 35], ring: [9.5, 6.6, 3.7], shelf: [38, 25.5, 
 const LIB_NIGHT = { sky: [0.9, 1.5, 3.0], ring: [10.5, 7.0, 3.5], shelf: [38, 24, 11.5], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
 const LBU = {   // shared by every material in the library
   uAir: { value: null }, uTop: { value: new THREE.Vector4(1, 1, 1, 1) }, uDirA: { value: null }, uDirB: { value: null }, uReady: { value: 0 }, uSky: { value: new THREE.Color() }, uRing: { value: new THREE.Color() }, uShelf: { value: new THREE.Color() }, uDeskL: { value: new THREE.Color() }, uLampL: { value: new THREE.Color() },
-  uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
+  uRoom: { value: null }, uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
 };
 let libNight = -1;   // 0 by day, 1 with the lights off
 
 const LIB_LIGHT_GLSL = `
 precision highp sampler3D;
 varying vec3 vLibP; varying vec2 vLibQ;
-uniform sampler3D uAir, uDirA, uDirB; uniform float uReady; uniform vec4 uTop; uniform vec3 uSky, uRing, uShelf, uDeskL, uLampL, uFloorL, uSpotL; uniform vec4 uSpot; uniform sampler2D uNoise;
+uniform sampler3D uAir, uDirA, uDirB; uniform samplerCube uRoom; uniform float uReady; uniform vec4 uTop; uniform vec3 uSky, uRing, uShelf, uDeskL, uLampL, uFloorL, uSpotL; uniform vec4 uSpot; uniform sampler2D uNoise;
 // the soft light at p, for a surface facing n: the bays are all alike, and each is the mirror of itself down the middle
 vec3 libAir(vec3 p, vec3 n) {
   p += n * 0.17; float a = atan(p.z, p.x), r = length(p.xz), f = a - floor(a / 0.78539816 + 0.5) * 0.78539816, s = f < 0.0 ? -1.0 : 1.0;
@@ -46,8 +46,10 @@ vec3 libLamps(vec3 p, vec3 n) {
 // a reflection as seen from p, looked up in a picture taken from the middle of the room: where the ray meets the wall, the floor or the dome
 vec3 libInRoom(vec3 r) {
   float A = dot(r.xz, r.xz) + 1e-5, B = dot(vLibP.xz, r.xz), C = dot(vLibP.xz, vLibP.xz) - 210.0, t = (-B + sqrt(max(0.0, B * B - A * C))) / A; float y = r.y > 0.0 ? (19.5 - vLibP.y) / r.y : vLibP.y / max(1e-4, -r.y);
-  return normalize(vLibP + r * max(0.05, min(t, y)) - vec3(0.0, 4.2, 0.0));
-}`;
+  return vLibP + r * max(0.05, min(t, y)) - vec3(0.0, 4.2, 0.0);
+}
+// how the room looks in a surface this rough: its smaller and smaller copies are blurrier and blurrier
+vec3 libShine(vec3 r, float rough) { return textureLod(uRoom, libInRoom(r), clamp(${LIGHT ? "7.4" : "8.4"} + 2.0 * log2(max(rough, 0.05)), 0.0, ${LIGHT ? "6.0" : "7.0"})).rgb; }`;
 // what a material does with it. o.surf: GLSL from js/library/kit.js that works out the surface itself (else its own colour and maps are kept)
 function libLit(m, o) {
   if (!LIB_ON || !m.isMeshStandardMaterial || m.userData.libLit) return m; o = o || {}; m.userData.libLit = true; const was = m.onBeforeCompile, own = m.hasOwnProperty("onBeforeCompile"), wasKey = m.customProgramCacheKey();
@@ -59,14 +61,12 @@ function libLit(m, o) {
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp( rough, 0.05, 1.0 );").replace("#include <metalnessmap_fragment>", "float metalnessFactor = metal;");
     if (o.bump) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       { vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), a = cross( py, normal ), b = cross( normal, px ); float det = dot( px, a ), near = clamp( 0.012 / max( length( px ), 1e-6 ), 0.0, 1.0 ); normal = normalize( abs( det ) * normal - sign( det ) * near * ( dFdx( bump ) * a + dFdy( bump ) * b ) ); }`);
-    f = f.replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace("reflectVec = inverseTransformDirection( reflectVec, viewMatrix );", "reflectVec = libInRoom( inverseTransformDirection( reflectVec, viewMatrix ) );"))
-      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
-        { vec3 ln = normalize( inverseTransformDirection( geometry.normal, viewMatrix ) ), soft = libAir( vLibP, ln ); irradiance += PI * ( soft + libLamps( vLibP, ln ) );
-          iblIrradiance = vec3( 0.0 ); float lum = dot( soft, vec3( 0.3, 0.6, 0.1 ) ); radiance *= mix( 0.30, 1.0, smoothstep( 0.0, dot( uShelf * 0.010 + uSky * 0.010 + uRing * 0.012, vec3( 0.3, 0.6, 0.1 ) ) * 1.2, lum ) ); ${o.mirror ? "float glossy = 1.0; " + o.mirror : ""} }`);
+    f = f.replace("#include <lights_fragment_maps>", `{ vec3 ln = normalize( inverseTransformDirection( geometry.normal, viewMatrix ) ), soft = libAir( vLibP, ln ); irradiance += PI * ( soft + libLamps( vLibP, ln ) );
+          float lum = dot( soft, vec3( 0.3, 0.6, 0.1 ) ); ${o.dull ? "radiance = soft * 0.6;" : "radiance = libShine( inverseTransformDirection( normalize( mix( reflect( - geometry.viewDir, geometry.normal ), geometry.normal, material.specularRoughness * material.specularRoughness ) ), viewMatrix ), material.specularRoughness );"} radiance *= mix( 0.30, 1.0, smoothstep( 0.0, dot( uShelf * 0.010 + uSky * 0.010 + uRing * 0.012, vec3( 0.3, 0.6, 0.1 ) ) * 1.2, lum ) ); ${o.mirror ? "float glossy = 1.0; " + o.mirror : ""} }`);
     if (o.after) f = f.replace("#include <aomap_fragment>", o.after + "\n#include <aomap_fragment>");
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => "lib" + (o.key || "") + (o.bump ? "b" : "") + (own ? wasKey + was.toString().length : ""); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => "lib" + (o.key || "") + (o.dull ? "d" : "") + (o.bump ? "b" : "") + (own ? wasKey + was.toString().length : ""); m.needsUpdate = true; return m;
 }
 
 /* ---- working it out ---- */
@@ -105,12 +105,12 @@ function libBaked(r) {
 }
 
 /* ---- the room, as polished things see it ---- */
-const LIB_SEEN = { rt: null, cam: null, pm: null, env: null, stale: true };
-function libLook() {   // six small pictures from the middle of the room, blurred for each roughness
-  const S = LIB_SEEN; if (!S.rt) { S.rt = new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); S.cam = new THREE.CubeCamera(0.3, 60, S.rt); S.cam.position.set(0, 4.2, 0); S.pm = new THREE.PMREMGenerator(renderer); }
-  const T = renderer.getRenderTarget(), tm = renderer.toneMapping, env = scene.environment, A = renderer.shadowMap.autoUpdate, hid = [...LIBLIFE.live, LIBFX.centre].filter(o => o && o.visible), clear = renderer.autoClear;
-  hid.forEach(o => { o.visible = false; }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false; S.cam.update(renderer, scene); renderer.shadowMap.autoUpdate = A;
-  const was = S.env; S.env = S.pm.fromCubemap(S.rt.texture); if (was) was.dispose(); scene.environment = S.env.texture; hid.forEach(o => { o.visible = true; }); renderer.toneMapping = tm; renderer.setRenderTarget(T); renderer.autoClear = clear; S.stale = false;
+const LIB_SEEN = { rt: null, cam: null, stale: true };
+function libLook() {   // six small pictures from the middle of the room
+  const S = LIB_SEEN; if (!S.rt) { S.rt = new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); S.cam = new THREE.CubeCamera(0.3, 60, S.rt); S.cam.position.set(0, 4.2, 0); }
+  const T = renderer.getRenderTarget(), tm = renderer.toneMapping, A = renderer.shadowMap.autoUpdate, hid = [...LIBLIFE.live, LIBFX.centre].filter(o => o && o.visible), clear = renderer.autoClear;
+  hid.forEach(o => { o.visible = false; }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false; LBU.uRoom.value = null; S.cam.update(renderer, scene); renderer.shadowMap.autoUpdate = A;
+  LBU.uRoom.value = S.rt.texture; hid.forEach(o => { o.visible = true; }); renderer.toneMapping = tm; renderer.setRenderTarget(T); renderer.autoClear = clear; S.stale = false;
 }
 
 /* ---- each frame ---- */

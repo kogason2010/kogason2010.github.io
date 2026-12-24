@@ -61,7 +61,7 @@ PLACES.library = {
   leave(done) { closeReader(); animateCamera(new THREE.Vector3(0, 3.2, -6), new THREE.Vector3(0, 2.4, -16), 1.4, done); },
   exit() {
     if (libSaved) Object.assign(controls, { minAzimuthAngle: libSaved.minA, maxAzimuthAngle: libSaved.maxA, minPolarAngle: libSaved.minP, maxPolarAngle: libSaved.maxP, maxDistance: libSaved.maxD });
-    controls.minDistance = 8; bgGroup.visible = true; scene.environment = null; keepShadows(null); shadowRes(LIGHT ? 1024 : 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0;
+    controls.minDistance = 8; bgGroup.visible = true; keepShadows(null); shadowRes(LIGHT ? 1024 : 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0;
   },
 };
 // while inside: light levels follow the Lights switch, desk lamps glow brighter at night; the view follows the window size

@@ -11,7 +11,7 @@ const LIB = { R: 14, T: 1.0, H: 14.5, GAL: 7.0, ENT: 6, ARCH_W: 5.6, ARCH_SPRING
 const LIB_WIN = { r: 16.3, w: 4.4, y0: 9.55, spring: 10.9, top: 13.1 };          // the windows over the gallery
 const LIB_DOME = { r: 14.6, y: 14.5, h: 9.4, eye: 2.4 };                          // it springs from here; eye: the round window at its top
 const LIB_RING = { r: 4.6, y: 12.7 };                                             // the ring of lamps
-const LIBFX = { lamps: null, glow: [], crowds: [], pane: null, centre: null, sunFrom: null };
+const LIBFX = { lamps: null, glow: [], crowds: [], twins: [], pane: null, centre: null, sunFrom: null };
 const libBayAngle = k => k * Math.PI / 4;                                         // outward normal (cos θ, 0, sin θ)
 const libBayDir = k => new THREE.Vector3(Math.cos(libBayAngle(k)), 0, Math.sin(libBayAngle(k)));
 const libDomeY = r => LIB_DOME.y + LIB_DOME.h * Math.sqrt(Math.max(0, 1 - r * r / (LIB_DOME.r * LIB_DOME.r)));
@@ -135,8 +135,8 @@ function libSpineTex() {
   }, W, H); t.encoding = THREE.LinearEncoding; t.anisotropy = LIGHT ? 2 : 8; return t;
 }
 // one book: its rounded back towards +z, 1 by 1 by 1. Along its back the first of its coordinates runs 0 to 1; on the boards it's 2, on the pages 3
-function libBookGeo() {
-  const n = QUALITY === "high" ? 4 : LIGHT ? 1 : 2, P = [], N = [], U = [], X = [], quad = (a, b, c, d, nn, uv) => { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); nn.forEach(q => N.push(...q)); uv.forEach(q => U.push(...q)); X.push(o, o + 1, o + 2, o, o + 2, o + 3); }, front = i => { const t = i / n * 2 - 1; return [t * 0.5, 0.5 - 0.10 * t * t, t * 0.75]; };
+function libBookGeo(plain) {
+  const n = plain ? 1 : QUALITY === "high" ? 4 : LIGHT ? 1 : 2, P = [], N = [], U = [], X = [], quad = (a, b, c, d, nn, uv) => { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); nn.forEach(q => N.push(...q)); uv.forEach(q => U.push(...q)); X.push(o, o + 1, o + 2, o, o + 2, o + 3); }, front = i => { const t = i / n * 2 - 1; return [t * 0.5, 0.5 - 0.10 * t * t, t * 0.75]; };
   for (let i = 0; i < n; i++) { const [x0, z0, a] = front(i), [x1, z1, b] = front(i + 1), f = v => [Math.sin(v * 0.9), 0, Math.cos(v * 0.9)]; quad([x0, -0.5, z0], [x1, -0.5, z1], [x1, 0.5, z1], [x0, 0.5, z0], n > 1 ? [f(a), f(b), f(b), f(a)] : [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]], [[i / n, 0], [(i + 1) / n, 0], [(i + 1) / n, 1], [i / n, 1]]); }
   const u = [[2, 0], [2, 0], [2, 1], [2, 1]], p = [[3, 0], [3, 0], [3, 1], [3, 1]], z = 0.4; quad([0.5, -0.5, z], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, z], Array(4).fill([1, 0, 0]), u); quad([-0.5, -0.5, -0.5], [-0.5, -0.5, z], [-0.5, 0.5, z], [-0.5, 0.5, -0.5], Array(4).fill([-1, 0, 0]), u); quad([-0.5, 0.5, z], [0.5, 0.5, z], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5], Array(4).fill([0, 1, 0]), p);
   return lkGeo(P, N, U, X);
@@ -165,7 +165,12 @@ function libBookRow(list, R, M, x0, x1, y, z, tall, deep) {
 function libBooks(parent, list, solid) {
   if (!list.length) return null; const g = libBookGeo().clone(), a = new Float32Array(list.length * 4), im = new THREE.InstancedMesh(g, libBookM(), list.length), c = new THREE.Color(), box3 = new THREE.Box3(), p = new THREE.Vector3();
   list.forEach((b, i) => { im.setMatrixAt(i, b.m); c.setHex(b.c); a.set([Math.pow(c.r, 1.75) * b.v, Math.pow(c.g, 1.75) * b.v, Math.pow(c.b, 1.75) * b.v, b.k], i * 4); box3.expandByPoint(p.setFromMatrixPosition(b.m)); });
-  g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = box3.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.4; im.castShadow = false; im.receiveShadow = true; im.frustumCulled = true; im.userData.keep = true; im.userData.cull = true; im.userData.solid = !!solid; parent.add(im); LIBFX.bookCount = (LIBFX.bookCount || 0) + list.length; return im;
+  g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = box3.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.4; im.castShadow = false; im.receiveShadow = true; im.frustumCulled = true; im.userData.keep = true; im.userData.cull = true; im.userData.solid = !!solid; parent.add(im);
+  if (!LIGHT) {   // flat-backed ones for further off
+    const f = libBookGeo(true), far = new THREE.InstancedMesh(f, im.material, list.length); f.setAttribute("aBook", g.attributes.aBook); f.boundingSphere = g.boundingSphere; far.instanceMatrix = im.instanceMatrix; far.receiveShadow = true; Object.assign(far.userData, { keep: true, cull: true }); parent.add(far); im.visible = false;
+    parent.updateMatrixWorld(true); const at = g.boundingSphere.center.clone().applyMatrix4(parent.matrixWorld); LIBFX.twins.push({ x: at.x, z: at.z, near: 7, on: false, plain: [far], fine: [im] });
+  }
+  LIBFX.bookCount = (LIBFX.bookCount || 0) + list.length; return im;
 }
 // A bookcase: w wide and h tall, its back to −z, standing at M in its bay: plinth, fluted uprights, shelves, cornice
 function libBookcase(parts, books, R, M, w, h, o) {
@@ -236,6 +241,7 @@ function libDome(parts, roses) {
 }
 // a gilded rose, one metre across, facing +z
 function libRose() {
+  if (LK.d < 0.45) { const P = [0, 0, 0.13], X = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 0.30 : 0.52; P.push(Math.sin(a) * r, Math.cos(a) * r, i % 2 ? 0.02 : 0.09); X.push(0, (i + 1) % 16 + 1, i + 1); } const g = lkGeo(P, new Array(P.length).fill(0), P.flatMap((_, i) => i % 3 ? [] : [P[i], P[i + 1]]), X), f = g.toNonIndexed(); f.computeVertexNormals(); return f; }   // (from far below)
   const L = [lkTurn([[0.17, 0], [0.16, 0.07], [0.10, 0.12], [0.001, 0.13]], 12).applyMatrix4(lkAt(0, 0, 0.05, 0, Math.PI / 2))], petal = (n, r, w, z) => { for (let i = 0; i < n; i++) L.push(lkSheet(LIGHT ? 2 : 4, LIGHT ? 2 : 4, (u, v) => { const s = u * 2 - 1, q = Math.sin(Math.min(1, v * 0.86 + 0.12) * Math.PI) * w; return [s * q, 0.10 + v * r, z + 0.10 * Math.sin(v * 2.6) - 0.06 * s * s]; }).applyMatrix4(lkAt(0, 0, 0, 0, 0, i / n * Math.PI * 2 + z * 3))); };
   petal(8, 0.42, 0.19, 0); petal(8, 0.26, 0.13, 0.06); return lkJoin(L);
 }
@@ -277,7 +283,7 @@ function buildLibraryRoom() {
 
   /* ---- what every bay has: the wall with its two arches, the gallery, the window ---- */
   {
-    const p = new LibParts(), s = new THREE.Shape(), x = side / 2 + 0.42, z = -R; s.moveTo(-x, -0.3); s.lineTo(x, -0.3); s.lineTo(x, LIB.H); s.lineTo(-x, LIB.H); s.lineTo(-x, -0.3);
+    const z = -R, make = () => { const p = new LibParts(), s = new THREE.Shape(), x = side / 2 + 0.42; s.moveTo(-x, -0.3); s.lineTo(x, -0.3); s.lineTo(x, LIB.H); s.lineTo(-x, LIB.H); s.lineTo(-x, -0.3);
     s.holes.push(lkArchPath(new THREE.Path(), LIB.ARCH_W / 2, -0.15, LIB.ARCH_SPRING), lkArchPath(new THREE.Path(), LIB.UP_W / 2, LIB.UP_Y0 - 0.05, LIB.UP_SPRING)); p.add(M.cream, lkPlate(s, T, z));
     // round the arches: three steps of white marble with a gold bead, a scroll at the top
     const mould = k => [[0.46 * k, 0], [0.46 * k, 0.12], [0.43 * k, 0.15], [0.38 * k, 0.15], [0.35 * k, 0.11], [0.24 * k, 0.11], [0.24 * k, 0.075], [0.12 * k, 0.075], [0.12 * k, 0.04], [0, 0.04], [0, -0.02]], bead = k => lkArc(0.30 * k, 0.105, 0.030, 0, 180, 5);
@@ -302,7 +308,7 @@ function buildLibraryRoom() {
     // the great cornice under the dome, with a blue and gold band and a row of brackets; lamps hide along its top
     p.add(M.white, lkRun([[0, 13.42], [0.06, 13.42], [0.06, 13.52], [0.10, 13.53], [0.10, 13.62], [0.13, 13.66], [0.08, 13.68]], R)); p.add(M.white, lkRun([[0.08, 14.06], [0.12, 14.08], [0.16, 14.14], [0.52, 14.16], [0.52, 14.26], ...lkArc(0.54, 14.38, 0.12, -80, 20, 5), [0.70, 14.44], [0.70, 14.50]], R)); p.add(M.gold, lkRun([[0.135, 13.64], ...lkArc(0.13, 13.665, 0.024, -60, 60, 3), [0.13, 13.69]], R)); p.add(M.gold, lkRun([[0.525, 14.17], [0.55, 14.17], [0.55, 14.20], [0.525, 14.20]], R));
     const br = libBracket(0.20, 0.36, 0.12); for (let i = 0; i < 17; i++) p.add(M.white, br, lkAt((i - 8) * 0.655, 13.96, z + 0.12));
-    p.build(bays);
+    return p; }, plain = lkFar(make); make().twin(bays, plain, 7);
     const fr = new LibParts(); M.frieze = libLit(new THREE.MeshStandardMaterial({ map: libFriezeTex(), roughness: 0.45, metalness: 0.25 })); { const g = lkRun([[0.082, 13.68], [0.082, 14.06]], R), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 0.76, u.getY(i) / 0.38); fr.add(M.frieze, g); } fr.build(bays, { shadow: false });
     // the window's own wall, set back, the vault in front of it, and a low bookcase under it
     const w = new LibParts(), panes = [], ws = new THREE.Shape(), bx = LIB.UP_W / 2 + 0.3; ws.moveTo(-bx, 7); ws.lineTo(bx, 7); ws.lineTo(bx, 13.8); ws.lineTo(-bx, 13.8); ws.lineTo(-bx, 7); ws.holes.push(lkArchPath(new THREE.Path(), LIB_WIN.w / 2, LIB_WIN.y0, LIB_WIN.spring)); w.add(M.cream, lkPlate(ws, 0.3, -LIB_WIN.r + 0.0));
@@ -312,12 +318,12 @@ function buildLibraryRoom() {
 
   /* ---- the columns, in pairs at the corners, downstairs and up, and what stands behind them ---- */
   {
-    const p = new LibParts(), Rv = R / Math.cos(Math.PI / 8), at = [];
+    const Rv = R / Math.cos(Math.PI / 8), make = () => { const p = new LibParts();
     [-0.66, 0.66].forEach(o => { p.board(M.white, 0.98, 0.72, 0.98, o, 0.36, 0); p.board(M.white, 1.04, 0.10, 1.04, o, 0.05, 0); p.board(M.white, 1.04, 0.08, 1.04, o, 0.76, 0); p.board(M.red, 0.66, 0.42, 1.0, o, 0.38, 0, { e: 0.004 }); p.board(M.red, 1.0, 0.42, 0.66, o, 0.38, 0, { e: 0.004 }); libColumn(p, M.red, 0.315, 6.22 - 0.80, lkAt(o, 0.80, 0)); libColumn(p, M.green, 0.25, 13.42 - 7.98, lkAt(o * 0.92, 7.98, 0)); p.board(M.white, 0.80, 0.90, 0.80, o * 0.92, 7.53, 0); });
     p.board(M.white, 2.1, 0.62, 0.76, 0, 13.73, 0); p.board(M.white, 2.3, 0.30, 0.98, 0, 14.28, 0.02);
     // a flat pillar of cream marble behind each pair, right up
     p.board(M.cream, 2.3, 5.42, 0.4, 0, 3.51, -0.72); p.board(M.cream, 2.1, 6.4, 0.4, 0, 10.3, -0.72);
-    const groups = []; for (let k = 0; k < 8; k++) { const a = libBayAngle(k) + Math.PI / 8, g = new THREE.Group(); g.position.set(Math.cos(a) * (Rv - 1.10), 0, Math.sin(a) * (Rv - 1.10)); g.rotation.y = -a - Math.PI / 2; library.add(g); groups.push(g); } p.build(groups);
+    return p; }, plain = lkFar(make), groups = []; for (let k = 0; k < 8; k++) { const a = libBayAngle(k) + Math.PI / 8, g = new THREE.Group(); g.position.set(Math.cos(a) * (Rv - 1.10), 0, Math.sin(a) * (Rv - 1.10)); g.rotation.y = -a - Math.PI / 2; library.add(g); groups.push(g); } make().twin(groups, plain, 7);
   }
 
   /* ---- the dome, the glass at its top, the ledge it springs from, the ring of lamps ---- */
@@ -377,7 +383,7 @@ function libDoors(bay, parts, z1) {
   [-1, 1].forEach(s => { p.board(M.bronze, 1.52, 4.2, 0.10, s * 0.775, 2.12, z + 0.12); for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const x = s * 0.775 + (j - 0.5) * 0.70, y = 0.5 + i * 0.82; p.board(M.bronze, 0.62, 0.72, 0.03, x, y, z + 0.185); p.board(M.bronze, 0.50, 0.60, 0.03, x, y, z + 0.205); p.add(M.brass, libRose(), lkAt(x, y, z + 0.22, 0, 0, 0, 0.30)); } p.add(M.brass, lkTurn([[0.022, 0], [0.022, 0.72]], 10), lkAt(s * 0.13, 1.7, z + 0.27)); [1.72, 2.40].forEach(y => p.board(M.brass, 0.05, 0.05, 0.09, s * 0.13, y, z + 0.22)); });
   p.build(g); const t = tex((c, w, h) => { c.fillStyle = "#1b120b"; c.fillRect(0, 0, w, h); c.strokeStyle = "#e9b95a"; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = "#f3d28a"; c.font = "600 36px Georgia, serif"; c.textAlign = "center"; c.fillText("EXIT TO CAMPUS", w / 2, h * 0.68); }, 448, 72), sign = plane(2.3, 0.36, libLit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.5 })), 0, 4.52, z + 0.41, 0, g); sign.userData.keep = true;
   // over the doors, in front of the window: a clock with a face of milk glass
-  const face = new THREE.Mesh(new THREE.CircleGeometry(1.02, 56), libGlow([1.05, 0.98, 0.84], [1.7, 1.42, 0.95])), cz = -LIB_WIN.r + 0.42, cy = LIB_WIN.spring + 0.35; face.position.set(0, cy, cz + 0.012); face.userData.keep = true; bay.add(face); parts.add(M.gold, lkTurn([[1.02, 0], [1.02, 0.05], [1.10, 0.09], [1.20, 0.05], [1.22, 0], [1.20, -0.05]].reverse(), 56).applyMatrix4(lkAt(0, cy, cz, 0, Math.PI / 2))); parts.add(M.bronze, lkTurn([[0.001, 0], [1.2, 0.001]], 40).applyMatrix4(lkAt(0, cy, cz - 0.02, 0, Math.PI / 2))); LIBFX.clock = wallClock(bay, 0, cy, cz, 1.0).h.parent; LIBFX.clock.children[0].visible = false;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(1.02, 56), libGlow([1.05, 0.98, 0.84], [1.7, 1.42, 0.95])), cz = -LIB_WIN.r + 0.42, cy = LIB_WIN.spring + 0.35; face.position.set(0, cy, cz + 0.012); face.userData.keep = true; bay.add(face); parts.add(M.gold, lkTurn([[1.02, 0], [1.02, 0.05], [1.10, 0.09], [1.20, 0.05], [1.22, 0], [1.20, -0.05]].reverse(), 56).applyMatrix4(lkAt(0, cy, cz, 0, Math.PI / 2))); parts.add(M.bronze, lkTurn([[0.001, 0], [1.2, 0.001]], 40).applyMatrix4(lkAt(0, cy, cz - 0.02, 0, Math.PI / 2))); const ck = wallClock(bay, 0, cy, cz, 1.0); LIBFX.clock = ck.h.parent; LIBFX.clock.children[0].visible = false; [ck.h, ck.m, ck.s, ...LIBFX.clock.children.slice(2, 14)].forEach(q => { q.scale.x = 2.6; });   // (bold enough to read from across the room)
 }
 // at the mouth of each alcove: a table with its application notes standing on it, and the shelf's name on the gallery above
 function libShelfDesk(g, k, shelf) {

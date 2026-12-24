@@ -60,7 +60,7 @@ function lkRun(pts, R, crease) {
 // a moulding round an opening: profile [[how far from the opening's edge, how far out from the wall], …], from the outside in; up one side from y0,
 // over the arch (centre height `spring`, half width r) and down the other
 function lkArch(pts, r, y0, spring, z, n, crease) {
-  const S = LIGHT ? 14 : n || 36, P = [], N = [], U = [], X = [], path = [[r, y0, 1, 0, 0]]; let len = spring - y0;
+  const S = LK.d < 0.45 ? 16 : LIGHT ? 14 : n || 36, P = [], N = [], U = [], X = [], path = [[r, y0, 1, 0, 0]]; let len = spring - y0;
   for (let i = 0; i <= S; i++) { const a = i / S * Math.PI, c = Math.cos(a), s = Math.sin(a); path.push([r * c, spring + r * s, c, s, len + a * r]); } len += Math.PI * r; path.push([-r, y0, -1, 0, len + spring - y0]);
   lkProfile(pts, crease).forEach(([a, na, la, b, nb, lb]) => {
     const o = P.length / 3; path.forEach(([x, y, c, s, l]) => [[a, na, la], [b, nb, lb]].forEach(([p, m, q]) => { P.push(x + c * p[0], y + s * p[0], z + p[1]); N.push(c * m[0], s * m[0], m[1]); U.push(l, q); }));
@@ -91,6 +91,11 @@ class LibParts {
   build(parents, o) {
     o = o || {}; const out = []; this.by.forEach((list, m) => { const g = lkJoin(list); [].concat(parents).forEach(p => { const q = new THREE.Mesh(g, m); q.castShadow = o.shadow !== false; q.receiveShadow = true; q.userData.keep = true; q.userData.solid = o.solid !== false; p.add(q); out.push(q); }); }); return out;
   }
+  // these for when you're within `near` metres, and `far`, the same made more plainly, for when you aren't (each parent by itself)
+  twin(parents, far, near, o) {
+    const plain = far.build(parents, o), fine = this.build(parents, { shadow: false, solid: false }); fine.forEach(m => { m.visible = false; });
+    parents.forEach(p => { p.updateMatrixWorld(true); const c = new THREE.Vector3(0, 0, p.position.lengthSq() ? 0 : -LIB.R).applyMatrix4(p.matrixWorld); LIBFX.twins.push({ x: c.x, z: c.z, near, on: false, plain: plain.filter(m => m.parent === p), fine: fine.filter(m => m.parent === p) }); });
+  }
   // the same thing in many places: matrices
   repeat(parent, at, o) {
     o = o || {}; const out = []; this.by.forEach((list, m) => { const g = lkJoin(list), q = new THREE.InstancedMesh(g, m, at.length); at.forEach((M, i) => q.setMatrixAt(i, M)); q.castShadow = o.shadow !== false; q.receiveShadow = true; q.frustumCulled = false; q.userData.keep = true; q.userData.solid = o.solid !== false; parent.add(q); out.push(q); }); return out;
@@ -109,7 +114,7 @@ class LibParts {
   }
 }
 const _lkS = new THREE.Sphere(), _lkF = new THREE.Frustum();
-function libCrowds() { _lkF.setFromProjectionMatrix(_lkM.multiplyMatrices(camera.projectionMatrix, _lkP.copy(camera.matrixWorld).invert())); LIBFX.crowds.forEach(c => c.sort(_lkF, camera.position)); }
+function libCrowds() { _lkF.setFromProjectionMatrix(_lkM.multiplyMatrices(camera.projectionMatrix, _lkP.copy(camera.matrixWorld).invert())); LIBFX.crowds.forEach(c => c.sort(_lkF, camera.position)); LIBFX.twins.forEach(t => { const d = Math.hypot(camera.position.x - t.x, camera.position.z - t.z), on = d < t.near * (t.on ? 1.08 : 1); if (on !== t.on) { t.on = on; t.plain.forEach(m => { m.visible = !on; }); t.fine.forEach(m => { m.visible = on; }); } }); }
 
 /* ---------- materials ---------- */
 const LIBM = {};   // by name, made by libMaterials()
@@ -142,7 +147,7 @@ const LIB_SURF = {
 // a material made of one of these surfaces. o.at: GLSL for q, if it isn't the shape's own metres
 function libSurface(kind, o, mo) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, roughness: 0.5, metalness: 0 }, mo)); m.userData.aged = kind + JSON.stringify(o);
-  return libLit(m, { surf: LIB_SURF[kind](o), at: o.at, key: kind + JSON.stringify(o), bump: /bump =/.test(LIB_SURF[kind](o)) && !LIGHT, head: o.head });
+  return libLit(m, { surf: LIB_SURF[kind](o), at: o.at, key: kind + JSON.stringify(o), dull: kind === "plaster" || kind === "leather", bump: /bump =/.test(LIB_SURF[kind](o)) && !LIGHT, head: o.head });
 }
 function libMaterials() {
   LIB_NOISE.value = lkNoiseTex(); const L = LIBM;
