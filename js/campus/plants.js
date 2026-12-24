@@ -300,6 +300,8 @@ function buildTrees() {
   const nearN = treePts.length;
   for (let n = 0; n < 900 && treePts.length < nearN + (LIGHT ? 110 : 280); n++) { const a = rnd() * 6.283, r = WB + 5 + Math.pow(rnd(), 0.8) * 140, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < WB + 4) continue; treePts.push([x, z, rnd() < 0.5 ? 1 : rnd() < 0.7 ? 0 : 2, hillH(x, z) + 0.01]); }
   treePts.forEach(t => { t[4] = Math.floor(rnd() * KINDS[t[2]].length); });
+  // (a tree in the way of the lane or the café's terrace is left out as it's planted, so all the others stay where they were)
+  const inTheWay = t => laneNear(t[0], t[1], 4.2) || CAMPUS.clear.some(c => Math.abs(t[0] - c[0]) < c[2] && Math.abs(t[1] - c[1]) < c[3]);
   const SWAY = [[0.035, 2.0], [0.02, 1.2], [0.05, 2.4]];
   const barkMats = {}, leafMats = {};
   const barkMat = (kind, name) => barkMats[kind + name] || (barkMats[kind + name] = windy(new THREE.MeshStandardMaterial({ map: TT.bark[name][0], normalMap: TT.bark[name][1], normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.95, metalness: 0, envMapIntensity: 0.4 }), SWAY[kind][0], SWAY[kind][1]));
@@ -321,9 +323,9 @@ function buildTrees() {
         const c = new THREE.Vector3(); let rad = 0;
         g.forEach((t, i) => {
           const s = 0.82 + rnd() * 0.4; q4.setFromEuler(new THREE.Euler(0, rnd() * 6.283, 0)); m4.compose(V(t[0], t[3] || 0, t[1]), q4, sc4.set(s, s * (0.92 + rnd() * 0.16), s));
-          const v = 0.88 + rnd() * 0.24; col4.setRGB(v * (0.94 + rnd() * 0.12), v, v * (0.88 + rnd() * 0.2));
+          if (inTheWay(t)) m4.makeScale(0, 0, 0); const v = 0.88 + rnd() * 0.24; col4.setRGB(v * (0.94 + rnd() * 0.12), v, v * (0.88 + rnd() * 0.2));
           bm.setMatrixAt(i, m4); lm.setMatrixAt(i, m4); lm.setColorAt(i, col4); c.x += t[0]; c.y += (t[3] || 0) + h * 0.5; c.z += t[1];
-          if (!t[3]) { CAMPUS.circles.push([t[0], t[1], 0.3 * s, "tree"]); blobs.push([t[0], t[1], 4.2 * s, 4.2 * s, 0]); }
+          if (!t[3] && !inTheWay(t)) { CAMPUS.circles.push([t[0], t[1], 0.3 * s, "tree"]); blobs.push([t[0], t[1], 4.2 * s, 4.2 * s, 0]); }
         });
         c.divideScalar(g.length); g.forEach(t => { rad = Math.max(rad, Math.hypot(t[0] - c.x, t[1] - c.z)); });
         FX.chunks.push({ meshes: [bm, lm], sphere: new THREE.Sphere(c, rad + h * 0.9), far: lod });
@@ -423,7 +425,10 @@ function buildHedge(K) {
       col.set([base[0] * lit * (1 + top * 0.6), base[1] * lit * (1 + top * 0.3), base[2] * lit], k * 3);
     });
   });
-  const ix = []; for (let i = 0; i < N - 1; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+  // the gate's way through: the hedge stops either side of it, its cut ends closed off
+  const open = i => line[i][0] > WB - 0.1 && Math.abs(line[i][1] - GATE.z) < GATE.half + 1.5, gap = i => open(i) || open(i + 1);
+  const ix = []; for (let i = 0; i < N - 2; i++) { if (gap(i) === gap(i + 1)) continue; const a = (i + 1) * M; for (let j = 1; j < M - 1; j++) gap(i) ? ix.push(a, a + j, a + j + 1) : ix.push(a, a + j + 1, a + j); }
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < M - 1 && !gap(i); j++) { const a = i * M + j, b = a + M; ix.push(a, b, a + 1, b, b + 1, a + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(ix); geo.computeVertexNormals();
   const NR = geo.attributes.normal, t3 = new THREE.Vector3();
   for (let j = 0; j < M; j++) { const a = j, b = (N - 1) * M + j; t3.set(NR.getX(a) + NR.getX(b), NR.getY(a) + NR.getY(b), NR.getZ(a) + NR.getZ(b)).normalize(); NR.setXYZ(a, t3.x, t3.y, t3.z); NR.setXYZ(b, t3.x, t3.y, t3.z); }
@@ -436,7 +441,7 @@ function buildHedge(K) {
     (A.getY(a) * (1 - t) + A.getY(a + 1) * t) * (1 - s) + (A.getY(b) * (1 - t) + A.getY(b + 1) * t) * s,
     (A.getZ(a) * (1 - t) + A.getZ(a + 1) * t) * (1 - s) + (A.getZ(b) * (1 - t) + A.getZ(b + 1) * t) * s);
   const per = LIGHT ? 3 : 6;
-  for (let i = 0; i < N - 1; i++) for (let k = 0; k < per; k++) {
+  for (let i = 0; i < N - 1; i++) for (let k = 0; k < per && !gap(i); k++) {
     let r = R() * wsum, j = 0; while (j < M - 2 && (r -= W[j]) > 0) j++;
     const a = i * M + j, b = a + M, s = R(), t = R();
     mix(CP, a, b, s, t, p); mix(NR, a, b, s, t, n).normalize(); mix(CC, a, b, s, t, _e3);

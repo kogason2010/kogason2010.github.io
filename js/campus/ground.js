@@ -21,7 +21,7 @@ function buildPaths() {
   /* ---- flagstone paths with curbs; plaza with radial pavers ---- */
   const curbMat = aged("trim", { color: 0xb9a78c }), flagM = aged("flag");
   let pathY = 0.012;
-  function path(x1, z1, x2, z2, w) {
+  function path(x1, z1, x2, z2, w, short) {   // short: how far before its end the curbs stop
     const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), ang = Math.atan2(-dx, -dz);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, L), flagM);
     m.rotation.set(-Math.PI / 2, 0, ang); m.position.set((x1 + x2) / 2, pathY += 0.0004, (z1 + z2) / 2); m.receiveShadow = true; world.add(m);
@@ -30,13 +30,13 @@ function buildPaths() {
       const ox = (-dz / L) * sd * (w / 2 + 0.08), oz = (dx / L) * sd * (w / 2 + 0.08), ux = dx / L, uz = dz / L, PR = 11.72;
       let s0 = 0; const ax = x1 + ox, az = z1 + oz, bq = ax * ux + az * uz, cq = ax * ax + az * az - PR * PR;
       if (cq < 0) s0 = -bq + Math.sqrt(bq * bq - cq);
-      const len = L - s0; if (len <= 0.05) return;
+      const len = L - s0 - (short || 0); if (len <= 0.05) return;
       const c = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, len), curbMat); c.position.set(ax + ux * (s0 + len / 2), 0.016, az + uz * (s0 + len / 2)); c.rotation.y = Math.atan2(dx, dz); c.receiveShadow = true; world.add(c);
     });
     CAMPUS.paths.push([x1, z1, x2, z2, w]);
   }
   path(0, -18, 0, -11.2, 3.2); path(11.2, 0, 32, 0, 3.4); path(-11.2, 0, -32, 0, 3.4); path(0, 11.2, 0, 36, 3.6);
-  path(8, 8, 21.5, 23.5, 3); path(-8, 8, -21, 21, 3); path(-8, -8, -16.5, -8.4, 2.6);
+  path(8, 8, 21.5, 23.5, 3); path(-8, 8, -21, 21, 3); path(-8, -8, -16.5, -8.4, 2.6, 4.4);
   path(8, -8, 16.3, -16.3, 2.4);   // to the physic garden (park.js)
   const PS = 2048, PC = PS / 2, plc = canvasOf(PS, PS), plh = canvasOf(PS, PS), plg = plc.getContext("2d"), plhg = plh.getContext("2d");
   plg.fillStyle = "#8d877d"; plg.fillRect(0, 0, PS, PS); plhg.fillStyle = "#303030"; plhg.fillRect(0, 0, PS, PS);

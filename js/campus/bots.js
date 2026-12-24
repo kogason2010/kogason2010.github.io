@@ -152,6 +152,7 @@ function cbotNavBuild() {
   CAMPUS.circles.forEach(c => circle(c[0], c[1], c[2] + INF, 0));
   CAMPUS.boxes.forEach(b => rect(b[0] - INF, b[1] - INF, b[2] + INF, b[3] + INF, 0));
   CAMPUS.mulch.forEach(m => rect(m.box[0], m.box[1], m.box[2], m.box[3], 0));
+  TRAFFIC.list.forEach(m => rect(m.bay[0] - 1.3, m.bay[1] - 2.5, m.bay[0] + 1.3, m.bay[1] + 2.5, 0));   // the bays of the two cars that come and go
   each(-H, -H, H, H, (i, j, cx, cz) => { if (Math.abs(cx) > H - 2.6 || Math.abs(cz) > H - 2.6) t[j * N + i] = 0; });
   NV.g = new Float32Array(N * N); NV.from = new Int32Array(N * N); NV.seen = new Uint32Array(N * N); NV.done = new Uint32Array(N * N); NV.stamp = 0;
   NV.at = (x, z) => { const i = I(x), j = I(z); return i < 0 || j < 0 || i >= N || j >= N ? 0 : t[j * N + i]; };
@@ -161,14 +162,14 @@ function cbotNavBuild() {
   for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) {
     if (t[j * N + i] !== 1) continue; let ok = true;
     for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2; di++) if (!t[(j + dj) * N + i + di]) { ok = false; break; }
-    if (ok) NV.open.push(j * N + i);
+    if (ok && ((i + 2 * j) % 5 === 0 || !CAMPUS.lots.some(l => C(i) > l[0] && C(i) < l[2] && C(j) > l[1] && C(j) < l[3]))) NV.open.push(j * N + i);   // (few of them in the car park: it's big, and cars use it)
   }
   // the doors: four buildings with steps up to their doors, and the café's door off its terrace
   NV.doors = CAMPUS.bldg.filter(b => b.door).map(b => {
     const dx = b.door[0] - b.x, dz = b.door[1] - b.z, f = Math.abs(dx) / b.w > Math.abs(dz) / b.d ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
     return { name: b.name, D: [b.door[0], b.door[1]], f, B: [b.door[0] + f[0] * 1.7, b.door[1] + f[1] * 1.7] };
   });
-  NV.doors.push({ name: "Café", D: [-15.7, -9.15], f: [0, 1], B: [-15.7, -8.2] });   // the shopfront door (buildCafe: CX + 1.3, ZF)
+  NV.doors.push({ name: "Café", D: [CAFE.x, CAFE.z + CAFE.d / 2 + 0.35], f: [0, 1], B: [CAFE.x, CAFE.z + CAFE.d / 2 + 1.3] });
   // things worth stopping to look at: the fountain, the pond, the garden's beds and sundial, the sculpture, the café
   const V = NV.visits = [];
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; V.push([Math.cos(a) * 4.7, Math.sin(a) * 4.7, 0, 0]); }

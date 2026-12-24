@@ -67,6 +67,11 @@ function chirp() {
   }
   o.start(t0); o.stop(t0 + n * 0.15 + 0.1);
 }
+// an old car's horn: two reedy notes, twice (js/campus/cars.js)
+function carHorn() {
+  if (!SND.on) return; const ctx = SND.ctx, t0 = ctx.currentTime + 0.02, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(SND.master);
+  [370, 466].forEach(q => { const o = tone(ctx, q, "sawtooth"); o.connect(f); o.start(t0); o.stop(t0 + 0.6); }); [0, 0.26].forEach(d => { g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.035, t0 + d + 0.015); g.gain.setValueAtTime(0.035, t0 + d + 0.15); g.gain.linearRampToValueAtTime(0, t0 + d + 0.2); });
+}
 // a page turning: a short brush of filtered noise
 function pageTurn() {
   const ctx = SND.ctx, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + 0.02;
