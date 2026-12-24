@@ -15,7 +15,7 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { if (worldOn && e.code === "Space") e.preventDefault(); keys[e.code] = false; });
 // how tall things are, for flying over them (boxes carry their own roof height)
-const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 3.2, fountain: 3.7, pond: 0.2, column: 6.8, dome: 17.9, car: 1.45, building: 10 };
+const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 3.2, fountain: 3.7, pond: 0.2, column: 6.8, post: 3.3, dome: 17.9, car: 1.45, building: 10 };
 const obstH = (type, own) => own != null ? own : OBST_H[type] != null ? OBST_H[type] : 2;
 // the surface under a point: the ground, or a roof or car top you can land on
 const roofAt = (b, x, z, top) => b[6] ? b[6](x, z, top) : b[5];
@@ -38,7 +38,7 @@ function collide(x, z, r, y) {
   }
   return { x, z, hit };
 }
-const BUMP_LINES = { pond: "Too wet for me", hedge: "That's the edge of campus", car: "Sorry, car!", building: "Bonk!", tree: "Oof, tree", fountain: "Not a swimmer", bed: "Mind the flowers", shrub: "Into the bushes", bench: "Bonk!", lamp: "Bonk!", table: "Bonk!", column: "Bonk!", dome: "Mind the dome", sculpture: "Careful, that's art" };
+const BUMP_LINES = { pond: "Too wet for me", hedge: "That's the edge of campus", car: "Sorry, car!", building: "Bonk!", tree: "Oof, tree", fountain: "Not a swimmer", bed: "Mind the flowers", shrub: "Into the bushes", bench: "Bonk!", lamp: "Bonk!", table: "Bonk!", column: "Bonk!", post: "Bonk!", dome: "Mind the dome", sculpture: "Careful, that's art" };
 function driveCampus(dt) {
   let thr = 0, str = 0;
   if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
@@ -254,7 +254,7 @@ async function showCampus(spawn) {
   ]);
 }
 function setupWorld(spawn) {
-  spawn = spawn || SPAWN;
+  spawn = TOUR.on ? TOUR_SPAWN : spawn || SPAWN;
   if (!worldBuilt) buildWorld();
   worldOn = true; lab.visible = false; chem.visible = false; library.visible = false; mathRoom.visible = false; world.visible = true; bgGroup.visible = false; botTip.classList.remove("on");
   scene.fog = CAMPUS_FOG; updateWorld.night = null;   // the same fog every time: a new one makes every material outside look up its shader again

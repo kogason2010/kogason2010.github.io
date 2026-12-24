@@ -1,11 +1,19 @@
-/* js/campus/stone.js — Weathered materials for the campus: old stone blocks, carved trim, clay tiles, oak, aged copper and
-   flagstones. Each one is a standard lit material whose colour and relief are painted by its shader from where the surface
-   is in the world, so nothing repeats: every block has its own colour, there's damp and moss near the ground, soot under
-   the eaves and streaks below the sills. The noise it all comes from is one small texture, made here.
+/* js/campus/stone.js — Weathered materials for the campus: old stone blocks, pale limestone, handmade brick, flaking
+   plaster, carved trim, clay tiles, slate, oak, aged copper and flagstones. Each one is a standard lit material whose colour
+   and relief are painted by its shader from where the surface is in the world, so nothing repeats: every block and brick has
+   its own colour, there's damp and moss near the ground, soot under the eaves and streaks below the sills. The noise it all
+   comes from is one small texture, made here.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-const STONE = { noise: null, lamp: { value: new THREE.Color(0, 0, 0) }, made: {} };   // lamp: the porch lanterns' light on the stone round them (atmosphere.js)
+// lamp: the colour of the lanterns' light on the stone round them (atmosphere.js); lamps: where they hang, and how far each reaches
+const STONE = { noise: null, made: {}, lamp: { value: new THREE.Color(0, 0, 0) }, lamps: { value: [
+  new THREE.Vector4(0, 4.1, 34.2, 17),        // the Library's porch
+  new THREE.Vector4(30.7, 3.4, 0, 11),        // NCA's door
+  new THREE.Vector4(-30.7, 3.5, 0, 11),       // Mathematics
+  new THREE.Vector4(0, 2.9, -16.7, 10),       // the lab's porch
+  new THREE.Vector4(-17, 2.3, -8.9, 9),       // the café's front
+] } };
 
 // Tileable noise, 32 cells across: red has five octaves of it (cloudy with fine grain), green just the first (soft blobs)
 function stoneNoise() {
@@ -26,7 +34,7 @@ function stoneNoise() {
   const px = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S; i++) { px[i * 4] = sum[i] * 255; px[i * 4 + 1] = soft[i] * 255; px[i * 4 + 3] = 255; }
   const tex = STONE.noise = new THREE.DataTexture(px, S, S, THREE.RGBAFormat);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
   return tex;
 }
 const NOISE_GLSL = `
@@ -35,6 +43,18 @@ const NOISE_GLSL = `
   float vn(vec2 p) { return texture2D(uStone, p / 32.0).g; }
   float fb(vec2 p) { return texture2D(uStone, p / 32.0).r; }
 `;
+// handmade bricks in Flemish bond (a long one, then an end-on one), some burnt dark, in lime mortar; the fourth number is the height
+const BRICK_GLSL = `
+  vec4 bricks(vec2 p) {
+    vec2 q = p + (vec2(vn(p * 2.1), vn(p * 2.1 + 9.0)) - 0.5) * 0.022; float ch = 0.088, row = floor(q.y / ch), u = q.x / 0.40 + row * 0.5 + (h12(vec2(row, 5.0)) - 0.5) * 0.12;
+    float f = fract(u) * 0.40, end = step(0.268, f), len = mix(0.268, 0.132, end), x = f - end * 0.268; vec2 id = vec2(floor(u) * 2.0 + end, row);
+    float near = 1.0 - smoothstep(0.014, 0.060, fwidth(p.x) + fwidth(p.y)), far = 1.0 - smoothstep(0.06, 0.30, fwidth(p.x) + fwidth(p.y));
+    vec2 e = min(vec2(x, fract(q.y / ch) * ch), vec2(len, ch) - vec2(x, fract(q.y / ch) * ch)); float d = min(e.x, e.y) + (fb(p * 17.0) - 0.5) * 0.008, ka = h12(id), kb = h12(id + 4.4);
+    vec3 c = mix(vec3(0.225, 0.062, 0.034), vec3(0.345, 0.112, 0.056), ka); c = mix(c, vec3(0.42, 0.175, 0.082), step(0.86, kb)); c = mix(c, vec3(0.105, 0.048, 0.042), step(kb, 0.10 + 0.16 * end));
+    c = mix(vec3(0.275, 0.092, 0.050), c, far); c *= 0.74 + 0.5 * fb(p * 5.0 + id); vec3 lime = vec3(0.37, 0.315, 0.235) * (0.55 + 0.6 * fb(p * 12.0));
+    c = mix(mix(c, lime, 0.17), mix(lime, c, smoothstep(0.004, 0.011, d)), near);
+    return vec4(c, (smoothstep(0.0, 0.016, d) * 0.010 + fb(p * 26.0) * 0.004 + ka * 0.003) * near);
+  }`;
 // What each surface looks like at p, metres across it. Each sets c, its colour, and H, its height in metres (for the relief).
 const AGED_GLSL = {
   // squared blocks in courses of different heights, each block its own length and colour, pitted, in sandy mortar
@@ -52,6 +72,22 @@ const AGED_GLSL = {
     float jt = smoothstep(0.006, 0.030, d); vec3 mortar = vec3(0.40, 0.315, 0.20) * (0.45 + 0.5 * fb(p * 14.0));
     c = mix(mortar, c, mix(0.9, jt, near)); c *= mix(1.0, 0.80 + 0.20 * smoothstep(0.02, 0.075, d), near);
     H = (smoothstep(0.0, 0.060, d) * 0.020 + fb(p * 6.0 + id) * 0.016 + pit * 0.006 + ka * 0.006) * near;`,
+  // old brick walls
+  brick: `
+    vec4 b = bricks(p); c = b.rgb; H = b.a; c = mix(c, vec3(0.36, 0.30, 0.24), smoothstep(0.62, 0.80, fb(p * 0.7 + 21.0)) * 0.30);`,
+  // pale limestone in big, even blocks with fine joints; the ground floor is cut with deep ones (rustication)
+  lime: `
+    float cut = step(p.y, uCut), ch = 0.52, bw = 1.04, row = floor(p.y / ch), u = p.x / bw + row * 0.5; vec2 id = vec2(floor(u), row), e = vec2(fract(u) * bw, fract(p.y / ch) * ch); e = min(e, vec2(bw, ch) - e);
+    float d = min(e.x, e.y) + (fb(p * 9.0) - 0.5) * 0.010, near = 1.0 - smoothstep(0.03, 0.16, fwidth(p.x) + fwidth(p.y)), ka = h12(id);
+    c = mix(vec3(0.285, 0.238, 0.170), vec3(0.395, 0.338, 0.250), ka); c = mix(c, vec3(0.35, 0.275, 0.185), step(0.84, h12(id + 2.2)) * 0.7); c *= 0.76 + 0.44 * fb(p * 2.7 + id * 3.0);
+    c *= 1.0 - 0.25 * smoothstep(0.62, 0.75, fb(p * 19.0 + id)) * near; float w = mix(0.012, 0.040, cut); c = mix(c * 0.45, c, mix(mix(0.95, 0.86, cut), smoothstep(w * 0.4, w, d), near));
+    H = (smoothstep(0.0, w * 1.4, d) * mix(0.007, 0.030, cut) + fb(p * 7.0 + id) * 0.010) * near;`,
+  // lime plaster: patchy, cracked, and gone in places, down to the brick
+  plaster: `
+    float big = fb(p * 0.9 + 3.0), fine = fb(p * 7.0); c = mix(vec3(0.47, 0.355, 0.215), vec3(0.62, 0.50, 0.335), smoothstep(0.25, 0.75, big)); c *= 0.80 + 0.36 * fine;
+    float crack = abs(fb(p * 1.6 + 7.0) - 0.5), near = 1.0 - smoothstep(0.02, 0.10, fwidth(p.x) + fwidth(p.y)); c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.006, crack)) * smoothstep(0.45, 0.6, fb(p * 0.6 + 1.0)) * near;
+    float low = 1.0 - smoothstep(0.8, 2.6, vWP.y), gone = smoothstep(0.0, 0.035, fb(p * 0.75 + 13.0) + (fine - 0.5) * 0.16 + low * 0.075 - 0.665); vec4 b = bricks(p);
+    H = mix(0.030 + fine * 0.010, b.a, gone); c = mix(c * (1.0 - 0.35 * smoothstep(0.0, 1.0, gone * (1.0 - gone) * 4.0)), b.rgb, gone);`,
   // smoother, paler dressed stone: sills, arches, columns, kerbs
   trim: `
     c = mix(vec3(0.40, 0.30, 0.185), vec3(0.55, 0.43, 0.285), fb(p * 1.7)); c *= 0.86 + 0.26 * fb(p * vec2(5.0, 14.0)); H = fb(p * 11.0) * 0.010;`,
@@ -72,49 +108,67 @@ const AGED_GLSL = {
   // clay: the colour comes from each tile, this adds the wear and some moss
   tile: `
     c = vec3(0.7 + 0.55 * fb(vWP.xz * 5.0)); c = mix(c, vec3(0.42, 0.60, 0.22), smoothstep(0.56, 0.74, fb(vWP.xz * 0.8 + 4.0)) * 0.55); H = fb(vWP.xz * 14.0) * 0.008;`,
+  // slate: split faces, a little lichen
+  slate: `
+    c = vec3(0.62 + 0.70 * fb(vWP.xz * 6.0)); c = mix(c, vec3(1.9, 1.9, 1.0), smoothstep(0.60, 0.76, fb(vWP.xz * 1.1 + 8.0)) * 0.42); H = fb(vWP.xz * vec2(9.0, 21.0)) * 0.006;`,
   // green with age, browner where the rain runs down
   copper: `
-    vec2 q = vec2(atan(vWP.x, vWP.z - 42.0) * 6.0, vWP.y); c = mix(vec3(0.085, 0.235, 0.19), vec3(0.20, 0.41, 0.33), fb(q * vec2(1.5, 1.0)));
+    vec2 q = vec2(atan(vWP.x - uMid.x, vWP.z - uMid.y) * 6.0, vWP.y); c = mix(vec3(0.085, 0.235, 0.19), vec3(0.20, 0.41, 0.33), fb(q * vec2(1.5, 1.0)));
     c = mix(c, vec3(0.13, 0.075, 0.035), smoothstep(0.52, 0.74, fb(vec2(q.x * 3.7, vWP.y * 0.5))) * 0.8); c *= 0.72 + 0.5 * fb(q * 3.0);`,
+  // painted planks, the paint worn through to the wood along the grain
+  paint: `
+    float gr = fb(vec2(p.x * 24.0, p.y * 1.4)), pl = abs(fract(p.x / 0.13) - 0.5) * 2.0; c = vec3(0.45 + 0.85 * gr); c = mix(c, vec3(2.6, 1.0, 0.45), smoothstep(0.62, 0.78, gr + 0.12 * fb(p * 3.0)) * 0.7);
+    c *= mix(0.4, 1.0, 1.0 - smoothstep(0.88, 0.97, pl)); H = gr * 0.004 - smoothstep(0.88, 0.97, pl) * 0.010;`,
+  // old oak beams, silvered and dark, split along the grain
+  beam: `
+    float gr = fb(vec2(p.x * 9.0 + p.y * 2.0, p.y * 2.2 - p.x)), fine = fb(p * vec2(31.0, 23.0)); c = mix(vec3(0.050, 0.034, 0.024), vec3(0.150, 0.108, 0.074), gr); c *= 0.7 + 0.6 * fine; H = gr * 0.010 + fine * 0.004;`,
   // oak planks, 19 cm wide
   wood: `
     float gr = fb(vec2(p.x * 26.0, p.y * 1.3)), pl = abs(fract(p.x / 0.19) - 0.5) * 2.0; c = mix(vec3(0.10, 0.042, 0.016), vec3(0.30, 0.145, 0.058), gr);
     c *= mix(0.25, 1.0, 1.0 - smoothstep(0.90, 0.97, pl)); H = gr * 0.008 - smoothstep(0.88, 0.97, pl) * 0.012;`,
 };
-// the Library's years outdoors: damp and moss up from the ground, soot and streaks under the eaves, runs below the sills
+// years outdoors: damp and moss up from the ground, soot and streaks under the eaves, runs below the sills. Where those are
+// comes from the building (its `place`, below): uEave, uSill (up to three rows), uBay (how far apart the windows are and
+// where they start, on the walls that face z, then on those that face x)
 const WEATHER_GLSL = `
     float y = vWP.y, damp = 1.0 - smoothstep(0.0, 1.9, y + (fb(p * 0.9 + 2.0) - 0.5) * 2.4);
     c = mix(c, c * vec3(0.40, 0.42, 0.30), damp * 0.85); c = mix(c, vec3(0.10, 0.14, 0.045), smoothstep(0.45, 0.8, damp * fb(p * 4.0)) * 0.8);
-    float run = fb(vec2(p.x * 3.4, p.y * 0.22 + 3.0)), up = smoothstep(6.6, 9.1, y) * (y > 9.7 ? 0.42 : 1.0); c *= 1.0 - up * (0.18 + 0.55 * smoothstep(0.38, 0.68, run));
-    float fx = mod(p.x + 16.0, 2.909) - 1.4545, sy = y < 3.0 ? 1.62 - y : 5.82 - y;
-    if (sy > 0.0 && sy < 1.9 && abs(vWN.z) > 0.7) c *= 1.0 - (1.0 - smoothstep(0.45, 0.72, abs(fx))) * (1.0 - sy / 1.9) * smoothstep(0.3, 0.62, run) * 0.55;
+    float run = fb(vec2(p.x * 3.4, p.y * 0.22 + 3.0)), up = smoothstep(uEave - 2.8, uEave - 0.3, y) * (y > uEave + 0.3 ? 0.42 : 1.0); c *= 1.0 - up * (0.18 + 0.55 * smoothstep(0.38, 0.68, run));
+    vec2 bay = abs(vWN.z) > 0.7 ? uBay.xy : uBay.zw; float sy = y < uSill.x ? uSill.x - y : y < uSill.y ? uSill.y - y : uSill.z - y, fx = mod(p.x - bay.y, max(bay.x, 0.01)) - bay.x * 0.5;
+    if (sy > 0.0 && sy < 1.9 && bay.x > 0.0 && abs(vWN.y) < 0.3) c *= 1.0 - (1.0 - smoothstep(0.45, 0.72, abs(fx))) * (1.0 - sy / 1.9) * smoothstep(0.3, 0.62, run) * 0.55;
     c *= 0.80 + 0.42 * smoothstep(0.25, 0.75, fb(p * 0.33 + 11.0));`;
 
-// kind: one of the surfaces above. Asking again for the same one gives back the same material.
-function aged(kind, opts) {
-  const id = kind + (opts ? JSON.stringify(opts) : ""); if (STONE.made[id]) return STONE.made[id];
+// kind: one of the surfaces above; place: the building it's on, { id, eave, sills, bay, cut, mid } (cut: how high the deep
+// joints of limestone go; mid: the middle of a dome). Asking again for the same one gives back the same material.
+const NOWHERE = { id: "" };
+function aged(kind, opts, place) {
+  const at = place || NOWHERE, id = kind + at.id + (opts ? JSON.stringify(opts) : ""); if (STONE.made[id]) return STONE.made[id];
   const m = STONE.made[id] = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, roughness: 0.92, metalness: 0 }, opts || {}));
-  const noise = { value: stoneNoise() }, weather = kind === "blocks" || kind === "trim" ? WEATHER_GLSL : "";
+  const noise = { value: stoneNoise() }, weather = /blocks|trim|brick|lime|plaster/.test(kind) ? WEATHER_GLSL : "", V4 = a => new THREE.Vector4(...a), sills = at.sills || [];
+  const where = { uEave: { value: at.eave || 99 }, uSill: { value: new THREE.Vector3(sills[0] || -9, sills[1] || -9, sills[2] || -9) }, uBay: { value: V4(at.bay || [0, 0, 0, 0]) }, uCut: { value: at.cut || -9 }, uMid: { value: new THREE.Vector2(...(at.mid || [0, 0])) } };
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uStone: noise, uLantern: STONE.lamp });
+    Object.assign(sh.uniforms, where, { uStone: noise, uLantern: STONE.lamp, uLamps: STONE.lamps });
     sh.vertexShader = "varying vec3 vWP, vWN;\n" + sh.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
       vec4 aw = vec4(transformed, 1.0); mat3 am = mat3(modelMatrix);
       #ifdef USE_INSTANCING
         aw = instanceMatrix * aw; am = am * mat3(instanceMatrix);
       #endif
       vWP = (modelMatrix * aw).xyz; vWN = normalize(am * (objectNormal / vec3(dot(am[0], am[0]), dot(am[1], am[1]), dot(am[2], am[2]))));`);
-    sh.fragmentShader = "varying vec3 vWP, vWN;\nuniform vec3 uLantern;\nfloat agedH;\n" + NOISE_GLSL + sh.fragmentShader
+    sh.fragmentShader = `varying vec3 vWP, vWN;
+uniform vec3 uLantern, uSill; uniform vec4 uBay, uLamps[${STONE.lamps.value.length}]; uniform float uEave, uCut; uniform vec2 uMid;
+float agedH;
+` + NOISE_GLSL + (/brick|plaster/.test(kind) ? BRICK_GLSL : "") + "\n" + sh.fragmentShader
       // which way the surface faces decides which way its pattern lies
       .replace("#include <map_fragment>", `{ vec3 an = abs(vWN), c = vec3(1.0); vec2 p = an.y > 0.75 ? vWP.xz : an.x > an.z ? vWP.zy : vWP.xy; float H = 0.0; ${AGED_GLSL[kind]} ${weather} agedH = H; diffuseColor.rgb *= c; }`)
       // relief from the height, as a bump map does it
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a);
           vec3 bent = abs(det) * normal - sign(det) * (dFdx(agedH) * a + dFdy(agedH) * b) * 1.6; float len = length(bent); if (len > 1e-9) normal = bent / len; }`)
-      // the lanterns in the Library's porch: a light only these materials know about, so nothing else pays for it
+      // the lanterns by the doors: lights only these materials know about, so nothing else pays for them
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        { vec3 l = vec3(0.0, 4.1, 34.2) - vWP; float ld = length(l); totalEmissiveRadiance += diffuseColor.rgb * uLantern * max(dot(normalize(vWN), l / ld), 0.0) * pow(clamp(1.0 - ld / 17.0, 0.0, 1.0), 2.0); }`);
+        { float lit = 0.0; vec3 facing = normalize(vWN); for (int i = 0; i < ${STONE.lamps.value.length}; i++) { vec3 l = uLamps[i].xyz - vWP; float ld = length(l); lit += max(dot(facing, l / ld), 0.0) * pow(clamp(1.0 - ld / uLamps[i].w, 0.0, 1.0), 2.0); } totalEmissiveRadiance += diffuseColor.rgb * uLantern * lit; }`);
   };
-  m.customProgramCacheKey = () => "aged-" + kind; m.userData.env = 0.45; m.userData.aged = kind;
+  m.customProgramCacheKey = () => "aged-" + kind; m.userData.env = 0.45; m.userData.aged = id;
   return m;
 }
 // a unit block with worn, rounded edges (r: how round, as a share of its size); a plain one on Light graphics

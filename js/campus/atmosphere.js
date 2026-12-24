@@ -11,11 +11,11 @@ function applyWorldNight(nightOn) {
   hemi.color.setHex(nightOn ? 0x5a6cc8 : 0x8fa6d8); hemi.groundColor.setHex(nightOn ? 0x3a2a2a : 0x4a3f2c); hemi.intensity = nightOn ? 1.5 : 0.95;
   sun.color.setHex(nightOn ? 0x8ea2ff : 0xff9038); sun.intensity = nightOn ? 0.9 : 4.0; fill.intensity = 0;   // golden hour; after dark, the moon
   FX.leafFill.value.setRGB(...(nightOn ? [0.13, 0.16, 0.24] : [0.36, 0.33, 0.18]));
-  STONE.lamp.value.setRGB(...(nightOn ? [5.5, 1.78, 0.33] : [3.0, 0.97, 0.18]));   // the porch lanterns
+  STONE.lamp.value.setRGB(...(nightOn ? [5.5, 1.78, 0.33] : [1.3, 0.42, 0.08]));   // the lanterns by the doors
   FX.skyDome.material.uniforms.uNight.value = nightOn ? 1 : 0;
   FX.stars.visible = FX.moon.visible = nightOn; FX.fireflies.visible = nightOn; FX.motes.visible = !nightOn; FX.lampGlow.visible = nightOn; FX.lampPools.visible = nightOn;
   FX.lampLens.emissive.setHex(nightOn ? 0xffd9a0 : 0x000000);
-  FX.windowMats.forEach(m => { if (m.userData.glow) m.emissiveIntensity = m.userData.glow[nightOn ? 1 : 0]; else if (m.emissiveMap) { m.emissive.setHex(nightOn ? 0xffffff : 0x000000); m.emissiveIntensity = nightOn ? 0.9 : 0; } else m.emissive.setHex(nightOn ? 0x6b5434 : 0x000000); });
+  FX.windowMats.forEach(m => { if (m.userData.glow) m.emissiveIntensity = m.userData.glow[nightOn ? 1 : 0]; else if (m.emissiveMap) { m.emissive.setHex(nightOn ? 0xffd2a0 : 0x000000); m.emissiveIntensity = nightOn ? 1.9 : 0; } else m.emissive.setHex(nightOn ? 0x6b5434 : 0x000000); });
   FX.carLights.forEach(m => m.color.setHex(nightOn ? 0xfff2cc : 0x8a8f8f));
   FX.carLamps[0].emissive.setHex(nightOn ? 0x888070 : 0x000000);
   headlight.intensity = nightOn ? 2.4 : 0;

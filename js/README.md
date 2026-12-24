@@ -29,8 +29,9 @@
 | Tags, hovering, clicking, the info sheet | `ui/labels.js` |
 | **Campus** constants and toolkit | `campus/setup.js` |
 | Sky, ground and paths, water, plaza, buildings, cars | `campus/sky.js`, `ground.js`, `water.js`, `plaza.js`, `buildings.js`, `cars.js` |
-| Weathered stone, tiles, oak, copper and paving (`aged("blocks")` and the rest) | `campus/stone.js` |
-| The outside of the Library: roof, porch, windows, ivy | `campus/library-front.js` |
+| Weathered brick, stone, plaster, slate, tiles, timber, copper and paving (`aged("brick")` and the rest) | `campus/stone.js` |
+| The kit every old building is put together with: walls with openings, windows and the rooms behind them, roofs, chimneys, doors, ivy (`mason()`) | `campus/masonry.js` |
+| The outside of each building | `campus/library-front.js`, `nca-front.js`, `math-front.js`, `lab-front.js`; the café is in `buildings.js`, with the plots, steps and what the robot bumps into |
 | Trees (EZ-Tree port), shrubs, hedge | `campus/plants.js` |
 | Lamps, grass, wildlife | `campus/lamps.js`, `grass.js`, `life.js` |
 | Messes and lost items outside | `campus/gameplay.js` |
