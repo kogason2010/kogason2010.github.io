@@ -37,7 +37,7 @@ function buildSky() {
   FX.skyDome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
     uniforms: { uSun: { value: SUN_DIR }, uNight: { value: 0 }, uTime: FX.wind, uDirect: { value: 0 }, uStone: { value: stoneNoise() } },
     vertexShader: "varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: NOISE_GLSL + SKY_FS }));
-  FX.skyDome.renderOrder = -2; world.add(FX.skyDome);
+  FX.skyDome.renderOrder = 9; world.add(FX.skyDome);   // painted last, so only where nothing stands in front of it
   { const mt = ctex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(255,252,236,1)"); r.addColorStop(0.16, "rgba(250,246,226,1)"); r.addColorStop(0.2, "rgba(200,214,255,0.35)"); r.addColorStop(1, "rgba(160,180,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
     FX.moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, fog: false, depthWrite: false, transparent: true })); FX.moon.position.set(-300, 230, -380); FX.moon.scale.setScalar(110); FX.moon.visible = false; world.add(FX.moon); }
   buildHorizon();

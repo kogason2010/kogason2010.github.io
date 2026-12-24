@@ -8,11 +8,12 @@
    ====================================================================== */
 const world = new THREE.Group(); world.visible = false; scene.add(world);
 const WB = 58;                                                     // hedge boundary (half size, metres)
-const CAMPUS = { boxes: [], circles: [], paths: [], bldg: [], lots: [], ponds: [], plazas: [], mulch: [], gardens: [], seats: [], steps: [] };   // mulch: the planted beds by the entrances; seats: [x, z, facing] on the benches; steps: up to the doors
+const CAMPUS = { boxes: [], circles: [], paths: [], bldg: [], lots: [], ponds: [], plazas: [], mulch: [], gardens: [], seats: [], steps: [], later: [] };   // mulch: the planted beds by the entrances; seats: [x, z, facing] on the benches; steps: up to the doors; later: obstacles added once the trees are in (build.js), so they don't move any
 let worldBuilt = false, worldOn = false, worldBusy = false;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const seeded = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const LAB_DOOR = { x: 0, z: -18 }, SPAWN = { x: 0, z: -14.2, h: -Math.PI / 2 };
+const TOUR_SPAWN = { x: -6.5, z: -9, h: -0.9 };   // where the guided tour looks at the campus from: the NCA, the fountain and the Library in one view
 const CHEM_DOOR = { x: 31.6, z: 0, hinted: false }, CHEM_SPAWN = { x: 27.6, z: 0, h: Math.PI, msg: "Back outside, by NCA" };
 const MATH_DOOR = { x: -31.6, z: 0, hinted: false }, MATH_SPAWN = { x: -27.6, z: 0, h: 0, msg: "Back outside, by Mathematics" };
 // the steps up to a building's doors (landing 0.42 m, then 0.28 and 0.14 m treads), and how high they are under a point

@@ -106,7 +106,7 @@ function tourFrame() {
   tq("tourTitle").textContent = s.title; tq("tourText").textContent = s.text;
   TOUR.phase = "frame";
   if (s.place === "campus") {
-    CAM.dist = 7.5; CAM.pitch = 0.3; CAM.yaw = 0.6; CAM.idle = 0; CAM.drop = 0;   // stand back from the robot (updateTour aims it)
+    CAM.dist = 6.5; CAM.pitch = 0.22; CAM.yaw = -0.2 * TOUR.drift; CAM.idle = 0; CAM.drop = 0;   // stand back from the robot (updateTour aims it)
     // going back indoors later returns to the lab's starting view, not to whichever close-up the tour last stood at
     if (TOUR.labHome) labView = { pos: TOUR.labHome.pos.clone(), tgt: TOUR.labHome.tgt.clone() };
     return;
