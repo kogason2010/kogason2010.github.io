@@ -24,6 +24,7 @@ function buildGrass() {
   CAMPUS.boxes.forEach(rect); CAMPUS.lots.forEach(rect); CAMPUS.mulch.forEach(m => rect(m.box));
   CAMPUS.circles.forEach(c => { if (!/tree|lamp|shrub/.test(c[3])) disc(c[0], c[1], c[2] + 0.1); });
   CAMPUS.gardens.forEach(c => disc(c[0], c[1], c[2] * 0.72)); disc(0, 0, 11.7); disc(-30, 30, 11.2); g.fillRect(X(-23), X(-9.5), 11 * K, 6 * K);
+  g.fillRect(X(YARD.x1), X(GATE.z - GATE.half - 0.1), 22 * K, (GATE.half * 2 + 0.2) * K);   // the way out to the lane
   [[0, -WB], [0, WB], [-WB, 0], [WB, 0]].forEach(([x, z]) => g.fillRect(X(x - (z ? WB : 1.0)), X(z - (x ? WB : 1.0)), (z ? WB * 2 : 2.0) * K, (x ? WB * 2 : 2.0) * K));   // under the hedge
   const maskTex = new THREE.CanvasTexture(mask); maskTex.flipY = false;
   // soft, tileable colour-variation noise (blurred random grid, wrapped)

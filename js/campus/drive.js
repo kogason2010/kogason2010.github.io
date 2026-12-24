@@ -15,7 +15,7 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { if (worldOn && e.code === "Space") e.preventDefault(); keys[e.code] = false; });
 // how tall things are, for flying over them (boxes carry their own roof height)
-const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 3.2, fountain: 3.7, pond: 0.2, column: 6.8, post: 3.3, dome: 17.9, car: 1.45, building: 10 };
+const OBST_H = { shrub: 1.1, tree: 9, lamp: 4.8, bench: 1.1, table: 1.2, bed: 0.7, sculpture: 5.2, fountain: 4.2, pond: 0.2, column: 6.8, post: 3.3, dome: 17.9, car: 1.45, building: 10 };
 const obstH = (type, own) => own != null ? own : OBST_H[type] != null ? OBST_H[type] : 2;
 // the surface under a point: the ground, or a roof or car top you can land on
 const roofAt = (b, x, z, top) => b[6] ? b[6](x, z, top) : b[5];
@@ -58,7 +58,7 @@ function driveCampus(dt) {
   if (fly && !DRV.flown) { DRV.flown = true; toast("Lift-off! Hold Space to climb, let go to glide down"); }
   DRV.vy += ((fly ? (DRV.y > FLY_CEIL - 2 ? (FLY_CEIL - DRV.y) * 1.5 : 3.4) : DRV.y > DRV.ground + 0.001 ? -2.8 : 0) - DRV.vy) * Math.min(1, dt * (fly ? 3 : 1.8));
   DRV.y += DRV.vy * dt;
-  const nx = DRV.x + Math.cos(DRV.h) * DRV.v * dt, nz = DRV.z - Math.sin(DRV.h) * DRV.v * dt, res = collide(nx, nz, BOT_R, Math.max(DRV.y, DRV.ground > 2 ? DRV.ground + 0.12 : 0));   // (over a roof, a slow frame's drop doesn't count as hitting the building's side)
+  const nx = DRV.x + Math.cos(DRV.h) * DRV.v * dt, nz = DRV.z - Math.sin(DRV.h) * DRV.v * dt, res = collide(nx, nz, BOT_R, Math.max(DRV.y, DRV.ground > 0.6 ? DRV.ground + 0.12 : 0));   // (over a roof or a car, a slow frame's drop doesn't count as hitting the building's side)
   DRV.x = res.x; DRV.z = res.z; DRV.bumpT -= dt; DRV.msgT -= dt;
   DRV.ground = Math.max(groundAt(DRV.x, DRV.z), stepsUnder(DRV.x, DRV.z, BOT_R * 0.85));
   // on the ground, steps are driven up and down rather than flown: a quick lift, nose up, or a drop, nose down
@@ -172,7 +172,7 @@ function drawMinimap(time) {
   g.clearRect(0, 0, Wc, Hc); g.fillStyle = "#93bd73"; g.fillRect(0, 0, Wc, Hc);
   g.fillStyle = "#c9c2b6"; CAMPUS.plazas.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), p[2] * s, 0, 7); g.fill(); });
   g.strokeStyle = "#ece7dd"; g.lineCap = "round"; CAMPUS.paths.forEach(p => { g.lineWidth = Math.max(2, p[4] * s); g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(p[2]), Y(p[3])); g.stroke(); });
-  g.fillStyle = "#5b6266"; CAMPUS.lots.forEach(l => g.fillRect(X(l[0]), Y(l[1]), (l[2] - l[0]) * s, (l[3] - l[1]) * s));
+  g.fillStyle = "#a59c90"; CAMPUS.lots.forEach(l => g.fillRect(X(l[0]), Y(l[1]), (l[2] - l[0]) * s, (l[3] - l[1]) * s)); g.fillRect(X(YARD.x1), Y(GATE.z - 1.8), (WB + 3 - YARD.x1) * s, 3.6 * s);
   g.fillStyle = "#4f95c8"; CAMPUS.ponds.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), p[2] * s, 0, 7); g.fill(); });
   g.beginPath(); g.arc(X(0), Y(0), 3.6 * s, 0, 7); g.fill();
   // buildings you can go into are blue; each carries a short name
@@ -182,6 +182,7 @@ function drawMinimap(time) {
   CAMPUS.bldg.forEach(b => { const t = MM_NAMES[b.name]; if (!t) return; const x = X(b.x), y = Y(b.z); g.lineWidth = 3; g.strokeStyle = MM_IN[b.name] ? "#0a3f7a" : "#ffffff"; g.strokeText(t, x, y); g.fillStyle = MM_IN[b.name] ? "#ffffff" : "#3a4248"; g.fillText(t, x, y); });
   g.fillStyle = "#c8692b"; wSpots.forEach(sp => { if (sp.fade < 0) { g.beginPath(); g.arc(X(sp.x), Y(sp.z), 2.2, 0, 7); g.fill(); } });
   finds.forEach(f => { if (!f.found && Math.hypot(f.x - DRV.x, f.z - DRV.z) < 11) { g.strokeStyle = `rgba(255,211,107,${0.5 + 0.4 * Math.sin(time * 4)})`; g.lineWidth = 2; g.beginPath(); g.arc(X(f.hint[0]), Y(f.hint[1]), 7 * s, 0, 7); g.stroke(); } });
+  TRAFFIC.list.forEach(m => { if (!m.car.visible || Math.abs(m.car.position.x) > WB + 4) return; g.save(); g.translate(X(m.car.position.x), Y(m.car.position.z)); g.rotate(-m.car.rotation.y); g.fillStyle = m.kind === "van" ? "#23543f" : "#8f2a1e"; g.fillRect(-1.1 * s, -2.2 * s, 2.2 * s, 4.4 * s); g.restore(); });
   g.save(); g.translate(X(DRV.x), Y(DRV.z)); g.rotate(-DRV.h); g.fillStyle = "#ffffff"; g.strokeStyle = "#0a5fb4"; g.lineWidth = 2; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 4.5); g.lineTo(-2.5, 0); g.lineTo(-5, -4.5); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 

@@ -28,10 +28,16 @@
 | SFC chemistry and its workstation app | `basement/sfc.js` |
 | Tags, hovering, clicking, the info sheet | `ui/labels.js` |
 | **Campus** constants and toolkit | `campus/setup.js` |
-| Sky, ground and paths, water, plaza, buildings, cars | `campus/sky.js`, `ground.js`, `water.js`, `plaza.js`, `buildings.js`, `cars.js` |
+| Sky, ground and paths, the pond, plaza, buildings | `campus/sky.js`, `ground.js`, `water.js`, `plaza.js`, `buildings.js` |
+| The fountain: its stone, dolphins, buckyball and water | `campus/fountain.js` (the stone's look is `aged("fount")` in `stone.js`) |
+| The DNA sculpture, its round bench, and the design of all the benches | `campus/helix.js` |
+| The café: house, shopfront, room, terrace, the robots in it; steam and chimney smoke | `campus/cafe.js` |
+| The cars' designs (five kinds, from one coachbuilder) | `campus/coachwork.js` |
+| The car park, lane and gate, and the two cars that come and go | `campus/cars.js` |
+| Curved panels, wires and strips that the cars, fountain and sculpture are shaped with | `campus/sculpt.js` |
 | Weathered brick, stone, plaster, slate, tiles, timber, copper and paving (`aged("brick")` and the rest) | `campus/stone.js` |
 | The kit every old building is put together with: walls with openings, windows and the rooms behind them, roofs, chimneys, doors, ivy (`mason()`) | `campus/masonry.js` |
-| The outside of each building | `campus/library-front.js`, `nca-front.js`, `math-front.js`, `lab-front.js`; the café is in `buildings.js`, with the plots, steps and what the robot bumps into |
+| The outside of each building | `campus/library-front.js`, `nca-front.js`, `math-front.js`, `lab-front.js`; the plots, steps and what the robot bumps into are in `buildings.js` |
 | Trees (EZ-Tree port), shrubs, hedge | `campus/plants.js` |
 | Lamps, grass, wildlife | `campus/lamps.js`, `grass.js`, `life.js` |
 | Messes and lost items outside | `campus/gameplay.js` |

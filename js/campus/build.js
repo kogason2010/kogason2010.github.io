@@ -13,13 +13,15 @@ const WORLD_STEPS = [
   }],
   ["Laying the paths", () => { buildGround(); buildPaths(); }],
   ["Filling the fountain", () => { buildWater(); buildPlaza(); }],
-  ["Putting up the buildings", () => { buildBuildings(); buildCafe(); buildParking(); buildSculpture(); }],
+  ["Putting up the buildings", () => buildBuildings()],
+  ["Opening the café", () => buildCafe()],
+  ["Parking the cars", () => { buildParking(); buildSculpture(); }],
   ["Laying out the garden", () => { buildGarden(); buildBenches(); }],
   ["Growing the trees", () => buildTrees()],
-  ["Planting the shrubs", () => { CAMPUS.circles.push(...CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
-  ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); }],
+  ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
+  ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); buildCafeStaff(); buildPuffs(); }],
   ["Tidying up", () => {
-    world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && !FX.windowMats.includes(o.material)) o.material.envMapIntensity = o.material.userData.env || 0.55; });
+    world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && (o.material.userData.env || !FX.windowMats.includes(o.material))) o.material.envMapIntensity = o.material.userData.env || 0.55; });
     buildRobot();
     mergeStatic(FX.dna, new Set()); mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
   }],
@@ -27,7 +29,7 @@ const WORLD_STEPS = [
 function buildWorld() { WORLD_STEPS.forEach(([, step]) => step()); }
 // hundreds of small static meshes (benches, car parts, steps, poles) become a handful of merged ones: far fewer draw calls
 function mergeStatic(root, keep) {
-  const live = new Set([...FX.windowMats, ...FX.carLights, ...(FX.carLamps || []), FX.lampLens, FX.basinMat]);
+  const live = new Set([...FX.windowMats, ...FX.carLights, ...(FX.carLamps || []), FX.lampLens]);
   const id = t => (t ? t.uuid : "");
   const key = (o, m) => live.has(m) ? m.uuid : [m.type, m.color && m.color.getHex(), m.roughness, m.metalness, id(m.map), id(m.normalMap), id(m.roughnessMap), id(m.metalnessMap), id(m.emissiveMap), m.emissive && m.emissive.getHex(),
     m.transparent, m.opacity, m.side, m.vertexColors, m.flatShading, m.envMapIntensity, m.alphaTest, m.depthWrite, m.clearcoat, m.toneMapped, m.userData.aged, o.castShadow, o.receiveShadow, o.renderOrder].join("|");

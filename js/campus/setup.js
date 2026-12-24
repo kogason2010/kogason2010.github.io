@@ -8,7 +8,7 @@
    ====================================================================== */
 const world = new THREE.Group(); world.visible = false; scene.add(world);
 const WB = 58;                                                     // hedge boundary (half size, metres)
-const CAMPUS = { boxes: [], circles: [], paths: [], bldg: [], lots: [], ponds: [], plazas: [], mulch: [], gardens: [], seats: [], steps: [], later: [] };   // mulch: the planted beds by the entrances; seats: [x, z, facing] on the benches; steps: up to the doors; later: obstacles added once the trees are in (build.js), so they don't move any
+const CAMPUS = { boxes: [], circles: [], paths: [], bldg: [], lots: [], ponds: [], plazas: [], mulch: [], gardens: [], seats: [], steps: [], later: [], clear: [] };   // mulch: the planted beds by the entrances; seats: [x, z, facing] on the benches; steps: up to the doors; later: obstacles added once the trees are in (build.js), so they don't move any; clear: [x, z, half width, half depth] where no tree may stand
 let worldBuilt = false, worldOn = false, worldBusy = false;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const seeded = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -31,7 +31,7 @@ const LIB_DOOR = { x: 0, z: 35.6, hinted: false }, LIB_SPAWN = { x: 0, z: 31.6, 
 const wSpots = [], wSpotLayer = new THREE.Group(), finds = [];
 let wMessTotal = 0, wMessDone = 0, wFound = 0;
 // everything the campus needs to animate or retint, filled in by buildWorld()
-const FX = { wind: { value: 0 }, sunV: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0, 0, 0) }, leafFill: { value: new THREE.Color(0, 0, 0) }, grass: null, grassU: null, skyDome: null, ivy: null, envDay: null, envNight: null, pond: null, basinMat: null, basinN: null,
+const FX = { wind: { value: 0 }, sunV: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0, 0, 0) }, leafFill: { value: new THREE.Color(0, 0, 0) }, grass: null, grassU: null, skyDome: null, ivy: null, envDay: null, envNight: null, pond: null, fountain: null, pole: null, puffM: null,
   jets: null, jetSeeds: null, dna: null, lampGlow: null, lampPools: null, windowMats: [], carLights: [], stars: null, fireflies: null, flySeeds: null,
   motes: null, birds: [], butterflies: [], night: null };
 let wbot = null, wJet = null, wSpotShadow = null, wBrush = null, wTurret = null, wLightMat = null, headlight = null, burstRing = null;

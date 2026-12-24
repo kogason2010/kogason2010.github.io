@@ -6,6 +6,7 @@
 function buildLamps() {
   const lampPts = [];
   CAMPUS.paths.forEach(p => { const L = Math.hypot(p[2] - p[0], p[3] - p[1]), nx = -(p[3] - p[1]) / L, nz = (p[2] - p[0]) / L; for (let d = 3, k = 0; d < L - 1; d += 9, k++) { const s = k % 2 ? 1 : -1, x = p[0] + (p[2] - p[0]) * d / L + nx * s * (p[4] / 2 + 0.8), z = p[1] + (p[3] - p[1]) * d / L + nz * s * (p[4] / 2 + 0.8); if (!hitAt(x, z, 0.5) && Math.hypot(x, z) > 12.2) lampPts.push([x, z]); } });
+  lampPts.push([27, 22.2], [37, 22.2], [32, 41.9]);   // round the car park
   const LN = lampPts.length, ironM = new THREE.MeshStandardMaterial({ color: 0x22282b, metalness: 0.7, roughness: 0.35 });
   const poleG = mergeGeos([new THREE.CylinderGeometry(0.05, 0.075, 3.9, 10).translate(0, 1.95, 0), new THREE.CylinderGeometry(0.13, 0.16, 0.5, 12).translate(0, 0.25, 0), new THREE.CylinderGeometry(0.2, 0.06, 0.12, 14).translate(0, 4.32, 0), new THREE.ConeGeometry(0.24, 0.2, 14).translate(0, 4.5, 0)]);
   const poles = new THREE.InstancedMesh(poleG, ironM, LN), lens = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.11, 0.36, 14).translate(0, 4.08, 0), new THREE.MeshStandardMaterial({ color: 0xf3efe2, emissive: 0x000000, roughness: 0.2 }), LN);

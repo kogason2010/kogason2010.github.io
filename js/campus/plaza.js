@@ -1,4 +1,4 @@
-/* js/campus/plaza.js — Plaza furnishings: flower beds, benches and the DNA sculpture.
+/* js/campus/plaza.js — Plaza furnishings: flower beds and benches. (The DNA sculpture and the benches' design are in helix.js.)
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
@@ -18,25 +18,8 @@ function buildPlaza() {
   }
   function bench(x, z, ry) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; world.add(g);
-    const wood = mat(0xa0703f, { roughness: 0.62 }), iron = mat(0x120f0c, { roughness: 0.75, metalness: 0.2 });
-    [-0.19, -0.065, 0.06].forEach(dz => box(1.72, 0.045, 0.11, wood, 0, 0.46, dz, g));
-    [0.6, 0.75].forEach(y => box(1.72, 0.1, 0.04, wood, 0, y, 0.18, g));
-    [-0.74, 0.74].forEach(dx => { box(0.05, 0.46, 0.44, iron, dx, 0.23, -0.04, g); box(0.05, 0.45, 0.05, iron, dx, 0.67, 0.19, g); box(0.05, 0.04, 0.4, iron, dx, 0.66, -0.02, g); });
+    const m = new THREE.Group(); m.rotation.y = Math.PI; g.add(m); benchModel(m);   // (js/campus/helix.js; it faces the fountain)
     blobs.push([x, z, 2.2, 1.0, ry]); [-0.5, 0.5].forEach(s => CAMPUS.circles.push([x + Math.cos(ry) * s, z - Math.sin(ry) * s, 0.42, "bench"]));
     [-0.45, 0.45].forEach(s => CAMPUS.seats.push([x + Math.cos(ry) * s - Math.sin(ry) * 0.04, z - Math.sin(ry) * s - Math.cos(ry) * 0.04, ry + Math.PI]));   // facing the fountain (-z)
   }
-}
-
-// DNA sculpture
-function buildSculpture() {
-  /* ---- DNA sculpture ---- */
-  FX.dna = new THREE.Group(); FX.dna.position.set(6.8, 0.6, -6.8); world.add(FX.dna);
-  wbox(1.6, 0.6, 1.6, aged("dressed"), 6.8, 0.3, -6.8); wbox(1.75, 0.06, 1.75, aged("dressed"), 6.8, 0.62, -6.8);
-  const sA = new THREE.MeshStandardMaterial({ color: 0x2f6fb5, roughness: 0.15, metalness: 0.6 }), sB = new THREE.MeshStandardMaterial({ color: 0xc8463c, roughness: 0.15, metalness: 0.6 }), rung = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.2, metalness: 0.8 });
-  for (let i = 0; i < 24; i++) {
-    const a = i * 0.46, y = 0.15 + i * 0.16, p1 = [Math.cos(a) * 0.55, y, Math.sin(a) * 0.55], p2 = [-p1[0], y, -p1[2]];
-    [[p1, sA], [p2, sB]].forEach(([p, m]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), m); s.position.set(...p); s.castShadow = true; FX.dna.add(s); });
-    if (i % 2 === 0) { const r = cyl(0.025, 0.025, 1.1, rung, 0, y, 0, FX.dna, 8); r.rotation.z = Math.PI / 2; r.rotation.y = -a; }
-  }
-  CAMPUS.circles.push([6.8, -6.8, 1.05, "sculpture"]);
 }
