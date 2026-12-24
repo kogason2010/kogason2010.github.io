@@ -253,13 +253,13 @@ function libEyeTex() {
 /* ---------- the floor ---------- */
 // Marble laid in curving triangles that widen from the middle, as on old Roman floors, between bands of colour and brass
 const LIB_FLOOR = `
-  float r = length(q), a = atan(q.y, q.x); vec2 w = texture2D(uNoise, q * 0.13).rg - 0.5; vec4 n1 = texture2D(uNoise, q * 0.27 + w * 0.6), n2 = texture2D(uNoise, q.yx * 0.61 + w * 0.7 + 0.4); float v1 = pow(1.0 - abs(2.0 * n1.r - 1.0), 12.0), v2 = pow(1.0 - abs(2.0 * n2.g - 1.0), 20.0), px = max(fwidth(r), 1e-4);
-  vec3 white = mix(vec3(0.80, 0.76, 0.68), vec3(0.42, 0.40, 0.37), clamp(v1 * 0.55 + v2 * 0.2, 0.0, 1.0)), grey = mix(vec3(0.24, 0.25, 0.24), vec3(0.60, 0.60, 0.56), clamp(v1 * 0.7 + v2 * 0.3, 0.0, 1.0)), green = mix(vec3(0.016, 0.055, 0.036), vec3(0.36, 0.52, 0.42), clamp(v1 * 0.7 + v2 * 0.35, 0.0, 1.0)), red = mix(vec3(0.19, 0.028, 0.016), vec3(0.62, 0.36, 0.26), clamp(v1 * 0.8 + v2 * 0.35, 0.0, 1.0)), gold = vec3(0.79, 0.52, 0.20);
+  float r = length(q), a = atan(q.y, q.x); vec2 w = texture2D(uNoise, q * 0.13).rg - 0.5; vec4 n1 = texture2D(uNoise, q * 0.27 + w * 0.6), n2 = texture2D(uNoise, q.yx * 0.61 + w * 0.7 + 0.4); float broad = pow(1.0 - abs(2.0 * n1.r - 1.0), 12.0), hair = pow(1.0 - abs(2.0 * n2.g - 1.0), 20.0), px = max(fwidth(r), 1e-4);
+  vec3 white = mix(vec3(0.80, 0.76, 0.68), vec3(0.42, 0.40, 0.37), clamp(broad * 0.55 + hair * 0.2, 0.0, 1.0)), grey = mix(vec3(0.24, 0.25, 0.24), vec3(0.60, 0.60, 0.56), clamp(broad * 0.7 + hair * 0.3, 0.0, 1.0)), green = mix(vec3(0.016, 0.055, 0.036), vec3(0.36, 0.52, 0.42), clamp(broad * 0.7 + hair * 0.35, 0.0, 1.0)), red = mix(vec3(0.19, 0.028, 0.016), vec3(0.62, 0.36, 0.26), clamp(broad * 0.8 + hair * 0.35, 0.0, 1.0)), gold = vec3(0.79, 0.52, 0.20);
   float N = 48.0; vec2 s = vec2(a * N / 6.2831853, log(max(r, 0.5)) * N / 6.2831853), f = fract(s), id = floor(s); float tri = abs(f.x - 0.5) * 2.0 - f.y, fw = max(fwidth(s.y), 1e-4) * 2.0, m = smoothstep(-fw, fw, -tri); m = mix(m, 0.5, smoothstep(0.25, 0.8, fw));
   vec3 field = mix(white, mix(grey, green, step(0.5, fract(id.y * 0.5))), m); field *= 0.93 + 0.14 * texture2D(uNoise, id * 0.173).r; field *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.012 + fw * 0.6, min(abs(tri), min(f.y, 1.0 - f.y)))) * (1.0 - smoothstep(0.2, 0.6, fw));
   col = field; rough = 0.13 + 0.07 * n1.b; metal = 0.0; vec3 band = vec3(0.0); float A = 0.0, M = 0.0;
-  #define BAND(r0, r1, c) { float k = smoothstep(r0 - px, r0 + px, r) * (1.0 - smoothstep(r1 - px, r1 + px, r)); col = mix(col, c, k); }
-  #define LINE(r0, r1) { float k = smoothstep(r0 - px, r0 + px, r) * (1.0 - smoothstep(r1 - px, r1 + px, r)); col = mix(col, gold, k); M = max(M, k); }
+  #define BAND(lo, hi, c) { float k = smoothstep(lo - px, lo + px, r) * (1.0 - smoothstep(hi - px, hi + px, r)); col = mix(col, c, k); }
+  #define LINE(lo, hi) { float k = smoothstep(lo - px, lo + px, r) * (1.0 - smoothstep(hi - px, hi + px, r)); col = mix(col, gold, k); M = max(M, k); }
   BAND(5.15, 5.62, red) LINE(5.62, 5.66) BAND(5.66, 5.86, white) LINE(5.86, 5.89) BAND(8.36, 8.66, green) LINE(8.33, 8.36) LINE(8.66, 8.69) BAND(11.75, 12.35, red) LINE(11.70, 11.75) LINE(12.35, 12.40) BAND(12.40, 30.0, white) BAND(13.0, 13.14, green)
   { float k = abs(fract(a * 32.0 / 6.2831853) - 0.5) * 2.0, d = abs(r - 12.05) / 0.22 + k * 1.9; float g = 1.0 - smoothstep(0.92, 1.0, d); col = mix(col, white, g); }
   metal = M; rough = mix(rough, 0.25, M);`;

@@ -83,13 +83,13 @@ if (renderer.capabilities.isWebGL2) {
   };
   renderer.shadowMap.render = function (lights, sc, cam) {
     const M = renderer.shadowMap, auto = M.autoUpdate; if (!v2 || !lights.includes(sun)) return draw.call(M, lights, sc, cam);
-    const T = renderer.getRenderTarget(), S = sun.shadow.mapSize.x, set = KEPT.set, wanted = auto || M.needsUpdate;
+    const T = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), S = sun.shadow.mapSize.x, set = KEPT.set, wanted = auto || M.needsUpdate;
     if (!rt || (wanted && rt.width !== S)) { if (rt) rt.dispose(); rt = target(S, true); sun.shadow.camera.updateProjectionMatrix(); KEPT.fresh = false; }
-    if (!wanted) { sun.shadow.map = shown; renderer.setRenderTarget(T); return; }
+    if (!wanted) { sun.shadow.map = shown; renderer.setRenderTarget(T, face, level); return; }
     M.autoUpdate = true;
     sun.shadow.map = rt;
     if (set && set.root.visible && lights.length === 1) drawKept(set, lights, sc, cam, S); else { draw.call(M, lights, sc, cam); KEPT.fresh = false; }
-    sun.shadow.map = shown; M.autoUpdate = auto; M.needsUpdate = false; renderer.setRenderTarget(T);
+    sun.shadow.map = shown; M.autoUpdate = auto; M.needsUpdate = false; renderer.setRenderTarget(T, face, level);
   };
 }
 

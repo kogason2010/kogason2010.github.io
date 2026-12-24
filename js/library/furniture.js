@@ -7,7 +7,7 @@
 // the green glass of a reading lamp: a trough of glass along the desk, open underneath. ry 0: it runs along x
 function libShade() {
   const n = LIGHT ? 8 : 16, prof = Array.from({ length: n + 1 }, (_, i) => { const a = (-20 + 220 * i / n) * Math.PI / 180; return [Math.cos(a) * 0.082, Math.sin(a) * 0.066]; }), P = [], N = [], U = [], X = [], ends = [[-0.17, 0.80], [-0.155, 0.95], [-0.13, 1], [0.13, 1], [0.155, 0.95], [0.17, 0.80]];
-  ends.forEach(([x, k], j) => prof.forEach(([z, y], i) => { P.push(x, y * k, z * k); const l = Math.hypot(z, y); N.push(j < 2 ? -0.5 : j > 3 ? 0.5 : 0, y / l, z / l); U.push(j / 5, i / n); })); const m = n + 1; for (let j = 0; j < 5; j++) for (let i = 0; i < n; i++) { const a = j * m + i; X.push(a, a + 1, a + m, a + 1, a + m + 1, a + m); }
+  ends.forEach(([x, k], j) => prof.forEach(([z, y], i) => { P.push(x, y * k, z * k); const l = Math.hypot(z, y); N.push(j < 2 ? -0.5 : j > 3 ? 0.5 : 0, y / l, z / l); U.push(j / 5, i / n); })); const m = n + 1; for (let j = 0; j < 5; j++) for (let i = 0; i < n; i++) { const a = j * m + i; X.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
   return lkGeo(P, N, U, X);
 }
 function libReadingLamp(parts, shades, tubes, M) {   // on a desk top at y 0
@@ -17,7 +17,7 @@ function libReadingLamp(parts, shades, tubes, M) {   // on a desk top at y 0
 }
 function libGreenGlass() {   // it glows where the light inside comes through it, and shines white where you see up into it
   const m = LIBFX.lamps = new THREE.MeshStandardMaterial({ color: 0x0a3d22, roughness: 0.08, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 1 }); m.userData.aged = "shade"; m.userData.noGlow = true;
-  return libLit(m, { key: "shade", surf: "col = vec3(1.0); rough = 0.08;", after: "{ float t = gl_FrontFacing ? 1.0 : 0.0; vec3 inner = uLampL * 1.35; vec3 glass_ = uLampL * vec3(0.03, 0.34, 0.12) * (0.35 + 0.65 * pow(abs(dot(normal, normalize(vViewPosition))), 1.5)); totalEmissiveRadiance = mix(inner, glass_, t); }" });
+  return libLit(m, { key: "shade", surf: "col = vec3(1.0); rough = 0.08;", after: "{ float t = gl_FrontFacing ? 1.0 : 0.0; vec3 inner = uLampL * 0.55; vec3 glass_ = uLampL * vec3(0.012, 0.135, 0.048) * (0.35 + 0.65 * pow(abs(dot(normal, normalize(vViewPosition))), 1.5)); totalEmissiveRadiance = mix(inner, glass_, t); }" });
 }
 
 function buildLibraryFurniture() {

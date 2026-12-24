@@ -10,8 +10,8 @@
 const LIB_ON = renderer.capabilities.isWebGL2;   // (older browsers get plain lamps instead)
 const LIB_AIR = { R: 18.4, H: 25, N: LIGHT ? [36, 48, 7] : [52, 68, 10], done: false, ms: 0, job: null };
 const LIB_SUN = new THREE.Vector3(0.70, 0.50, -0.70).normalize(), LIB_MOON = new THREE.Vector3(-0.72, 0.52, -0.66).normalize();   // where they stand: the same sides of the building as outside, a little higher
-const LIB_DAY = { sky: [15, 17.5, 20], ring: [4.5, 3.1, 1.7], shelf: [9, 5.9, 3.0], desk: [2.4, 1.6, 0.8], lamp: [0.55, 0.37, 0.18], sun: [9.5, 6.6, 3.7], bounce: [7.0, 4.9, 2.8], floor: [0.030, 0.028, 0.025], pane: 1, expo: 0.95 };
-const LIB_NIGHT = { sky: [0.5, 0.85, 1.8], ring: [8, 5.4, 2.7], shelf: [9, 5.7, 2.7], desk: [4.2, 2.7, 1.25], lamp: [1.3, 0.85, 0.40], sun: [0.45, 0.72, 1.4], bounce: [0.12, 0.2, 0.38], floor: [0.006, 0.007, 0.012], expo: 1.15 };
+const LIB_DAY = { sky: [24, 27, 30], ring: [10, 6.9, 3.8], shelf: [30, 19.8, 10.2], desk: [5.5, 3.7, 1.9], lamp: [4.0, 2.7, 1.35], sun: [10.5, 7.4, 4.2], bounce: [9.0, 6.4, 3.8], floor: [0.050, 0.046, 0.040], expo: 0.95 };
+const LIB_NIGHT = { sky: [0.9, 1.5, 3.0], ring: [14, 9.5, 4.8], shelf: [30, 19, 9.0], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
 const LBU = {   // shared by every material in the library
   uAir: { value: null }, uTop: { value: new THREE.Vector4(1, 1, 1, 1) }, uDirA: { value: null }, uDirB: { value: null }, uReady: { value: 0 }, uSky: { value: new THREE.Color() }, uRing: { value: new THREE.Color() }, uShelf: { value: new THREE.Color() }, uDeskL: { value: new THREE.Color() }, uLampL: { value: new THREE.Color() },
   uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
@@ -38,7 +38,7 @@ vec3 libLamps(vec3 p, vec3 n) {
   float desk = along < 8.5 ? 6.9 : 10.1;
   for (int i = 0; i < 2; i ++) {
     vec3 l = vec3(desk + (i == 0 ? -0.7 : 0.7) - along, 1.205 - p.y, -across); float dd = dot(l, l), id = inversesqrt(dd); l *= id;
-    float down = smoothstep(0.16, 0.62, l.y), under = p.y < 0.79 ? smoothstep(0.42, 0.75, abs(across) * 0.385 / max(0.4, 1.205 - p.y)) + step(1.36, abs(along - desk)) : 1.0;   // (the desk top is in the way of what's beneath it)
+    float down = smoothstep(0.16, 0.62, l.y), under = p.y < 0.79 ? smoothstep(0.42, 0.75, abs(across) * 0.385 / max(0.4, 1.205 - p.y)) + smoothstep(1.2, 1.6, abs(along - desk)) : 1.0;   // (the desk top is in the way of what's beneath it)
     sum += max(0.0, dot(nl, l)) * (down * min(1.0, under) + 0.012 * step(0.0, -l.y)) / (dd + 0.035);
   }
   return uLampL * sum * 0.16;
