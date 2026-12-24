@@ -278,7 +278,7 @@ function buildLibraryRoom() {
 
   /* ---- the floor ---- */
   M.floor = libLit(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 }), { key: "floor", at: "vLibP.xz", surf: LIB_FLOOR, head: "uniform sampler2D uMirrorTex; uniform mat4 uMirrorM; uniform float uMirror;",
-    mirror: "if (uMirror > 0.5) { vec4 mp = uMirrorM * vec4(vLibP, 1.0); vec2 mu = mp.xy / mp.w + ln.xz * 0.05; vec3 c = textureLod(uMirrorTex, mu, 1.2 + rough * 6.0).rgb; radiance = c; }" });
+    mirror: "if (uMirror > 0.5) { vec4 mp = uMirrorM * vec4(vLibP, 1.0); vec2 mu = mp.xy / mp.w + ln.xz * 0.05; vec3 c = textureLod(uMirrorTex, mu, 0.6 + rough * 5.0).rgb; radiance = c * 2.4; } else radiance *= 1.8;" });
   const floor = LIBFX.floor = new THREE.Mesh(new THREE.CircleGeometry(R / Math.cos(Math.PI / 8) + 0.6, 64).rotateX(-Math.PI / 2), M.floor); floor.receiveShadow = true; floor.userData.keep = floor.userData.solid = true; library.add(floor);
 
   /* ---- what every bay has: the wall with its two arches, the gallery, the window ---- */

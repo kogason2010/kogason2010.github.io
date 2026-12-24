@@ -10,8 +10,8 @@
 const LIB_ON = renderer.capabilities.isWebGL2;   // (older browsers get plain lamps instead)
 const LIB_AIR = { R: 18.4, H: 25, N: LIGHT ? [36, 48, 7] : [52, 68, 10], done: false, ms: 0, job: null };
 const LIB_SUN = new THREE.Vector3(0.70, 0.50, -0.70).normalize(), LIB_MOON = new THREE.Vector3(-0.72, 0.52, -0.66).normalize();   // where they stand: the same sides of the building as outside, a little higher
-const LIB_DAY = { sky: [22, 27.5, 35], ring: [9.5, 6.6, 3.7], shelf: [38, 25.5, 13.5], desk: [5.5, 3.7, 1.9], lamp: [4.0, 2.7, 1.35], sun: [10.5, 7.4, 4.2], bounce: [9.0, 6.4, 3.8], floor: [0.050, 0.046, 0.040], expo: 0.95 };
-const LIB_NIGHT = { sky: [0.9, 1.5, 3.0], ring: [10.5, 7.0, 3.5], shelf: [38, 24, 11.5], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
+const LIB_DAY = { sky: [12.5, 15.7, 20], ring: [9.5, 6.6, 3.7], shelf: [38, 25.5, 13.5], desk: [5.5, 3.7, 1.9], lamp: [4.0, 2.7, 1.35], sun: [10.5, 7.4, 4.2], bounce: [9.0, 6.4, 3.8], floor: [0.050, 0.046, 0.040], expo: 0.95 };
+const LIB_NIGHT = { sky: [0.5, 0.85, 1.7], ring: [10.5, 7.0, 3.5], shelf: [38, 24, 11.5], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
 const LBU = {   // shared by every material in the library
   uAir: { value: null }, uTop: { value: new THREE.Vector4(1, 1, 1, 1) }, uDirA: { value: null }, uDirB: { value: null }, uReady: { value: 0 }, uSky: { value: new THREE.Color() }, uRing: { value: new THREE.Color() }, uShelf: { value: new THREE.Color() }, uDeskL: { value: new THREE.Color() }, uLampL: { value: new THREE.Color() },
   uRoom: { value: null }, uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
@@ -71,34 +71,42 @@ function libLit(m, o) {
 
 /* ---- working it out ---- */
 // the lights, as points: 0 the sky in the windows, 1 the ring of lamps and the lights along the foot of the dome, 2 the bookcases' lamps, 3 the desks
-function libSources() {
-  const S = [], few = LIGHT ? 0.6 : 1, add = (g, a, r, t, y, out, up, size, round) => { const c = Math.cos(a), s = Math.sin(a), x = c * r - s * t, z = s * r + c * t; S.push([g, x, y, z, c * out, up, s * out, size, round ? 1 : 0]); };
+function libSources() {   // (only half a bay is worked out, the one at angle 0: the bays far from it are lit by fewer, stronger points)
+  const S = [], add = (g, a, r, t, y, out, up, size, round) => { const c = Math.cos(a), s = Math.sin(a), x = c * r - s * t, z = s * r + c * t; S.push([g, x, y, z, c * out, up, s * out, size, round ? 1 : 0]); };
   for (let k = 0; k < 8; k++) {
-    const a = libBayAngle(k), W = LIB_WIN, nx = LIGHT ? 2 : 3, ny = 2;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) add(0, a, W.r - 0.25, ((i + 0.5) / nx - 0.5) * W.w * 0.86, W.y0 + (j + 0.5) / ny * (W.top - W.y0) * 0.86, -1, 0, W.w * (W.top - W.y0) * 0.8 / nx / ny);
-    for (let i = 0; i < 4 * few; i++) add(1, a, 14.2, ((i + 0.5) / Math.ceil(4 * few) - 0.5) * 10.5, LIB.H + 0.85, -0.35, 0.93, 1.5 / few);
-    for (let i = 0; i < 3; i++) { const b = a + (i - 1) * Math.PI / 12; S.push([1, Math.cos(b) * LIB_RING.r, LIB_RING.y + 0.2, Math.sin(b) * LIB_RING.r, 0, 0, 0, 0.42, 1]); }
-    [-1.7, 0, 1.7].forEach(t => add(2, a, 17.0, t, 4.35, 0.45, -0.89, 1.5)); [-1.6, 1.6].forEach(t => add(2, a, 15.6, t, 3.9, -0.2, -0.98, 0.7)); [-1.4, 1.4].forEach(t => add(2, a, 15.5, t, 9.25, 0.4, -0.9, 0.55));
+    const a = libBayAngle(k), W = LIB_WIN, close = Math.cos(a) > 0.6, nx = LIGHT ? 2 : 3, ny = 2, nc = close ? 4 : 2, row = (n, w) => Array.from({ length: n }, (_, i) => ((i + 0.5) / n - 0.5) * w);
+    if (!close) [-1, 1].forEach(q => add(0, a, W.r - 0.25, q * W.w * 0.2, (W.y0 + W.top) / 2 - 0.12 + q * 0.76, -1, 0, W.w * (W.top - W.y0) * 0.4)); else row(nx, W.w * 0.86).forEach(t => row(ny, (W.top - W.y0) * 0.86).forEach(y => add(0, a, W.r - 0.25, t, (W.y0 + W.top) / 2 - 0.12 + y, -1, 0, W.w * (W.top - W.y0) * 0.8 / nx / ny)));
+    row(nc, 10.5).forEach(t => add(1, a, 14.2, t, LIB.H + 0.85, -0.35, 0.93, 6 / nc));
+    row(close ? 3 : 1, Math.PI / 4).forEach(b => { const n = close ? 3 : 1; S.push([1, Math.cos(a + b) * LIB_RING.r, LIB_RING.y + 0.2, Math.sin(a + b) * LIB_RING.r, 0, 0, 0, 1.26 / n, 1]); });
+    if (close) { [-1.7, 0, 1.7].forEach(t => add(2, a, 17.0, t, 4.35, 0.45, -0.89, 1.5)); [-1.6, 1.6].forEach(t => add(2, a, 15.6, t, 3.9, -0.2, -0.98, 0.7)); [-1.4, 1.4].forEach(t => add(2, a, 15.5, t, 9.25, 0.4, -0.9, 0.55)); } else { add(2, a, 15.6, 0, 3.9, -0.2, -0.98, 1.4); add(2, a, 15.5, 0, 9.25, 0.4, -0.9, 1.1); }
     S.push([3, Math.cos(a + Math.PI / 8) * 4.8, 3.2, Math.sin(a + Math.PI / 8) * 4.8, 0, 0, 0, 0.35, 1]);
   }
-  for (let j = 0; j < 16; j++) { const a = (j + 0.5) / 16 * Math.PI * 2; [6.2, 7.6, 9.4, 10.8].forEach(r => add(3, a, r, 0, 0.9, 0, 1, 0.55)); }
+  for (let j = 0; j < 16; j++) { const a = (j + 0.5) / 16 * Math.PI * 2, close = Math.cos(a) > 0.6; (close ? [6.2, 7.6, 9.4, 10.8] : [6.9, 10.1]).forEach(r => add(3, a, r, 0, 0.9, 0, 1, close ? 0.55 : 1.1)); }
   return S;
 }
 // everything that stands still and is big enough to matter
 function libParts() {
-  const parts = [], m = new THREE.Matrix4(); library.updateMatrixWorld(true);
+  // (every bay is like the one at angle 0, so of what stands round the edge only what's in or beside that one is needed)
+  const parts = [], m = new THREE.Matrix4(), c = new THREE.Vector3(), needed = g => { if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(m); return Math.hypot(c.x, c.z) < 3 || Math.abs(Math.atan2(c.z, c.x) - 0.19) < 0.28; }; library.updateMatrixWorld(true);
   library.traverse(o => {
-    if (!o.isMesh || !o.userData.solid) return; const g = o.geometry, n = o.isInstancedMesh ? o.count : 1, M = new Float32Array(16 * n);
-    for (let i = 0; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld); M.set(m.elements, i * 16); }
-    parts.push({ P: g.attributes.position.array, ix: g.index && g.index.array, m: M });
+    if (!o.isMesh || !o.userData.solid) return; const g = o.geometry, M = [];
+    for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld); if (needed(g)) M.push(...m.elements); }
+    if (M.length) parts.push({ P: g.attributes.position.array, ix: g.index && g.index.array, m: new Float32Array(M) });
   });
   return parts;
 }
 function libBake() {
-  if (!LIB_ON) return; const A = LIB_AIR, job = { R: A.R, H: A.H, N: A.N, G: LIGHT ? 0.14 : 0.1, S: libSources(), parts: libParts(), rays: LIGHT ? 26 : 44 }, src = "js/library/bake.js";
+  if (!LIB_ON) return; const A = LIB_AIR, job = { R: A.R, H: A.H, N: A.N, G: LIGHT ? 0.14 : 0.1, S: libSources(), parts: libParts(), rays: LIGHT ? 26 : 38 }, src = "js/library/bake.js";
   const here = () => { const s = document.createElement("script"); s.src = src; s.onload = () => { A.job = window.libWork(job); }; document.head.appendChild(s); };
   try { const w = new Worker(src); w.onmessage = e => { libBaked(e.data); w.terminate(); }; w.onerror = () => { w.terminate(); if (!A.done && !A.job) here(); }; w.postMessage(job); } catch (err) { here(); }
 }
+// the loading card waits for it, but not for long: if it's late, the light comes up when it's ready
+async function libSettle(at) {
+  const A = LIB_AIR, t = performance.now(), most = 9000; if (!LIB_ON) return;
+  while (!A.done && performance.now() - t < most) { at(Math.min(0.95, (performance.now() - t) / 5000)); libPump(12); await new Promise(r => setTimeout(r, 40)); }
+  if (A.done) { LBU.uReady.value = 1; LIB_SEEN.stale = true; }
+}
+const libPump = ms => { const A = LIB_AIR, t = performance.now(); while (A.job && performance.now() - t < ms) { const r = A.job.next(); if (r.done) { A.job = null; libBaked(r.value); } } };   // (only where it couldn't be done in the background)
 function libBaked(r) {
   const [a, b, c] = LIB_AIR.N, deep = px => { const t = new THREE.DataTexture3D(px, a, b, c); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   LBU.uTop.value.set(...r.top); LBU.uAir.value = deep(r.air); LBU.uDirA.value = deep(r.da); LBU.uDirB.value = deep(r.db); LIB_AIR.done = true; LIB_AIR.ms = r.ms || 0;
@@ -116,7 +124,7 @@ function libLook() {   // six small pictures from the middle of the room
 /* ---- each frame ---- */
 function libLight(dt) {
   if (!LIB_ON) return false;
-  const A = LIB_AIR; if (A.job) { const t = performance.now(); while (A.job && performance.now() - t < (LIGHT ? 5 : 8)) { const r = A.job.next(); if (r.done) { A.job = null; libBaked(r.value); } } }
+  const A = LIB_AIR; if (A.job) libPump(LIGHT ? 5 : 8);
   if (A.done && LBU.uReady.value < 1) { LBU.uReady.value = Math.min(1, LBU.uReady.value + dt / 0.8); LIB_SEEN.stale = true; }
   // the lights come up and go down over half a second
   const want = night ? 1 : 0, was = libNight; if (libNight < 0) libNight = want; libNight += Math.sign(want - libNight) * Math.min(Math.abs(want - libNight), dt / 0.6); if (libNight !== was) LIB_SEEN.stale = true;
