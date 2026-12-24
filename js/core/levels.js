@@ -9,6 +9,7 @@ const levelBtn = document.getElementById("levelBtn");
 const HINT_UP = hint.textContent, HINT_DOWN = "Drag to look around · scroll or pinch to zoom · tap the SFC workstation to run a sample";
 scene.add(sun.target);
 function goLevel(to) {
+  if (WARM.quiet) { WARM.quiet.then(() => goLevel(to)); return; }   // (the basement is just being got ready: a moment)
   if (worldBusy || lvl || to === level || deskOpen || pMode) return;
   if (to === "down") foldIntro();
   sheet.classList.add("closed"); sheet.setAttribute("aria-hidden", "true"); sheet.inert = true; document.body.classList.remove("sheet-open");

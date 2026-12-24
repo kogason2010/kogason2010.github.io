@@ -22,12 +22,16 @@ const LOAD_TIPS = [
   "Turn the <b>lights off</b> for night: windows glow and the fountain lights up.",
   "Every glowing tag opens something: an instrument, a project, a tool you can use.",
 ];
-let loaderTips = 0;
+let loaderTips = 0, loading = 0;
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 function setLoaderProgress(p) { loaderEl.style.setProperty("--p", Math.max(0, Math.min(1, p)).toFixed(3)); }
 
-// Show the card (the screen is already faded) and run steps, [label, fn], a frame apart so the bar and label can move
-// between them. A step that throws is logged and skipped, so the fade never gets stuck.
+// the first time you come to the lab, when a link took you somewhere else to begin with
+async function firstLab() { if (!labReady) await runWithLoader("The lab", "Coming in", [["Getting the view ready", at => readyLab(at)]]); }
+// Show the card (the screen is already faded) and run steps, [label, fn, share], a frame apart so the bar and label can move
+// between them. A step may take its time (return a promise) and say how far it has got; share: how much of the bar it's
+// worth (1 if not given). A step that throws is logged and skipped, so the fade never gets stuck. While the card is up the
+// view behind it isn't drawn (js/main.js).
 async function runWithLoader(title, eyebrow, steps) {
   document.getElementById("loaderTitle").textContent = title;
   document.getElementById("loaderEyebrow").textContent = eyebrow;
@@ -36,25 +40,15 @@ async function runWithLoader(title, eyebrow, steps) {
   const tip = loaderTips === 0 ? first
     : loaderTips % 3 === 2 ? REFRESH_TIP : LOAD_TIPS[(loaderTips * 2 + Math.floor(Math.random() * 2)) % LOAD_TIPS.length];
   document.getElementById("loaderTip").innerHTML = tip; loaderTips++;
-  setLoaderProgress(0.04); loaderEl.hidden = false;
+  setLoaderProgress(0.04); loaderEl.hidden = false; loading++;
   await nextFrame(); await nextFrame();
+  const all = steps.reduce((a, s) => a + (s[2] || 1), 0); let done = 0;
   for (let i = 0; i < steps.length; i++) {
     document.getElementById("loaderStep").textContent = steps[i][0] + "…";
-    setLoaderProgress(0.04 + 0.9 * i / steps.length);
+    const from = done, share = steps[i][2] || 1, at = p => setLoaderProgress(0.04 + 0.94 * (from + share * p) / all); done += share; at(0);
     await nextFrame();
-    try { steps[i][1](); } catch (err) { console.error(err); }
+    try { await steps[i][1](at); } catch (err) { console.error(err); }
   }
-  setLoaderProgress(1); document.getElementById("loaderStep").textContent = "Ready";
+  setLoaderProgress(1); document.getElementById("loaderStep").textContent = "Ready"; loading--;
   await nextFrame();
-}
-// compile every shader the new view needs now, behind the card, instead of stuttering through its first frames.
-// three's compile goes through every object, shown or hidden, and stops at the first whose material isn't a real one
-// (the campus jet carries a stand-in that sets its parts' opacity, js/campus/gameplay.js): those stand aside for the
-// moment, so everything after them still compiles
-function warmUp() {
-  const odd = [];
-  scene.traverse(o => { const m = o.material; if (m && ![].concat(m).every(x => x && x.isMaterial)) { odd.push([o, m]); o.material = null; } });
-  // (the campus is drawn into an off-screen image first, and shaders differ by where they draw)
-  if (worldOn && !spaceOn && LENS.ok) renderer.setRenderTarget(LENS.target);
-  try { renderer.compile(scene, camera); } catch (err) { console.warn(err); } finally { renderer.setRenderTarget(null); odd.forEach(([o, m]) => { o.material = m; }); }
 }

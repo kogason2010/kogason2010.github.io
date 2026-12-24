@@ -237,7 +237,7 @@ function enterSpace() {
     CAM.yaw = 0; CAM.pitch = 0.28; CAM.dist = 5.5;
     hudNearEl().hidden = true; hudAltEl.hidden = false; setSpaceHud(true); spaceHudSync();
     hint.textContent = COARSE ? "Stick to fly · hold Up or Down · drag elsewhere to look around" : "W A S D to fly · Space to rise · Shift to sink · drag to look · scroll to zoom";
-    updateSpace(0, 0); chaseSpace(0, true); warmUp();
+    updateSpace(0, 0); chaseSpace(0, true); await warmUp();
     fade(false, 900, () => { worldBusy = false; toast("Welcome to orbit. Fly through the eight glowing rings"); }, "#000000");
   }, "#000000");
 }

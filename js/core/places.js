@@ -45,7 +45,7 @@ function enterPlace(name) {
   };
   fade(true, 420, async () => {
     // the first time in, the building is built behind the loading card
-    if (P.built && !P.built()) await runWithLoader(P.title, "Walking in", [[P.building || "Building the room", () => P.build()], ["Getting the view ready", () => { walkIn(); warmUp(); }]]);
+    if (P.built && !P.built()) await runWithLoader(P.title, "Walking in", [[P.building || "Building the room", () => P.build()], ["Getting the view ready", at => { walkIn(); return warmUp(at); }, 3]]);
     else { P.build(); walkIn(); }
     fade(false, 600, () => { worldBusy = false; });
   });
@@ -56,13 +56,13 @@ function returnToLab() {
   worldBusy = true;
   setHover(null);
   controls.enabled = false;
-  fade(true, 420, () => {
+  fade(true, 420, async () => {
     clearIndoorPlace();
     // A visit via the campus leaves the lab door open. This shortcut skips
     // the walk back through it, so close it while the view is still faded.
     doorGoal = 0;
     updateDoor(1);
-    lab.visible = true;
+    lab.visible = true; await firstLab();
     setPlaceUI(null);
     if (osFrame) placeOsFrame();
     camera.position.copy(labView.pos);

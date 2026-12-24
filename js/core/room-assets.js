@@ -133,3 +133,9 @@ function prepareRoom(area, resume) {
   });
   return false;
 }
+// Fetch a room's files before they're asked for, at the lowest priority. Not where the visitor is saving data, or on a slow line
+function prefetchRoom(area) {
+  const net = navigator.connection; if (readyRooms.has(area) || (net && (net.saveData || /2g|3g/.test(net.effectiveType || "")))) return;
+  const files = ROOM_SCRIPTS[area].flat(); if (area === "campus") files.push(...["oak_leaves.png", "ash_leaves.png", "aspen_leaves.png", "aspen_gold_leaves.png", "pine_needles.png", "oak_bark_color.jpg", "oak_bark_normal.jpg", "birch_bark_color.jpg", "birch_bark_normal.jpg", "pine_bark_color.jpg", "pine_bark_normal.jpg"].map(f => "assets/trees/" + f));
+  files.forEach(f => { if (scriptLoads.has(f)) return; const l = document.createElement("link"); l.rel = "prefetch"; l.href = f; if (f.endsWith(".js")) l.as = "script"; document.head.appendChild(l); });
+}

@@ -452,6 +452,6 @@ function updateSfc(dt, time) {
     if (sfcAppOpen) sfcDrawChart();
   }
   if (sfcAppOpen) updateLiveCaption();
-  bLight.intensity = night ? 1.25 : 0.55; fixMat.color.set(night ? 0xffffff : 0xf2f8ff);
+  fixMat.color.set(night ? 0xffffff : 0xf2f8ff);
   strobe.material.emissive.setHex(Math.sin(time * 2) > 0.92 ? 0x661010 : 0x000000);
 }

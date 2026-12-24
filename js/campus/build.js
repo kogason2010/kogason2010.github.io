@@ -3,7 +3,9 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// The campus is built in these steps, in this order; the loading card names each one as it runs.
+// The campus is built in these steps, in this order; the loading card names each one as it runs. The longer ones are done
+// a part at a time, with a frame between, so the page doesn't freeze.
+const inTurn = (...parts) => async at => { for (let i = 0; i < parts.length; i++) { if (i) { at(i / parts.length); await nextFrame(); } parts[i](); } };
 const WORLD_STEPS = [
   ["Raising the sky", () => {
     worldBuilt = true;
@@ -11,15 +13,16 @@ const WORLD_STEPS = [
     blobTex = ctex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(20,30,20,0.55)"); r.addColorStop(0.55, "rgba(20,30,20,0.25)"); r.addColorStop(1, "rgba(20,30,20,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
     buildSky();
   }],
-  ["Laying the paths", () => { buildGround(); buildPaths(); }],
-  ["Filling the fountain", () => { buildWater(); buildPlaza(); }],
-  ["Putting up the buildings", () => buildBuildings()],
+  ["Laying the paths", inTurn(() => buildGround(), () => buildPaths())],
+  ["Filling the fountain", inTurn(() => buildWater(), () => buildPlaza())],
+  ["Putting up the buildings", inTurn(() => buildBuildings(), () => buildLabFront(), () => buildNcaFront(), () => buildMathFront(), () => buildLibraryFront()), 4],
   ["Opening the café", () => buildCafe()],
-  ["Parking the cars", () => { buildParking(); buildSculpture(); }],
+  ["Parking the cars", inTurn(() => buildParking(), () => buildSculpture()), 2],
   ["Laying out the garden", () => { buildGarden(); buildBenches(); }],
   ["Growing the trees", () => buildTrees()],
-  ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
-  ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); buildCafeStaff(); buildPuffs(); }],
+  ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); }, 1],
+  ["Lighting the lamps", () => { buildLamps(); buildContactShadows(); }, 0.5],
+  ["Growing the grass", inTurn(() => buildGrass(), () => { buildLife(); buildGameplay(); }, () => buildCampusBots(), () => { buildCafeStaff(); buildPuffs(); })],
   ["Tidying up", () => {
     const spread = []; world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull && !FX.chunks.some(ch => ch.meshes.includes(o))) spread.push(o); }); const half = new Map(); spread.forEach(o => { const cards = shrubKit && o.material === shrubKit.cardMat, geo = o.geometry; if (cards && !half.has(geo)) half.set(geo, halfCards(geo)); byArea(o).forEach(p => { if (cards) bySize(p, 1, [[75, p.geometry], [0, sameShape(half.get(geo), p.geometry.boundingSphere)]]); }); });
     world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && (o.material.userData.env || !FX.windowMats.includes(o.material))) o.material.envMapIntensity = o.material.userData.env || 0.55; });
@@ -34,7 +37,6 @@ const WORLD_STEPS = [
     cullReady();
   }],
 ];
-function buildWorld() { WORLD_STEPS.forEach(([, step]) => step()); }
 // hundreds of small static meshes (benches, car parts, steps, poles) become a handful of merged ones: far fewer draw calls
 function mergeStatic(root, keep) {
   const live = new Set([...FX.windowMats, ...FX.carLights, ...(FX.carLamps || []), FX.lampLens]);

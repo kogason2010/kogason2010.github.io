@@ -30,8 +30,7 @@ function restoreLabLighting() {
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4();
 // The sun's shadows cover a patch of campus round where you're looking: r metres each way, in a picture of `size` pixels.
 // The still things in it are drawn once and kept (js/core/shadows.js), so it can be wide; it moves on when you near its edge.
-const SHADE = QUALITY === "high" ? { r: 38, size: 3072 } : QUALITY === "medium" ? { r: 28, size: 2048 } : { r: 24, size: 1536 };
-Object.assign(SHADE, { x: 1e9, z: 1e9, night: null });
+const SHADES = { high: { r: 38, size: 3072 }, medium: { r: 28, size: 2048 }, light: { r: 24, size: 1536 } }, SHADE = { ...SHADES[QUALITY], x: 1e9, z: 1e9, night: null };
 const _shX = new THREE.Vector3(), _shY = new THREE.Vector3(), _shC = new THREE.Vector3();
 function followSun(now) {
   const LD = night ? MOON_DIR : SUN_DIR, f = camera.getWorldDirection(_shC), k = SHADE.r * 0.42 / Math.max(0.2, Math.hypot(f.x, f.z)), x = DRV.x + f.x * k, z = DRV.z + f.z * k;
