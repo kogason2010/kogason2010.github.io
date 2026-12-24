@@ -45,7 +45,7 @@ function enterPlace(name) {
   };
   fade(true, 420, async () => {
     // the first time in, the building is built behind the loading card
-    if (P.built && !P.built()) await runWithLoader(P.title, "Walking in", [[P.building || "Building the room", () => P.build()], ["Getting the view ready", at => { walkIn(); return warmUp(at); }, 3]]);
+    if (P.built && !P.built()) await runWithLoader(P.title, "Walking in", [[P.building || "Building the room", () => P.build()], ["Getting the view ready", at => { walkIn(); return warmUp(at); }, 3], ...(P.settle ? [P.settle] : [])]);
     else { P.build(); walkIn(); }
     fade(false, 600, () => { worldBusy = false; });
   });

@@ -73,6 +73,7 @@ const LOOK_DAY = 0.80, LOOK_NIGHT = 1.05;
 {
   const from = THREE.ShaderChunk.tonemapping_pars_fragment;
   THREE.ShaderChunk.tonemapping_pars_fragment = from.replace("vec3 ACESFilmicToneMapping( vec3 color ) {", LOOK_GLSL + "\nvec3 ACESFilmicToneMapping( vec3 color ) {")
+    .replace("vec3 CustomToneMapping( vec3 color ) { return color; }", "vec3 CustomToneMapping( vec3 color ) { return pow( lookFinish( color, toneMappingExposure ), vec3( 2.2 ) ); }")   // (the library's, where it has no finishing passes: js/library/finish.js)
     .replace(/color \*= toneMappingExposure \/ 0\.6;/, `float askedFor = abs( toneMappingExposure ), atNight = step( 1.0, askedFor );
 	color *= ( askedFor - atNight ) / 0.6;`)
     .replace(/(return saturate\( color \);\s*\}\s*vec3 CustomToneMapping)/, `color = saturate( color );

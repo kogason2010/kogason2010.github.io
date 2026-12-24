@@ -65,7 +65,11 @@
 | The robot assembly line (conveyor, pallets, driving the arms) | `chemistry/assembly.js` |
 | The LC model and LC workstation app | `chemistry/lc.js` |
 | Entering and leaving it | `chemistry/visit.js` |
-| **Library** reading room (rotunda, alcoves, desks, dome) | `library/rotunda.js` |
+| **Library** reading room: walls, gallery, columns, windows, dome, floor, the emblems and names, bookcases and books | `library/rotunda.js` |
+| Its reading desks, chairs, lamps, card catalogue, and the orrery (planets at their true relative speeds) | `library/furniture.js` |
+| What it's made of (marble, walnut, gold, leather) and the shapes everything is cut from, near and far versions | `library/kit.js` |
+| Its light: sun and moon through the windows, lamps, reflections, day and night colours (`LIB_DAY`, `LIB_NIGHT`) | `library/light.js`, worked out in the background by `library/bake.js` |
+| Its sunbeams, dust, glow, floor mirror and film look (High and Medium) | `library/finish.js` |
 | Library life: robot readers, librarian and shelving drone; books on the desks, trucks, lamps, runner, globes | `library/life.js` |
 | Shelf panels, catalogue search, the note reader | `library/reader.js` |
 | Entering the library, its camera and lighting | `library/visit.js` |
@@ -75,14 +79,14 @@ Styles are in `css/style.css`; textures for trees are in `assets/` (credits in `
 
 ## Adding an app note to the library
 
-Copy one entry in `APP_NOTES` in `library/catalog.js` and change its fields: `id` (unique), `shelf` (one of the `LIB_SHELVES` ids), `cover` (book colour), `title`, `subtitle`, `summary`, `sources` (the application-note numbers it is based on) and `url`. The note appears on its alcove's lectern, in that alcove's panel, in the catalogue at the central desk, and in the reader. A shelf with no notes shows "Coming soon". To add a shelf, add it to `LIB_SHELVES` (seven fit; the eighth arch is the entrance).
+Copy one entry in `APP_NOTES` in `library/catalog.js` and change its fields: `id` (unique), `shelf` (one of the `LIB_SHELVES` ids), `cover` (book colour), `title`, `subtitle`, `summary`, `sources` (the application-note numbers it is based on) and `url`. The note appears on the table at its alcove, in that alcove's panel, in the catalogue at the central desk, and in the reader. A shelf with no notes shows "Coming soon". To add a shelf, add it to `LIB_SHELVES` (seven fit; the eighth arch is the entrance).
 
 ## Keeping it fast
 
 - **Only what's in view is drawn.** Anything new that repeats should be an `InstancedMesh`: the campus's "Tidying up" step
   splits it by area. Things fixed to a wall go through `masonry.js` (`lay`, `inst`), which leaves them out from behind.
 - **Shadows of still things are drawn once.** If something new on the campus moves and casts a shadow, add it to
-  `campusMovers` in `campus/atmosphere.js` (in the lab: `labShadows` in `lab/merge.js`), or its shadow will stay behind.
+  `campusMovers` in `campus/atmosphere.js` (in the lab: `labShadows` in `lab/merge.js`; in the library: `libMovers` in `library/visit.js`), or its shadow will stay behind.
 - **Lamps cost every pixel.** three.js works out each visible light for everything, however far away. The small lab lamps
   are switched off everywhere else (`roomLamps` in `core/lights.js`).
 - **First looks happen behind the loading card.** `warmUp()` gets a view ready; call it after the view is set up.

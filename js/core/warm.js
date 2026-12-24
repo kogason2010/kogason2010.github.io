@@ -14,19 +14,20 @@ renderer.debug.checkShaderErrors = false;   // (asking after each program makes 
 // root: get this ready instead of the view, though it's out of sight, while the view goes on being drawn
 async function warmUp(report, root) {
   while (WARM.busy || WARM.quiet) await nextFrame(); let done = null; if (root) WARM.quiet = new Promise(r => { done = r; }); else WARM.busy = true; WARM.slice = root ? 6 : 13;
-  const t0 = performance.now(), tell = report || (() => {}), gl = renderer.getContext(), odd = [];
+  const t0 = performance.now(), tell = report || (() => {}), gl = renderer.getContext(), odd = []; let tone = null;
   // (the campus jet carries a stand-in that isn't a real material, js/campus/gameplay.js: it stands aside for the moment)
   scene.traverse(o => { const m = o.material; if (m && ![].concat(m).every(x => x && x.isMaterial)) { odd.push([o, m]); o.material = null; } });
   try {
     roomLamps(); labShadows(); scene.updateMatrixWorld();
     const things = []; (root || scene).traverse(o => { if (o.material && o.geometry && (root || shownRoot(o))) things.push(o); });
     // shaders differ by where they draw: the campus goes into an off-screen image first (js/campus/finish.js), the rest straight to the page
-    const outside = worldOn && !spaceOn && LENS.ok, to = outside ? LENS.target : warmTarget();
+    // and the library works out its own film curve (js/library/finish.js)
+    const inLibrary = library.visible && !worldOn && LIB_ON && !root, to = worldOn && !spaceOn && LENS.ok ? LENS.target : inLibrary && LIBFIN.ok ? LIBFIN.target : warmTarget(); tone = renderer.toneMapping; if (inLibrary) renderer.toneMapping = LIBFIN.ok ? THREE.NoToneMapping : THREE.CustomToneMapping;
     await warmPrograms(gl, things, to, p => tell(p * 0.5)); const t1 = performance.now();
     await warmThings(gl, things, to, p => tell(0.5 + p * 0.45)); const t2 = performance.now();
-    if (!root) { drawView(); await caughtUp(gl); }
+    renderer.toneMapping = tone; tone = null; if (!root) { drawView(); await caughtUp(gl); }
     WARM.log = { things: things.length, programs: renderer.info.programs.length, compile: Math.round(t1 - t0), upload: Math.round(t2 - t1), first: Math.round(performance.now() - t2) };
-  } catch (err) { console.warn(err); } finally { renderer.setRenderTarget(null); odd.forEach(([o, m]) => { o.material = m; }); WARM.busy = false; if (root) { WARM.quiet = null; done(); } tell(1); }
+  } catch (err) { console.warn(err); } finally { if (tone != null) renderer.toneMapping = tone; renderer.setRenderTarget(null); odd.forEach(([o, m]) => { o.material = m; }); WARM.busy = false; if (root) { WARM.quiet = null; done(); } tell(1); }
 }
 // only what belongs to the view that's about to be shown: not the rooms that are hidden
 const shownRoot = o => { let top = o; while (top.parent && top.parent !== scene) top = top.parent; return top.visible; };

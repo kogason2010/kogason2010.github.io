@@ -7,9 +7,9 @@
 
 let labMerged = false, labStill = null;
 // the lab's shadows are kept too (js/core/shadows.js), once it's merged: only the vacuum, the door and the TOC's carousel move.
-// Not while the ground floor lifts away, and not from anywhere else (the campus keeps its own)
+// Not while the ground floor lifts away, and not from anywhere else (the campus and the library keep their own)
 function labShadows() {
-  if (worldOn) return; if (!labStill) labStill = { root: lab, moving: [{ o: bot, r: 0.4, up: 0.05 }, { o: doorPivot, r: 1.4, up: 1.1 }, { o: rotor, r: 0.4 }] };
+  if (worldOn || library.visible) return; if (!labStill) labStill = { root: lab, moving: [{ o: bot, r: 0.4, up: 0.05 }, { o: doorPivot, r: 1.4, up: 1.1 }, { o: rotor, r: 0.4 }] };
   const want = labMerged && lab.visible && !basement.visible && !spaceOn ? labStill : null; if (KEPT.asked !== want) keepShadows(want);
 }
 function mergeLab() {
