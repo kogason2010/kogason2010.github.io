@@ -133,7 +133,7 @@ const clock = new THREE.Clock();
 // a link straight to another building: its loading card is up, and the lab behind it is never seen
 const arriving = () => document.documentElement.classList.contains("arriving") && !worldOn && level === "up";
 // one picture of wherever you are, with its finishing passes
-function drawView() { POST.active = postWanted(); if (POST.active) POST.render(); else if (worldOn && !spaceOn) drawCampus(); else renderer.render(scene, camera); }
+function drawView() { if (library.visible && !worldOn && LIB_VIEW.finished) { POST.active = false; drawLibrary(); return; } POST.active = postWanted(); if (POST.active) POST.render(); else if (worldOn && !spaceOn) drawCampus(); else renderer.render(scene, camera); }
 let rotorAngle = 0, rotorTarget = 0, rotorTimer = 0;
 const trialDialog = document.getElementById("trial");
 function frame() {

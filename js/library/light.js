@@ -1,0 +1,132 @@
+/* js/library/light.js — The light in the library. Sunlight comes in low through the high windows and is cut by their bars
+   (real shadows, from js/core/shadows.js). Everything softer (the sky in the windows, the ring of lamps, the lamps on the
+   bookcases and desks, and what bounces off the walls, floor and dome) is worked out once by js/library/bake.js and read
+   from three small textures by every material. The reading lamps are added on top, exactly: from any point it's simple to
+   tell which lamp is nearest, because the desks stand in a ring. Polished things reflect the room itself, from a picture
+   taken in the middle of it.
+   Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
+"use strict";
+
+const LIB_ON = renderer.capabilities.isWebGL2;   // (older browsers get plain lamps instead)
+const LIB_AIR = { R: 18.4, H: 25, N: LIGHT ? [36, 48, 7] : [52, 68, 10], done: false, ms: 0, job: null };
+const LIB_SUN = new THREE.Vector3(0.70, 0.50, -0.70).normalize(), LIB_MOON = new THREE.Vector3(-0.72, 0.52, -0.66).normalize();   // where they stand: the same sides of the building as outside, a little higher
+const LIB_DAY = { sky: [15, 17.5, 20], ring: [4.5, 3.1, 1.7], shelf: [9, 5.9, 3.0], desk: [2.4, 1.6, 0.8], lamp: [0.55, 0.37, 0.18], sun: [9.5, 6.6, 3.7], bounce: [7.0, 4.9, 2.8], floor: [0.030, 0.028, 0.025], pane: 1, expo: 0.95 };
+const LIB_NIGHT = { sky: [0.5, 0.85, 1.8], ring: [8, 5.4, 2.7], shelf: [9, 5.7, 2.7], desk: [4.2, 2.7, 1.25], lamp: [1.3, 0.85, 0.40], sun: [0.45, 0.72, 1.4], bounce: [0.12, 0.2, 0.38], floor: [0.006, 0.007, 0.012], expo: 1.15 };
+const LBU = {   // shared by every material in the library
+  uAir: { value: null }, uTop: { value: new THREE.Vector4(1, 1, 1, 1) }, uDirA: { value: null }, uDirB: { value: null }, uReady: { value: 0 }, uSky: { value: new THREE.Color() }, uRing: { value: new THREE.Color() }, uShelf: { value: new THREE.Color() }, uDeskL: { value: new THREE.Color() }, uLampL: { value: new THREE.Color() },
+  uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
+};
+let libNight = -1;   // 0 by day, 1 with the lights off
+
+const LIB_LIGHT_GLSL = `
+precision highp sampler3D;
+varying vec3 vLibP; varying vec2 vLibQ;
+uniform sampler3D uAir, uDirA, uDirB; uniform float uReady; uniform vec4 uTop; uniform vec3 uSky, uRing, uShelf, uDeskL, uLampL, uFloorL, uSpotL; uniform vec4 uSpot; uniform sampler2D uNoise;
+// the soft light at p, for a surface facing n: the bays are all alike, and each is the mirror of itself down the middle
+vec3 libAir(vec3 p, vec3 n) {
+  p += n * 0.17; float a = atan(p.z, p.x), r = length(p.xz), f = a - floor(a / 0.78539816 + 0.5) * 0.78539816, s = f < 0.0 ? -1.0 : 1.0;
+  vec3 q = vec3(r / ${LIB_AIR.R.toFixed(2)}, p.y / ${LIB_AIR.H.toFixed(2)}, abs(f) / 0.39269908), e = vec3(p.x, 0.0, p.z) / max(r, 0.001), l = vec3(dot(n, e), n.y, dot(n, vec3(-e.z, 0.0, e.x)) * s);
+  vec4 g = texture(uAir, q); g *= g * uTop; vec2 w = max(vec2(0.10), 1.0 + 2.0 * vec2(dot(texture(uDirA, q).xyz * 2.0 - 1.0, l), dot(texture(uDirB, q).xyz * 2.0 - 1.0, l)));
+  vec3 c = uFloorL * (0.7 + 0.3 * n.y) + g.x * w.x * uSky + w.y * (g.y * uRing + g.z * uShelf + g.w * uDeskL);
+  vec3 d = uSpot.xyz - p; float dd = dot(d, d); d /= sqrt(dd); c += uSpotL * max(0.0, dot(n, d) * 0.75 + 0.25) * max(0.0, -d.y * 0.9 + 0.1) / (dd + uSpot.w * uSpot.w);   // where the sun lands, and lights what's round it
+  return mix((uSky * 0.010 + uShelf * 0.010 + uRing * 0.012) * (0.75 + 0.25 * n.y), c, uReady);
+}
+// the reading lamps: two on each desk, sixteen spokes of desks but for the two by the doors. Each lights what's under its shade
+vec3 libLamps(vec3 p, vec3 n) {
+  if (p.y > 2.6) return vec3(0.0); float a = atan(p.z, p.x), c = (floor(a / 0.39269908) + 0.5) * 0.39269908; if (abs(c + 1.5707963) < 0.3) return vec3(0.0);
+  vec2 d = vec2(cos(c), sin(c)), t = vec2(-d.y, d.x); float along = dot(p.xz, d), across = dot(p.xz, t), sum = 0.0; vec3 nl = vec3(dot(n.xz, d), n.y, dot(n.xz, t)); if (along < 4.9 || along > 12.4) return vec3(0.0);
+  float desk = along < 8.5 ? 6.9 : 10.1;
+  for (int i = 0; i < 2; i ++) {
+    vec3 l = vec3(desk + (i == 0 ? -0.7 : 0.7) - along, 1.205 - p.y, -across); float dd = dot(l, l), id = inversesqrt(dd); l *= id;
+    float down = smoothstep(0.16, 0.62, l.y), under = p.y < 0.79 ? smoothstep(0.42, 0.75, abs(across) * 0.385 / max(0.4, 1.205 - p.y)) + step(1.36, abs(along - desk)) : 1.0;   // (the desk top is in the way of what's beneath it)
+    sum += max(0.0, dot(nl, l)) * (down * min(1.0, under) + 0.012 * step(0.0, -l.y)) / (dd + 0.035);
+  }
+  return uLampL * sum * 0.16;
+}
+// a reflection as seen from p, looked up in a picture taken from the middle of the room: where the ray meets the wall, the floor or the dome
+vec3 libInRoom(vec3 r) {
+  float A = dot(r.xz, r.xz) + 1e-5, B = dot(vLibP.xz, r.xz), C = dot(vLibP.xz, vLibP.xz) - 210.0, t = (-B + sqrt(max(0.0, B * B - A * C))) / A; float y = r.y > 0.0 ? (19.5 - vLibP.y) / r.y : vLibP.y / max(1e-4, -r.y);
+  return normalize(vLibP + r * max(0.05, min(t, y)) - vec3(0.0, 4.2, 0.0));
+}`;
+// what a material does with it. o.surf: GLSL from js/library/kit.js that works out the surface itself (else its own colour and maps are kept)
+function libLit(m, o) {
+  if (!LIB_ON || !m.isMeshStandardMaterial || m.userData.libLit) return m; o = o || {}; m.userData.libLit = true; const was = m.onBeforeCompile, own = m.hasOwnProperty("onBeforeCompile"), wasKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    if (own) was.call(m, sh, r); Object.assign(sh.uniforms, LBU, { uNoise: LIB_NOISE });
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLibP; varying vec2 vLibQ;" + (o.vhead || "")).replace("#include <project_vertex>", "#include <project_vertex>\n{ vec4 lp = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nlp = instanceMatrix * lp;\n#endif\nvLibP = ( modelMatrix * lp ).xyz; vLibQ = uv; " + (o.vmain || "") + " }");
+    let f = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + LIB_LIGHT_GLSL + (o.head || ""));
+    if (o.surf) f = f.replace("#include <map_fragment>", `vec3 col = diffuseColor.rgb; float rough = roughness, metal = metalness, bump = 0.0; { vec2 q = ${o.at || "vLibQ"}; ${o.surf} } diffuseColor.rgb *= col;`)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp( rough, 0.05, 1.0 );").replace("#include <metalnessmap_fragment>", "float metalnessFactor = metal;");
+    if (o.bump) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      { vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), a = cross( py, normal ), b = cross( normal, px ); float det = dot( px, a ), near = clamp( 0.012 / max( length( px ), 1e-6 ), 0.0, 1.0 ); normal = normalize( abs( det ) * normal - sign( det ) * near * ( dFdx( bump ) * a + dFdy( bump ) * b ) ); }`);
+    f = f.replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace("reflectVec = inverseTransformDirection( reflectVec, viewMatrix );", "reflectVec = libInRoom( inverseTransformDirection( reflectVec, viewMatrix ) );"))
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+        { vec3 ln = normalize( inverseTransformDirection( geometry.normal, viewMatrix ) ), soft = libAir( vLibP, ln ); irradiance += PI * ( soft + libLamps( vLibP, ln ) );
+          iblIrradiance = vec3( 0.0 ); float lum = dot( soft, vec3( 0.3, 0.6, 0.1 ) ); radiance *= mix( 0.30, 1.0, smoothstep( 0.0, dot( uShelf * 0.010 + uSky * 0.010 + uRing * 0.012, vec3( 0.3, 0.6, 0.1 ) ) * 1.2, lum ) ); ${o.mirror ? "float glossy = 1.0; " + o.mirror : ""} }`);
+    if (o.after) f = f.replace("#include <aomap_fragment>", o.after + "\n#include <aomap_fragment>");
+    sh.fragmentShader = f;
+  };
+  m.customProgramCacheKey = () => "lib" + (o.key || "") + (o.bump ? "b" : "") + (own ? wasKey + was.toString().length : ""); m.needsUpdate = true; return m;
+}
+
+/* ---- working it out ---- */
+// the lights, as points: 0 the sky in the windows, 1 the ring of lamps and the lights along the foot of the dome, 2 the bookcases' lamps, 3 the desks
+function libSources() {
+  const S = [], few = LIGHT ? 0.6 : 1, add = (g, a, r, t, y, out, up, size, round) => { const c = Math.cos(a), s = Math.sin(a), x = c * r - s * t, z = s * r + c * t; S.push([g, x, y, z, c * out, up, s * out, size, round ? 1 : 0]); };
+  for (let k = 0; k < 8; k++) {
+    const a = libBayAngle(k), W = LIB_WIN, nx = LIGHT ? 2 : 3, ny = 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) add(0, a, W.r - 0.25, ((i + 0.5) / nx - 0.5) * W.w * 0.86, W.y0 + (j + 0.5) / ny * (W.top - W.y0) * 0.86, -1, 0, W.w * (W.top - W.y0) * 0.8 / nx / ny);
+    for (let i = 0; i < 4 * few; i++) add(1, a, 14.2, ((i + 0.5) / Math.ceil(4 * few) - 0.5) * 10.5, LIB.H + 0.85, -0.35, 0.93, 1.5 / few);
+    for (let i = 0; i < 3; i++) { const b = a + (i - 1) * Math.PI / 12; S.push([1, Math.cos(b) * LIB_RING.r, LIB_RING.y + 0.2, Math.sin(b) * LIB_RING.r, 0, 0, 0, 0.42, 1]); }
+    [-1.7, 0, 1.7].forEach(t => add(2, a, 17.0, t, 4.35, 0.45, -0.89, 1.5)); [-1.6, 1.6].forEach(t => add(2, a, 15.6, t, 3.9, -0.2, -0.98, 0.7)); [-1.4, 1.4].forEach(t => add(2, a, 15.5, t, 9.25, 0.4, -0.9, 0.55));
+    S.push([3, Math.cos(a + Math.PI / 8) * 4.8, 3.2, Math.sin(a + Math.PI / 8) * 4.8, 0, 0, 0, 0.35, 1]);
+  }
+  for (let j = 0; j < 16; j++) { const a = (j + 0.5) / 16 * Math.PI * 2; [6.2, 7.6, 9.4, 10.8].forEach(r => add(3, a, r, 0, 0.9, 0, 1, 0.55)); }
+  return S;
+}
+// everything that stands still and is big enough to matter
+function libParts() {
+  const parts = [], m = new THREE.Matrix4(); library.updateMatrixWorld(true);
+  library.traverse(o => {
+    if (!o.isMesh || !o.userData.solid) return; const g = o.geometry, n = o.isInstancedMesh ? o.count : 1, M = new Float32Array(16 * n);
+    for (let i = 0; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld); M.set(m.elements, i * 16); }
+    parts.push({ P: g.attributes.position.array, ix: g.index && g.index.array, m: M });
+  });
+  return parts;
+}
+function libBake() {
+  if (!LIB_ON) return; const A = LIB_AIR, job = { R: A.R, H: A.H, N: A.N, G: LIGHT ? 0.14 : 0.1, S: libSources(), parts: libParts(), rays: LIGHT ? 26 : 44 }, src = "js/library/bake.js";
+  const here = () => { const s = document.createElement("script"); s.src = src; s.onload = () => { A.job = window.libWork(job); }; document.head.appendChild(s); };
+  try { const w = new Worker(src); w.onmessage = e => { libBaked(e.data); w.terminate(); }; w.onerror = () => { w.terminate(); if (!A.done && !A.job) here(); }; w.postMessage(job); } catch (err) { here(); }
+}
+function libBaked(r) {
+  const [a, b, c] = LIB_AIR.N, deep = px => { const t = new THREE.DataTexture3D(px, a, b, c); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+  LBU.uTop.value.set(...r.top); LBU.uAir.value = deep(r.air); LBU.uDirA.value = deep(r.da); LBU.uDirB.value = deep(r.db); LIB_AIR.done = true; LIB_AIR.ms = r.ms || 0;
+}
+
+/* ---- the room, as polished things see it ---- */
+const LIB_SEEN = { rt: null, cam: null, pm: null, env: null, stale: true };
+function libLook() {   // six small pictures from the middle of the room, blurred for each roughness
+  const S = LIB_SEEN; if (!S.rt) { S.rt = new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); S.cam = new THREE.CubeCamera(0.3, 60, S.rt); S.cam.position.set(0, 4.2, 0); S.pm = new THREE.PMREMGenerator(renderer); }
+  const T = renderer.getRenderTarget(), tm = renderer.toneMapping, env = scene.environment, A = renderer.shadowMap.autoUpdate, hid = [...LIBLIFE.live, LIBFX.centre].filter(o => o && o.visible), clear = renderer.autoClear;
+  hid.forEach(o => { o.visible = false; }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false; S.cam.update(renderer, scene); renderer.shadowMap.autoUpdate = A;
+  const was = S.env; S.env = S.pm.fromCubemap(S.rt.texture); if (was) was.dispose(); scene.environment = S.env.texture; hid.forEach(o => { o.visible = true; }); renderer.toneMapping = tm; renderer.setRenderTarget(T); renderer.autoClear = clear; S.stale = false;
+}
+
+/* ---- each frame ---- */
+function libLight(dt) {
+  if (!LIB_ON) return false;
+  const A = LIB_AIR; if (A.job) { const t = performance.now(); while (A.job && performance.now() - t < (LIGHT ? 5 : 8)) { const r = A.job.next(); if (r.done) { A.job = null; libBaked(r.value); } } }
+  if (A.done && LBU.uReady.value < 1) { LBU.uReady.value = Math.min(1, LBU.uReady.value + dt / 0.8); LIB_SEEN.stale = true; }
+  // the lights come up and go down over half a second
+  const want = night ? 1 : 0, was = libNight; if (libNight < 0) libNight = want; libNight += Math.sign(want - libNight) * Math.min(Math.abs(want - libNight), dt / 0.6); if (libNight !== was) LIB_SEEN.stale = true;
+  const k = libNight * libNight * (3 - 2 * libNight), mix = (u, n) => LBU[u].value.setRGB(...LIB_DAY[n]).lerp(_libC.setRGB(...LIB_NIGHT[n]), k); mix("uSky", "sky"); mix("uRing", "ring"); mix("uShelf", "shelf"); mix("uDeskL", "desk"); mix("uLampL", "lamp"); mix("uFloorL", "floor"); mix("uSpotL", "bounce");
+  // the sun by day and the moon by night, from their own sides; they change over while it's dark in between
+  const moon = libNight > 0.5, D = moon ? LIB_MOON : LIB_SUN, dim = Math.abs(1 - 2 * k); hemi.intensity = fill.intensity = 0; sun.color.setRGB(...(moon ? LIB_NIGHT : LIB_DAY).sun); sun.intensity = dim; LBU.uSpotL.value.multiplyScalar(dim);
+  if (LIBFX.sunFrom !== D) { LIBFX.sunFrom = D; sun.target.position.set(0, 7, 0); sun.position.copy(sun.target.position).addScaledVector(D, 40); staleShadows(); const s = libSunPatch(D); LBU.uSpot.value.set(s.x, 0.25, s.z, 2.2); }
+  LIBFX.glow.forEach(([m, d, n]) => { m.color.setRGB(...d).lerp(_libC.setRGB(...n), k); }); if (LIBFX.pane) { LIBFX.pane.uniforms.uNight.value = k; LIBFX.pane.uniforms.uTime.value += dt; }
+  return true;
+}
+const _libC = new THREE.Color();
+// where the light through the window that faces it most squarely lands
+function libSunPatch(D) { const k = Math.round(Math.atan2(D.z, D.x) / (Math.PI / 4)), a = k * Math.PI / 4, y = (LIB_WIN.y0 + LIB_WIN.top) / 2 - 0.4, t = y / D.y; return { x: Math.cos(a) * LIB_WIN.r - D.x * t, z: Math.sin(a) * LIB_WIN.r - D.z * t }; }

@@ -62,7 +62,13 @@ const ROOM_SCRIPTS = {
     [
       "js/campus/robot.js",
       "js/campus/bots.js",
+      "js/library/kit.js",
+      "js/library/light.js",
+    ],
+    [
       "js/library/rotunda.js",
+      "js/library/furniture.js",
+      "js/library/finish.js",
       "js/library/life.js",
     ],
   ],

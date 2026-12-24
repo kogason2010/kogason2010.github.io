@@ -55,9 +55,9 @@ function libOpenBookGeo() {
 function buildLibraryLife() {
   const R = seeded(1123), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const at = (x, y, z, ry, sx, sy, sz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(sx || 1, sy || 1, sz || 1));
-  const oakM = mat(0x6e4627, { roughness: 0.5 }), darkOak = mat(0x4a2e1a, { roughness: 0.55 }), goldM = mat(0xc9a14a, { roughness: 0.32, metalness: 0.75 }), ironM = mat(0x2a2622, { roughness: 0.5, metalness: 0.4 });
+  const oakM = LIBM.walnut, darkOak = LIBM.walnutDark, goldM = LIBM.brass, ironM = LIBM.iron;
   const pageTex = libPageTex(), paperM = new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.85 });
-  const open = [], closed = [], papers = [], pencils = [], TOP = 0.835;
+  const open = [], closed = [], papers = [], pencils = [], TOP = 0.827;
   const bookCol = () => LIB_BOOK_COLS[(R() * LIB_BOOK_COLS.length) | 0];
   // a stack of closed books, lying flat
   const stack = (x, z, y0, ry, n) => { let y = y0; for (let k = 0; k < n; k++) { const bh = 0.026 + R() * 0.024, bw = 0.15 + R() * 0.07, bd = 0.21 + R() * 0.07; closed.push({ m: at(x + (R() - 0.5) * 0.02, y + bh / 2, z + (R() - 0.5) * 0.02, ry + (R() - 0.5) * 0.4, bw, bh, bd), c: bookCol() }); y += bh; } };
@@ -99,24 +99,18 @@ function buildLibraryLife() {
       ...[-0.25, 0, 0.25].map(x => new THREE.CylinderGeometry(0.05, 0.025, 0.06, 12).translate(x, x ? 2.79 : 2.93, 0)),
       ...[-0.25, 0.25].map(x => new THREE.CylinderGeometry(0.014, 0.014, 0.06, 6).translate(x, 2.75, 0)),
     ]);
-    const posts = new THREE.InstancedMesh(post, mat(0x5a4630, { metalness: 0.75, roughness: 0.32 }), 8);
-    LIBLIFE.glowM = new THREE.MeshStandardMaterial({ color: 0xfff4de, emissive: 0xffd9a0, emissiveIntensity: 0.55, roughness: 0.3 });
-    const globes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 16, 12), LIBLIFE.glowM, 24);
+    const posts = new THREE.InstancedMesh(post, LIBM.bronze, 8);
+    const globes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 18, 12), LIBFX.globeM, 24);
     for (let k = 0; k < 8; k++) {
       const a = k * Math.PI / 4 + Math.PI / 8, x = Math.cos(a) * 4.8, z = Math.sin(a) * 4.8, ry = -a - Math.PI / 2;
       posts.setMatrixAt(k, at(x, 0.25, z, ry));
       [[-0.25, 2.88], [0, 3.02], [0.25, 2.88]].forEach(([lx, ly], j) => globes.setMatrixAt(k * 3 + j, at(x + Math.cos(ry) * lx, 0.25 + ly, z - Math.sin(ry) * lx, 0)));
     }
     posts.castShadow = true; posts.receiveShadow = true; gCat.add(posts, globes);
-    // banker's lamps (the reading lamps' green glass) and piles of returns on the outer counter
-    const base = new THREE.InstancedMesh(mergeGeos([new THREE.BoxGeometry(0.16, 0.025, 0.1).translate(0, 0.0125, 0), new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6).translate(0, 0.13, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6).rotateZ(Math.PI / 2).translate(0, 0.24, 0)]), goldM, 6);
-    const shade = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0.24, 0), LIBFX.lamps, 6);
-    [0.75, 1.6, 2.5, -0.75, -1.6, -2.5].forEach((da, k) => {
-      const ph = Math.PI + da, x = Math.sin(ph) * 4.43, z = Math.cos(ph) * 4.43, ry = ph;   // lying along the counter
-      base.setMatrixAt(k, at(x, 1.31, z, ry)); shade.setMatrixAt(k, at(x, 1.31, z, ry));
-      const sp = Math.PI + da + (da > 0 ? 0.28 : -0.28); stack(Math.sin(sp) * 4.43, Math.cos(sp) * 4.43, 1.31, sp, 2 + ((R() * 3) | 0));
-    });
-    base.castShadow = true; gCat.add(base, shade);
+    // reading lamps like the desks', and piles of returns, on the counter
+    { const p = new LibParts(), shades = [], tubes = [];
+      [0.75, 1.6, 2.5, -0.75, -1.6, -2.5].forEach(da => { const ph = Math.PI + da, sp = ph + (da > 0 ? 0.28 : -0.28); libReadingLamp(p, shades, tubes, at(Math.sin(ph) * 4.43, 1.31, Math.cos(ph) * 4.43, ph)); stack(Math.sin(sp) * 4.43, Math.cos(sp) * 4.43, 1.31, sp, 2 + ((R() * 3) | 0)); });
+      p.build(gCat, { solid: false }); [[shades, LIBFX.lamps], [tubes, LIBFX.glow[LIBFX.glow.length - 1][0]]].forEach(([g, m]) => { const o = new THREE.Mesh(lkJoin(g), m); o.userData.keep = true; gCat.add(o); }); }
     { const bp = Math.PI + 0.42, bx = Math.sin(bp) * 4.43, bz = Math.cos(bp) * 4.43; cyl(0.045, 0.05, 0.012, darkOak, bx, 1.316, bz, gCat, 16); const bell = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), goldM); bell.position.set(bx, 1.322, bz); gCat.add(bell); cyl(0.006, 0.006, 0.02, goldM, bx, 1.37, bz, gCat, 6); }
   }
 
@@ -212,7 +206,10 @@ function buildLibraryLife() {
   inst(new THREE.BoxGeometry(0.44, 0.008, 0.31).translate(0, 0.004, 0), mat(0xffffff, { roughness: 0.6 }), open, true, true);
   const bookGeo = libOpenBookGeo();
   inst(bookGeo, paperM, open, false, false);
-  inst(new THREE.BoxGeometry(1, 1, 1), mat(0xffffff, { roughness: 0.7 }), closed, true, true);
+  { // the closed ones have the same bindings as those on the shelves: their backs turned to face along the desk
+    const g = libBookGeo().rotateX(0), a = new Float32Array(closed.length * 4), im = new THREE.InstancedMesh(g, libBookM(), closed.length), c = new THREE.Color(), lay = new THREE.Matrix4(), p3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), s3 = new THREE.Vector3();
+    closed.forEach((b, i) => { b.m.decompose(p3, q3, s3); const flat = s3.y < 0.08; if (flat) lay.compose(p3, q3.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))), new THREE.Vector3(s3.y, s3.x * 1.0, s3.z)); else lay.copy(b.m); im.setMatrixAt(i, lay); c.setHex(b.c); const v = 0.85 + R() * 0.3; a.set([Math.pow(c.r, 2.2) * v, Math.pow(c.g, 2.2) * v, Math.pow(c.b, 2.2) * v, (R() * 32) | 0], i * 4); });
+    g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.keep = true; library.add(im); }
   const noteT = tex((g, w, h) => { g.fillStyle = "#f6f0dc"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(90,130,190,0.45)"; g.lineWidth = 1; for (let y = 26; y < h - 6; y += 9) { g.beginPath(); g.moveTo(4, y); g.lineTo(w - 4, y); g.stroke(); } g.strokeStyle = "rgba(200,80,80,0.5)"; g.beginPath(); g.moveTo(16, 0); g.lineTo(16, h); g.stroke(); g.strokeStyle = "rgba(40,50,80,0.75)"; g.lineWidth = 1.3; const NR = seeded(9); for (let y = 24; y < h * 0.7; y += 9) { g.beginPath(); let x = 20; g.moveTo(x, y); while (x < w - 12 - NR() * 30) { x += 3; g.lineTo(x, y - 2 + Math.sin(x * 0.9 + y) * 2); } g.stroke(); } }, 128, 180);
   inst(new THREE.PlaneGeometry(0.15, 0.21).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: noteT, roughness: 0.9 }), papers, false, false);
   inst(new THREE.CylinderGeometry(0.0055, 0.0055, 0.17, 6).rotateZ(Math.PI / 2), mat(0xe0b030, { roughness: 0.5 }), pencils, false, false);
@@ -377,7 +374,7 @@ function updateLibraryLife(dt) {
   if (!LIBLIFE.built) return;
   dt = Math.min(dt, 0.1);
   LIBLIFE.spin.forEach(s => { s.rotation.y += dt * s.userData.rate; });
-  if (LIBLIFE.glowM) LIBLIFE.glowM.emissiveIntensity = night ? 1.6 : 0.55;
+  updateOrrery(dt);
   if (LIBLIFE.drone) libDrone(LIBLIFE.drone, dt);   // first, so the others can watch where it is
   LIBLIFE.readers.forEach(p => libReader(p, dt));
   if (LIBLIFE.librarian) libLibrarian(LIBLIFE.librarian, dt);
