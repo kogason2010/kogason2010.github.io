@@ -32,7 +32,7 @@ function buildLibrary() {
   const libHot = hotspots.slice(before);
   buildLibraryLife();
   const keep = new Set([LIBFX.oculus, LIBFX.clock, LIBFX.centre, ...LIBLIFE.live]);
-  library.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { libLit(m); }); });
+  library.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if (LIB_ON && m.isMeshStandardMaterial) o.receiveShadow = true; libLit(m); }); });
   libHot.forEach(h => mergeStatic(h.group, keep));
   mergeStatic(library, new Set([...keep, ...libHot.map(h => h.group)])); libBake();
   libHot.forEach(addHotButton);

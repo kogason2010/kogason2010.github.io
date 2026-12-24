@@ -33,16 +33,28 @@ if (LIBFIN.ok) {
       c += uSunC * texture2D(tAir, vUv).r * uAir + texture2D(tG1, vUv).rgb * 0.16 + texture2D(tG2, vUv).rgb * 0.13; vec2 v = vUv - 0.5; c *= 1.0 - 0.42 * dot(v, v);
       c = lookFinish(c, uExposure); c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0);
     }`, { tC: val(main.texture), tAO: val(null), tAir: val(airA.texture), tG1: val(g4b.texture), tG2: val(g16b.texture), uSunC: val(new THREE.Color()), uExposure: val(1), uAO: val(0.9), uAir: val(0.012) });
+  // dust turning over in the beams: each speck shows only while the sun is on it
+  {
+    const n = QUALITY === "high" ? 1500 : 600, R = seeded(404), P = new Float32Array(n * 3), K = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const r = Math.sqrt(R()) * 13.2, a = R() * 6.2832; P.set([Math.cos(a) * r, 0.4 + R() * 13, Math.sin(a) * r], i * 3); K.set([R(), R()], i * 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aK", new THREE.BufferAttribute(K, 2));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { tSun: beams.uniforms.tSun, uSunM: beams.uniforms.uSunM, uTime: beams.uniforms.uTime, uTo: beams.uniforms.uTo, uC: last.uniforms.uSunC, uH: val(800) },
+      vertexShader: `precision highp sampler2DShadow; uniform sampler2DShadow tSun; uniform mat4 uSunM; uniform float uTime, uH; uniform vec3 uTo; attribute vec2 aK; varying float vL;
+        void main() { float t = uTime * (0.05 + 0.05 * aK.x) + aK.y * 40.0; vec3 p = position + vec3(sin(t * 1.3 + aK.x * 9.0), sin(t) * 0.8 + sin(t * 2.3) * 0.2, cos(t * 1.1 + aK.y * 7.0)) * 0.55; vec4 s = uSunM * vec4(p, 1.0), v = viewMatrix * vec4(p, 1.0); float c = max(0.0, dot(normalize(p - cameraPosition), uTo));
+          vL = texture(tSun, vec3(s.xy, s.z - 0.0008)) * (0.35 + 0.65 * pow(max(0.0, sin(uTime * (0.4 + aK.x) + aK.y * 30.0)), 3.0)) * (0.5 + 1.6 * c * c * c) * smoothstep(0.4, 1.4, -v.z); float px = uH * (0.0035 + 0.004 * aK.x) / max(0.3, -v.z); vL *= min(1.0, px * px * 0.45); gl_PointSize = max(1.5, px * 1.6); gl_Position = vL > 0.004 ? projectionMatrix * v : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: "uniform vec3 uC; varying float vL; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(uC * vL * 0.22 * exp(-3.0 * dot(q, q)), 1.0); }" });
+    const dust = LIBFIN.dust = new THREE.Points(g, m); dust.frustumCulled = false; dust.visible = false; dust.renderOrder = 5;
+  }
   const size = new THREE.Vector2(), fit = (t, w, h) => { w = Math.max(1, w | 0); h = Math.max(1, h | 0); if (t.width !== w || t.height !== h) t.setSize(w, h); }, draw = (m, t) => { quad.material = m; renderer.setRenderTarget(t); renderer.render(sc, cam); };
   LIBFIN.render = function () {
-    renderer.getDrawingBufferSize(size); const W = size.x, H = size.y, tm = renderer.toneMapping, mu = document.body ? spread.uniforms : null; fit(main, W, H); renderer.info.autoReset = false; renderer.info.reset();
+    renderer.getDrawingBufferSize(size); const W = size.x, H = size.y, tm = renderer.toneMapping, mu = spread.uniforms; fit(main, W, H); renderer.info.autoReset = false; renderer.info.reset();
     renderer.toneMapping = THREE.NoToneMapping; if (LIBFIN.mirror && !POST.off) { if (LIBFIN.at++ % 2 === 0 || !LBU.uMirror.value) libMirror(W, H); } else LBU.uMirror.value = 0;
-    renderer.setRenderTarget(main); renderer.render(scene, camera); renderer.toneMapping = tm;
-    const rich = !POST.off; if (rich) last.uniforms.tAO.value = POST.occlusion(main.depthTexture, W, H, 0.7, 44); last.uniforms.uAO.value = rich ? 0.9 : 0;
+    const rich = !POST.off, D = LIBFIN.dust; if (!D.parent) library.add(D); if (D.visible = rich && !!sun.shadow.map) { const u = beams.uniforms; u.tSun.value = sun.shadow.map.texture; u.uSunM.value = sun.shadow.matrix; u.uTo.value.copy(LIBFX.sunFrom); u.uTime.value = performance.now() / 1000; last.uniforms.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity); D.material.uniforms.uH.value = H; }
+    renderer.setRenderTarget(main); renderer.render(scene, camera); D.visible = false; renderer.toneMapping = tm;
+    if (rich) last.uniforms.tAO.value = POST.occlusion(main.depthTexture, W, H, 0.7, 44); last.uniforms.uAO.value = rich ? 0.7 : 0;
     const air = LIBFIN.beams && rich; if (air) {
-      fit(airA, W >> 1, H >> 1); fit(airB, W >> 1, H >> 1); const u = beams.uniforms; u.tSun.value = sun.shadow.map.texture; u.uSunM.value = sun.shadow.matrix; u.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.uCam.value.setFromMatrixPosition(camera.matrixWorld); u.uTo.value.copy(LIBFX.sunFrom); u.uTime.value = performance.now() / 1000; draw(beams, airA);
-      const v = smooth_.uniforms; v.uNear.value = camera.near; v.uFar.value = camera.far; v.tC.value = airA.texture; v.uDir.value.set(2 / W, 0); draw(smooth_, airB); v.tC.value = airB.texture; v.uDir.value.set(0, 2 / H); draw(smooth_, airA); last.uniforms.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
-    } last.uniforms.uAir.value = air ? LIBFIN.air || 0.012 : 0;
+      fit(airA, W >> 1, H >> 1); fit(airB, W >> 1, H >> 1); const u = beams.uniforms; u.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.uCam.value.setFromMatrixPosition(camera.matrixWorld); draw(beams, airA);
+      const v = smooth_.uniforms; v.uNear.value = camera.near; v.uFar.value = camera.far; v.tC.value = airA.texture; v.uDir.value.set(2 / W, 0); draw(smooth_, airB); v.tC.value = airB.texture; v.uDir.value.set(0, 2 / H); draw(smooth_, airA);
+    } last.uniforms.uAir.value = air ? LIBFIN.air || 0.0085 : 0;
     fit(g4a, W >> 2, H >> 2); fit(g4b, W >> 2, H >> 2); fit(g16a, W >> 4, H >> 4); fit(g16b, W >> 4, H >> 4);
     mu.tC.value = main.texture; mu.uCut.value = 1.1; mu.uDir.value.set(4 / W, 0); draw(spread, g4a); mu.tC.value = g4a.texture; mu.uCut.value = 0; mu.uDir.value.set(0, 4 / H); draw(spread, g4b); mu.tC.value = g4b.texture; mu.uDir.value.set(16 / W, 0); draw(spread, g16a); mu.tC.value = g16a.texture; mu.uDir.value.set(0, 16 / H); draw(spread, g16b);
     last.uniforms.uExposure.value = libExposure(); draw(last, null); renderer.info.autoReset = true;
@@ -60,6 +72,6 @@ if (LIBFIN.ok) {
 const libExposure = () => { const k = Math.max(0, libNight); return LIB_DAY.expo + (LIB_NIGHT.expo - LIB_DAY.expo) * k; };
 // Without the finishing passes (Light graphics) the materials do the film curve themselves
 function drawLibrary() {
-  if (LIBFIN.ok) { LIBFIN.render(); return; }
+  libCrowds(); if (LIBFIN.ok) { LIBFIN.render(); return; }
   const tm = renderer.toneMapping, ex = renderer.toneMappingExposure; renderer.toneMapping = LIB_ON ? THREE.CustomToneMapping : tm; if (LIB_ON) renderer.toneMappingExposure = libExposure(); renderer.render(scene, camera); renderer.toneMapping = tm; renderer.toneMappingExposure = ex;
 }

@@ -87,8 +87,7 @@ function buildLibraryLife() {
   // a pile in the middle of some desks, between the lamps
   for (let i = 0; i < seats.length; i += 4) if (R() < 0.35) { const s = seats[i], rr = s.r + 0.7; stack(s.d[0] * rr, s.d[1] * rr, TOP, Math.atan2(s.d[0], s.d[1]) + (R() - 0.5), 2 + ((R() * 3) | 0)); }
   // readers' chairs drawn up square to the desk
-  chosen.forEach(s => { const cx = s.d[0] * s.r, cz = s.d[1] * s.r, h = Math.atan2(-s.t[0] * s.sd, -s.t[1] * s.sd); s.cx = cx + s.t[0] * s.sd * 0.8; s.cz = cz + s.t[1] * s.sd * 0.8; s.h = h; LIBFX.chairs.setMatrixAt(s.i, at(s.cx, 0, s.cz, h)); });
-  LIBFX.chairs.instanceMatrix.needsUpdate = true;
+  chosen.forEach(s => { const cx = s.d[0] * s.r, cz = s.d[1] * s.r, h = Math.atan2(-s.t[0] * s.sd, -s.t[1] * s.sd); s.cx = cx + s.t[0] * s.sd * 0.8; s.cz = cz + s.t[1] * s.sd * 0.8; s.h = h; LIBFX.chairs.set(s.i, at(s.cx, 0, s.cz, h)); });
 
   /* ---- the central desk: tall lamp standards round the dais, banker's lamps and returns on the counter, a bell ---- */
   const gCat = LIBFX.catalog;

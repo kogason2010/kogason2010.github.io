@@ -6,6 +6,9 @@
 "use strict";
 
 /* ---------- shapes ---------- */
+// how finely things are turned: less on lower graphics, and much less for the copies of the furniture that stand far off
+const LK = { base: QUALITY === "high" ? 1 : LIGHT ? 0.5 : 0.75, d: 0 }; LK.d = LK.base;
+const lkFar = make => { LK.d = 0.34 * Math.sqrt(LK.base); try { return make(); } finally { LK.d = LK.base; } };
 // one list of triangles: corners, which way they face, and metres along and across the surface
 const lkGeo = (pos, nor, uv, ix) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); if (ix) g.setIndex(ix); return g; };
 // many shapes made one
@@ -17,7 +20,7 @@ function lkJoin(list) {
 }
 // a board or block with its edges taken off (e: how much). The grain runs along its longest side
 function lkBoard(w, h, d, e) {
-  const g = boxGeo(w, h, d, LIGHT ? 0 : e == null ? Math.min(0.012, Math.min(w, h, d) * 0.16) : e), P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count * 2), s = [w, h, d], long = s.indexOf(Math.max(...s));
+  const g = boxGeo(w, h, d, LK.d < 0.6 ? 0 : e == null ? Math.min(0.012, Math.min(w, h, d) * 0.16) : e), P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count * 2), s = [w, h, d], long = s.indexOf(Math.max(...s));
   for (let i = 0; i < P.count; i++) {
     const n = [Math.abs(N.getX(i)), Math.abs(N.getY(i)), Math.abs(N.getZ(i))], a = n.indexOf(Math.max(...n)), p = [P.getX(i), P.getY(i), P.getZ(i)], rest = [0, 1, 2].filter(k => k !== a), u = rest.includes(long) ? long : rest[0], v = rest.find(k => k !== u);
     uv[i * 2] = p[u] + a * 0.37; uv[i * 2 + 1] = p[v] + a * 0.71;
@@ -37,7 +40,7 @@ function lkProfile(pts, crease) {
 const lkArc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
 // turned on a lathe: profile [[radius, height], …] from the bottom up, seen from outside; from angle a0 round to a1 if given
 function lkTurn(pts, sides, crease, a0, a1) {
-  const S = LIGHT ? Math.max(8, Math.round(sides * 0.5)) : sides, P = [], N = [], U = [], X = [], prof = lkProfile(pts, crease), rm = Math.max(...pts.map(p => p[0])), from = a0 || 0, round = a1 == null ? Math.PI * 2 : a1 - from;
+  const far = LK.d < 0.45, S = Math.max(far ? 4 : 8, Math.round(sides * LK.d)), P = [], N = [], U = [], X = [], prof = lkProfile(far && pts.length > 4 ? pts.filter((_, i) => i % 2 === 0 || i === pts.length - 1) : pts, far ? 60 : crease), rm = Math.max(...pts.map(p => p[0])), from = a0 || 0, round = a1 == null ? Math.PI * 2 : a1 - from;
   prof.forEach(([a, na, la, b, nb, lb]) => {
     const o = P.length / 3; for (let i = 0; i <= S; i++) { const t = from + i / S * round, c = Math.cos(t), s = Math.sin(t); [[a, na, la], [b, nb, lb]].forEach(([p, n, l]) => { P.push(p[0] * c, p[1], p[0] * s); N.push(n[0] * c, n[1], n[0] * s); U.push(i / S * round * rm, l); }); }
     for (let i = 0; i < S; i++) { const k = o + i * 2; X.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
@@ -72,11 +75,11 @@ function lkPlate(shape, depth, z, curve) {
 const lkArchPath = (P, r, y0, spring) => { P.moveTo(-r, y0); P.lineTo(r, y0); P.lineTo(r, spring); P.absarc(0, spring, r, 0, Math.PI, false); P.lineTo(-r, y0); return P; };
 // a sheet of points, shaped by at(u, v) → [x, y, z]; its two sides are the same
 function lkSheet(nu, nv, at, su, sv) {
-  const P = [], U = [], X = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...at(i / nu, j / nv)); U.push(i / nu * (su || 1), j / nv * (sv || 1)); }
+  if (LK.d < 0.45) { nu = Math.max(1, Math.round(nu * 0.4)); nv = Math.max(1, Math.round(nv * 0.5)); } const P = [], U = [], X = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...at(i / nu, j / nv)); U.push(i / nu * (su || 1), j / nv * (sv || 1)); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; X.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = lkGeo(P, new Array(P.length).fill(0), U, X); g.computeVertexNormals(); return g;
 }
-const _lkM = new THREE.Matrix4(), _lkQ = new THREE.Quaternion(), _lkE = new THREE.Euler();
+const _lkM = new THREE.Matrix4(), _lkP = new THREE.Matrix4(), _lkQ = new THREE.Quaternion(), _lkE = new THREE.Euler();
 const lkAt = (x, y, z, ry, rx, rz, s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _lkQ.setFromEuler(_lkE.set(rx || 0, ry || 0, rz || 0, "YXZ")), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s || 1, s || 1, s || 1));
 
 // A collection of parts, sorted by material, that ends up as one mesh for each
@@ -92,7 +95,21 @@ class LibParts {
   repeat(parent, at, o) {
     o = o || {}; const out = []; this.by.forEach((list, m) => { const g = lkJoin(list), q = new THREE.InstancedMesh(g, m, at.length); at.forEach((M, i) => q.setMatrixAt(i, M)); q.castShadow = o.shadow !== false; q.receiveShadow = true; q.frustumCulled = false; q.userData.keep = true; q.userData.solid = o.solid !== false; parent.add(q); out.push(q); }); return out;
   }
+  // the same, but finely made only where you're close to it (nearer than o.near), plainer further off, and not drawn at all
+  // behind you. o.far: the plainer parts, with the same materials; o.r: how big it is
+  crowd(parent, at, o) {
+    const n = at.length, plain = o.far.repeat(parent, at, o), fine = this.repeat(parent, at, { shadow: false, solid: false }), all = [...plain, ...fine], spot = at.map(M => new THREE.Vector3().setFromMatrixPosition(M)), key = new Uint8Array(n).fill(9), c = { n: 0, k: 0, plain, fine };
+    fine.forEach(q => { q.count = 0; }); plain.forEach(q => { q.onBeforeRender = (r, s, cam) => { q.count = cam === camera ? c.k : n; }; q.onAfterRender = () => { q.count = n; }; }); fine.forEach(q => { q.onBeforeRender = (r, s, cam) => { q.count = cam === camera ? c.n : 0; }; });   // (shadows, and what's reflected, are of the plain ones: all of them)
+    c.set = (i, M) => { at[i] = M.clone(); spot[i].setFromMatrixPosition(M); key[i] = 9; };
+    c.sort = (f, eye) => {
+      let same = true; for (let i = 0; i < n; i++) { _lkS.center.copy(spot[i]); _lkS.center.y += o.up || 0; _lkS.radius = o.r; const d = eye.distanceTo(_lkS.center), k = !f.intersectsSphere(_lkS) ? 2 : d < o.near * (key[i] === 0 ? 1.1 : 1) ? 0 : 1; if (k !== key[i]) { key[i] = k; same = false; } } if (same) return;
+      const L = [[], [], []]; for (let i = 0; i < n; i++) L[key[i]].push(i); c.n = L[0].length; c.k = L[1].length; const put = (q, l) => { l.forEach((i, j) => q.setMatrixAt(j, at[i])); q.instanceMatrix.needsUpdate = true; }; plain.forEach(q => put(q, [...L[1], ...L[0], ...L[2]])); if (c.n) fine.forEach(q => put(q, L[0]));
+    };
+    LIBFX.crowds.push(c); return c;
+  }
 }
+const _lkS = new THREE.Sphere(), _lkF = new THREE.Frustum();
+function libCrowds() { _lkF.setFromProjectionMatrix(_lkM.multiplyMatrices(camera.projectionMatrix, _lkP.copy(camera.matrixWorld).invert())); LIBFX.crowds.forEach(c => c.sort(_lkF, camera.position)); }
 
 /* ---------- materials ---------- */
 const LIBM = {};   // by name, made by libMaterials()
@@ -134,8 +151,8 @@ function libMaterials() {
   L.red = libSurface("marble", { base: "#7c2a1e", second: "#5a1a14", vein: "#e2b9a0", strong: 0.95, fine: 0.4, thin: 16, scale: 0.33, wander: 0.7, rough: 0.13 });   // the great columns
   L.green = libSurface("marble", { base: "#1f4335", second: "#122c23", vein: "#a9c9b4", strong: 0.85, fine: 0.45, thin: 18, scale: 0.36, wander: 0.8, rough: 0.13 });
   L.siena = libSurface("marble", { base: "#d6a24e", second: "#b87a2c", vein: "#5c2f16", strong: 0.75, fine: 0.4, thin: 15, scale: 0.3, wander: 0.8, rough: 0.18 });
-  L.walnut = libSurface("wood", { dark: "#2c160b", light: "#6a3c1e", rough: 0.32 });
-  L.walnutDark = libSurface("wood", { dark: "#1c0e08", light: "#43240f", rough: 0.42 });
+  L.walnut = libSurface("wood", { dark: "#3a1d0f", light: "#7d4826", rough: 0.32 });
+  L.walnutDark = libSurface("wood", { dark: "#27140b", light: "#543017", rough: 0.42 });
   L.oak = libSurface("wood", { dark: "#4f2c12", light: "#9a6432", rough: 0.36 });
   L.gold = libSurface("metal", { base: "#f3c063", rough: 0.27, leaf: 0.0005 });
   L.brass = libSurface("metal", { base: "#d9a441", rough: 0.2, patch: 0.1 });

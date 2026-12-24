@@ -10,8 +10,8 @@
 const LIB_ON = renderer.capabilities.isWebGL2;   // (older browsers get plain lamps instead)
 const LIB_AIR = { R: 18.4, H: 25, N: LIGHT ? [36, 48, 7] : [52, 68, 10], done: false, ms: 0, job: null };
 const LIB_SUN = new THREE.Vector3(0.70, 0.50, -0.70).normalize(), LIB_MOON = new THREE.Vector3(-0.72, 0.52, -0.66).normalize();   // where they stand: the same sides of the building as outside, a little higher
-const LIB_DAY = { sky: [24, 27, 30], ring: [10, 6.9, 3.8], shelf: [30, 19.8, 10.2], desk: [5.5, 3.7, 1.9], lamp: [4.0, 2.7, 1.35], sun: [10.5, 7.4, 4.2], bounce: [9.0, 6.4, 3.8], floor: [0.050, 0.046, 0.040], expo: 0.95 };
-const LIB_NIGHT = { sky: [0.9, 1.5, 3.0], ring: [14, 9.5, 4.8], shelf: [30, 19, 9.0], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
+const LIB_DAY = { sky: [22, 27.5, 35], ring: [9.5, 6.6, 3.7], shelf: [38, 25.5, 13.5], desk: [5.5, 3.7, 1.9], lamp: [4.0, 2.7, 1.35], sun: [10.5, 7.4, 4.2], bounce: [9.0, 6.4, 3.8], floor: [0.050, 0.046, 0.040], expo: 0.95 };
+const LIB_NIGHT = { sky: [0.9, 1.5, 3.0], ring: [10.5, 7.0, 3.5], shelf: [38, 24, 11.5], desk: [8, 5.2, 2.4], lamp: [6.5, 4.3, 2.0], sun: [0.5, 0.8, 1.6], bounce: [0.14, 0.24, 0.45], floor: [0.012, 0.014, 0.022], expo: 1.1 };
 const LBU = {   // shared by every material in the library
   uAir: { value: null }, uTop: { value: new THREE.Vector4(1, 1, 1, 1) }, uDirA: { value: null }, uDirB: { value: null }, uReady: { value: 0 }, uSky: { value: new THREE.Color() }, uRing: { value: new THREE.Color() }, uShelf: { value: new THREE.Color() }, uDeskL: { value: new THREE.Color() }, uLampL: { value: new THREE.Color() },
   uFloorL: { value: new THREE.Color() }, uSpot: { value: new THREE.Vector4(0, 0.3, 0, 2) }, uSpotL: { value: new THREE.Color() }, uMirror: { value: 0 }, uMirrorTex: { value: null }, uMirrorM: { value: new THREE.Matrix4() },
