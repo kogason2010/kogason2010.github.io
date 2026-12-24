@@ -21,7 +21,7 @@ const WORLD_STEPS = [
   ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
   ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); buildCafeStaff(); buildPuffs(); }],
   ["Tidying up", () => {
-    const spread = []; world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull && !FX.chunks.some(ch => ch.meshes.includes(o))) spread.push(o); }); spread.forEach(o => byArea(o));
+    const spread = []; world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull && !FX.chunks.some(ch => ch.meshes.includes(o))) spread.push(o); }); const half = new Map(); spread.forEach(o => { const cards = shrubKit && o.material === shrubKit.cardMat, geo = o.geometry; if (cards && !half.has(geo)) half.set(geo, halfCards(geo)); byArea(o).forEach(p => { if (cards) bySize(p, 1, [[75, p.geometry], [0, sameShape(half.get(geo), p.geometry.boundingSphere)]]); }); });
     world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && (o.material.userData.env || !FX.windowMats.includes(o.material))) o.material.envMapIntensity = o.material.userData.env || 0.55; });
     buildRobot();
     mergeStatic(FX.dna, new Set());
@@ -29,6 +29,8 @@ const WORLD_STEPS = [
     { const cast = []; FX.dna.traverse(o => { if (o.isMesh && o.castShadow) { cast.push(o); o.castShadow = false; } }); FX.dna.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(FX.dna.matrixWorld).invert(), g = joinGeos(cast.map(o => coarse(o.geometry, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), 0.075)));
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.userData.keep = true; FX.dna.add(m); }
     mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    const big = []; world.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.isInstancedBufferGeometry && o !== FX.skyDome && !(o.userData.hgt) && (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) > 15000) { o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 30) big.push(o); } });
+    big.forEach(o => byPlace(o, o.geometry.boundingSphere.radius > 200 ? 90 : 24));
     cullReady();
   }],
 ];

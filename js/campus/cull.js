@@ -38,6 +38,24 @@ function byArea(im, cell) {
   });
   im.count = 0; im.castShadow = false; im.userData.cull = true; out.forEach(o => im.add(o)); return out;
 }
+// Split one big mesh (the ground, the hedge) by area. The pieces share its corners on the graphics card
+function byPlace(mesh, cell) {
+  const g = mesh.geometry, P = g.attributes.position, ix = g.index, n = ix ? ix.count : P.count, at = i => (ix ? ix.getX(i) : i), cells = new Map();
+  for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), k = Math.floor((P.getX(a) + P.getX(b) + P.getX(c)) / 3 / cell + 0.5) + "_" + Math.floor((P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 / cell + 0.5); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(a, b, c); }
+  if (cells.size < 2) return; const v = new THREE.Vector3();
+  cells.forEach(list => {
+    const box = new THREE.Box3(); list.forEach(i => box.expandByPoint(v.fromBufferAttribute(P, i))); const c = box.getCenter(new THREE.Vector3()); let r = 0; list.forEach(i => { r = Math.max(r, v.fromBufferAttribute(P, i).distanceToSquared(c)); });
+    const piece = new THREE.BufferGeometry(); piece.attributes = g.attributes; piece.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(list) : new Uint16Array(list), 1)); piece.boundingSphere = new THREE.Sphere(c, Math.sqrt(r) + 0.1);
+    const o = new THREE.Mesh(piece, mesh.material); Object.assign(o, { castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, renderOrder: mesh.renderOrder, customDepthMaterial: mesh.customDepthMaterial }); mesh.add(o);
+  });
+  mesh.geometry = new THREE.BufferGeometry(); mesh.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3)); mesh.geometry.boundingSphere = new THREE.Sphere(); mesh.castShadow = false;
+}
+// Half as many leaf cards, each a little bigger, for a shrub that's further off
+function halfCards(geo) {
+  const P = geo.attributes.position, pos = new Float32Array(P.array), ix = [], g = new THREE.BufferGeometry();
+  for (let q = 0; q < P.count; q += 4) { if ((q >> 2) % 2) continue; for (let a = 0; a < 3; a++) { let m = 0; for (let j = 0; j < 4; j++) m += pos[(q + j) * 3 + a] / 4; for (let j = 0; j < 4; j++) { const i = (q + j) * 3 + a; pos[i] = m + (pos[i] - m) * 1.38; } } ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
+  Object.assign(g.attributes, geo.attributes); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(ix); return g;
+}
 // Leave a mesh out while the camera is behind the plane through c facing n. A thing that stands out a little from its wall
 // can still be seen past the wall's end from just behind it, so it goes only once you're well behind. Tiles stand up from
 // their slope, so from past either end of it (along, half) their edges show from behind too

@@ -53,10 +53,15 @@ function campusMovers() {
 }
 function cullTrees() {
   camera.updateMatrixWorld(); _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frustum.setFromProjectionMatrix(_pv);
+  const c = _shC.setFromMatrixPosition(camera.matrixWorld), k = renderer.domElement.height * camera.projectionMatrix.elements[5] / 2;
   FX.chunks.forEach(ch => {
     const inView = CULL.off || _frustum.intersectsSphere(ch.sphere); ch.meshes.forEach(m => { m.visible = inView; });
+    // further off, where a leaf card is a few pixels across, the trees with half the cards
+    if (inView && ch.less) { let d = 1e9; ch.at.forEach(t => { d = Math.min(d, Math.hypot(t[0] - c.x, t[1] - c.z)); }); const px = 0.45 * k / Math.hypot(d, c.y - 4), g = px > (ch.near ? 12 : 13.5) || CULL.off ? ch.full : ch.less; ch.near = g === ch.full; ch.meshes.forEach((m, i) => { m.geometry = g[i]; }); }
   });
 }
+// (their shadows are always the full trees')
+function fullTrees() { FX.chunks.forEach(ch => ch.meshes.forEach((m, i) => { m.geometry = ch.full[i]; })); }
 // Keep the frame rate up. When frames run long: first the soft distance goes, then the resolution comes down, then the
 // lawn thins. The resolution comes back when there's headroom, but not to where it was too slow (PERF.cap). What the
 // visitor picked under Graphics is left alone. Light starts lower and may work its way up.

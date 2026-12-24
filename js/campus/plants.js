@@ -18,7 +18,7 @@ function ezRng(seed) {   // EZ-Tree's multiply-with-carry generator
 }
 function ezTree(o, height, lod) {
   const R = ezRng(o.seed), E = THREE.Euler, Q = THREE.Quaternion, V3 = THREE.Vector3, UP = new V3(0, 1, 0), XA = new V3(1, 0, 0);
-  const br = { v: [], n: [], uv: [], ix: [] }, lf = { v: [], uv: [], ix: [] }, queue = [];
+  const br = { v: [], n: [], uv: [], ix: [], twigs: 0 }, lf = { v: [], uv: [], ix: [] }, queue = [];
   const qForce = new Q().setFromUnitVectors(UP, new V3(0, 1, 0));
   if (lod) o = { ...o, levels: o.type === "deciduous" ? Math.max(1, o.levels - 1) : o.levels, children: o.type === "evergreen" ? [Math.round(o.children[0] * 0.55), ...o.children.slice(1)] : o.children };
   const segs = l => lod ? 3 : o.segments[l], secs = l => Math.max(1, Math.round(o.sections[l] * (lod ? 0.34 : 1)));
@@ -57,6 +57,7 @@ function ezTree(o, height, lod) {
       const qs = new Q().setFromEuler(so).multiply(new Q().setFromAxisAngle(UP, o.twist[b.level]));
       qs.rotateTowards(qForce, o.force / r); so.setFromQuaternion(qs);
     }
+    if (b.level === lv && !br.twigs) br.twigs = br.ix.length;   // the last level's branches come last
     const N = b.seg + 1;
     for (let i = 0; i < b.sec; i++) for (let j = 0; j < b.seg; j++) { const v1 = off + i * N + j, v2 = v1 + 1; br.ix.push(v1, v1 + N, v2, v2, v1 + N, v2 + N); }
     if (o.type === "deciduous") {
@@ -86,7 +87,14 @@ function ezTree(o, height, lod) {
     for (let j = 0; j < 4; j++) { nor.set([oo.x, oo.y, oo.z], q * 12 + j * 3); col.set([shade * o.tint[0], shade * o.tint[1], shade * o.tint[2]], q * 12 + j * 3); }
   }
   const leaves = new THREE.BufferGeometry(); leaves.setAttribute("position", new THREE.Float32BufferAttribute(lf.v, 3)); leaves.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); leaves.setAttribute("uv", new THREE.Float32BufferAttribute(lf.uv, 2)); leaves.setAttribute("color", new THREE.BufferAttribute(col, 3)); leaves.setIndex(lf.ix);
-  return { bark, leaves };
+  // for further off: half the leaf cards, each a little bigger, and no twigs
+  let less = null; if (!lod) {
+    const pos = new Float32Array(lf.v), ix = [], q = [0, 0, 0], big = 1.36;
+    for (let c = 0; c < nq; c++) { if ((c >> 1) % 2) continue; const o = c * 12; for (let a = 0; a < 3; a++) q[a] = (lf.v[o + 3 + a] + lf.v[o + 6 + a]) / 2; for (let j = 0; j < 4; j++) for (let a = 0; a < 3; a++) pos[o + j * 3 + a] = q[a] + (lf.v[o + j * 3 + a] - q[a]) * big; const i = c * 4; ix.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+    const l = new THREE.BufferGeometry(); Object.assign(l.attributes, leaves.attributes); l.setAttribute("position", new THREE.BufferAttribute(pos, 3)); l.setIndex(ix);
+    const b = new THREE.BufferGeometry(); Object.assign(b.attributes, bark.attributes); b.setIndex(br.ix.slice(0, br.twigs || br.ix.length)); less = [b, l];
+  }
+  return { bark, leaves, less };
 }
 // presets after EZ-Tree's oak / ash / aspen / pine (trimmed a little for a campus full of them)
 const EZ = {
@@ -328,7 +336,7 @@ function buildTrees() {
           if (!t[3] && !inTheWay(t)) { CAMPUS.circles.push([t[0], t[1], 0.3 * s, "tree"]); blobs.push([t[0], t[1], 4.2 * s, 4.2 * s, 0]); }
         });
         c.divideScalar(g.length); g.forEach(t => { rad = Math.max(rad, Math.hypot(t[0] - c.x, t[1] - c.z)); });
-        FX.chunks.push({ meshes: [bm, lm], sphere: new THREE.Sphere(c, rad + h * 0.9), far: lod });
+        FX.chunks.push({ full: [tr.bark, tr.leaves], less: tr.less, at: g.map(t => [t[0], t[1]]), meshes: [bm, lm], sphere: new THREE.Sphere(c, rad + h * 0.9), far: lod });
         world.add(bm, lm);
       });
     });

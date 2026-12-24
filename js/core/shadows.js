@@ -8,7 +8,7 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// set: { root, moving: [{ o: the thing, r: how far it reaches from its middle, up: how high its middle is }] }. Null: every frame, as three.js does it
+// set: { root, before(): called before the still things are drawn, moving: [{ o: the thing, r: how far it reaches from its middle, up: how high its middle is }] }. Null: every frame, as three.js does it
 const KEPT = { set: null, fresh: false, rt: null, still: [], casts: [], drawn: 0 };
 function keepShadows(set) {
   KEPT.set = renderer.capabilities.isWebGL2 ? set : null; KEPT.fresh = false; if (!KEPT.set) return;
@@ -66,7 +66,7 @@ if (renderer.capabilities.isWebGL2) {
   const drawKept = (set, lights, sc, cam, S) => {
     if (!KEPT.fresh) {
       // everything still, whether or not it's in view just now
-      const hid = []; KEPT.still.forEach(o => { for (let q = o; q && q !== set.root; q = q.parent) if (!q.visible) { q.visible = true; hid.push(q); } }); KEPT.casts.forEach(o => { o.castShadow = false; });
+      if (set.before) set.before(); const hid = []; KEPT.still.forEach(o => { for (let q = o; q && q !== set.root; q = q.parent) if (!q.visible) { q.visible = true; hid.push(q); } }); KEPT.casts.forEach(o => { o.castShadow = false; });
       draw.call(renderer.shadowMap, lights, sc, cam); KEPT.drawn++;
       hid.forEach(o => { o.visible = false; }); KEPT.casts.forEach(o => { o.castShadow = true; });
       if (!KEPT.rt || KEPT.rt.width !== S) { if (KEPT.rt) KEPT.rt.dispose(); KEPT.rt = target(S, false); }

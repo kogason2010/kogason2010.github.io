@@ -260,7 +260,7 @@ function setupWorld(spawn) {
   worldOn = true; lab.visible = false; chem.visible = false; library.visible = false; mathRoom.visible = false; world.visible = true; bgGroup.visible = false; botTip.classList.remove("on");
   scene.fog = CAMPUS_FOG; updateWorld.night = null;   // the same fog every time: a new one makes every material outside look up its shader again
   camera.fov = 58; camera.near = 0.1; camera.far = 2400; camera.updateProjectionMatrix();
-  shadowRes(SHADE.size); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0006; if (!FX.movers) FX.movers = campusMovers(); keepShadows({ root: world, moving: FX.movers }); renderer.setPixelRatio(pixelRatioFor(dprStart())); PERF.last = 0; PERF.cap = 9; PERF.sum = PERF.n = PERF.good = 0;
+  shadowRes(SHADE.size); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0006; if (!FX.movers) FX.movers = campusMovers(); keepShadows({ root: world, moving: FX.movers, before: fullTrees }); renderer.setPixelRatio(pixelRatioFor(dprStart())); PERF.last = 0; PERF.cap = 9; PERF.sum = PERF.n = PERF.good = 0;
   applyWorldNight(night); updateWorld.night = night;
   if (spaceOn) closeSpace();
   Object.assign(DRV, { x: spawn.x, z: spawn.z, h: spawn.h, v: 0, w: 0, y: spawn.y || 0, vy: 0, ground: 0, holdT: 0, launch: -1 }); flyHeld = false; spaceBtnSync(); CAM.yaw = 0; CAM.idle = 9; chase(0, true);

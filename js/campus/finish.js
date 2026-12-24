@@ -17,42 +17,49 @@ if (LENS.ok) {
   const soft = new THREE.WebGLRenderTarget(4, 4, o), glowA = new THREE.WebGLRenderTarget(4, 4, o), glowB = new THREE.WebGLRenderTarget(4, 4, o);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
   const pass = (fs, uniforms) => new THREE.ShaderMaterial({ vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
-  // the distance, blurred: a disc of samples whose size grows with depth. Things in front stay sharp and don't smear into it
+  // the distance, blurred, at half the size: a disc of samples whose size grows with depth. Things in front stay sharp and
+  // don't smear into it; just inside their edges it holds what's behind them, so nothing of them leaks out when it's enlarged
+  const DEPTH_GLSL = `uniform sampler2D tD; uniform float uNear, uFar, uFocus, uRange, uMax, uSky;
+    float soft(vec2 u) { float d = texture2D(tD, u).x, z = (uNear * uFar) / (uFar - (uFar - uNear) * d); if (d >= 1.0) return uSky * uMax;   // (at night the sky stays sharp, for the stars)
+      return clamp((z - uFocus) / uRange, 0.0, 1.0) * uMax; }`;
+  const lens = { tD: { value: main.depthTexture }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 12 }, uRange: { value: 60 }, uMax: { value: 5 }, uSky: { value: 1 } };
   const blurFar = pass(`
-    uniform sampler2D tC, tD; uniform float uNear, uFar, uFocus, uRange, uMax, uSky; uniform vec2 uPx; varying vec2 vUv;
-    float size(vec2 u) { float d = texture2D(tD, u).x, z = (uNear * uFar) / (uFar - (uFar - uNear) * d); if (d >= 1.0) return uSky * uMax;   // (at night the sky stays sharp, for the stars)
-      return clamp((z - uFocus) / uRange, 0.0, 1.0) * uMax; }
+    uniform sampler2D tC; uniform vec2 uPx; varying vec2 vUv; ${DEPTH_GLSL}
     void main() {
-      vec3 here = texture2D(tC, vUv).rgb; float r = size(vUv);
-      if (r < 0.6) { gl_FragColor = vec4(here, 1.0); return; }
-      vec3 s = min(here, vec3(12.0)); float w = 1.0;
-      for (int i = 1; i < 36; i++) {
-        float a = float(i) * 2.39996, k = sqrt(float(i) / 36.0) * r; vec2 u = vUv + vec2(cos(a), sin(a)) * k * uPx;
-        vec3 t = min(texture2D(tC, u).rgb, vec3(12.0)); float g = smoothstep(k - 1.5, k + 0.5, size(u) + 0.01) * (1.0 + 1.2 * smoothstep(1.0, 4.0, max(t.r, max(t.g, t.b)))); s += t * g; w += g;
+      vec3 here = min(texture2D(tC, vUv).rgb, vec3(12.0)); float r = soft(vUv), w = 1.0; vec3 s = here;
+      if (r < 0.6) {
+        vec2 q = uPx * 3.0; if (max(max(soft(vUv + q), soft(vUv - q)), max(soft(vUv + vec2(q.x, -q.y)), soft(vUv + vec2(-q.x, q.y)))) < 0.6) { gl_FragColor = vec4(here, 1.0); return; }
+        r = 4.0; w = 0.02; s *= w;
+      }
+      for (int i = 1; i < 22; i++) {
+        float a = float(i) * 2.39996, k = sqrt(float(i) / 22.0) * r; vec2 u = vUv + vec2(cos(a), sin(a)) * k * uPx;
+        vec3 t = min(texture2D(tC, u).rgb, vec3(12.0)); float z = soft(u), g = (w < 0.5 ? step(0.6, z) : smoothstep(k - 1.5, k + 0.5, z + 0.01)) * (1.0 + 1.2 * smoothstep(1.0, 4.0, max(t.r, max(t.g, t.b)))); s += t * g; w += g;
       }
       gl_FragColor = vec4(s / w, 1.0);
-    }`, { tC: { value: main.texture }, tD: { value: main.depthTexture }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 12 }, uRange: { value: 60 }, uMax: { value: 5 }, uSky: { value: 1 }, uPx: { value: new THREE.Vector2() } });
+    }`, { tC: { value: main.texture }, uPx: { value: new THREE.Vector2() }, ...lens });
   // what's brighter than uCut, spread wide (once across, once down, at a quarter of the size)
   const spread = pass(`
     uniform sampler2D tC; uniform vec2 uDir; uniform float uCut; varying vec2 vUv;
     void main() { vec3 s = vec3(0.0); float w = 0.0; for (int i = -9; i <= 9; i++) { float k = exp(-float(i * i) / 34.0); s += max(min(texture2D(tC, vUv + uDir * float(i)).rgb, vec3(8.0)) - uCut, 0.0) * k; w += k; } gl_FragColor = vec4(s / w, 1.0); }`,
     { tC: { value: null }, uDir: { value: new THREE.Vector2() }, uCut: { value: 0 } });
-  const last = pass(`uniform sampler2D tC, tGlow; uniform float uExposure, uGlow; varying vec2 vUv; ${LOOK_GLSL}
-    void main() { gl_FragColor = vec4(lookFinish(texture2D(tC, vUv).rgb + texture2D(tGlow, vUv).rgb * uGlow, uExposure), 1.0); }`,
-    { tC: { value: null }, tGlow: { value: glowB.texture }, uExposure: { value: LOOK_DAY }, uGlow: { value: 0.5 } });
+  const last = pass(`uniform sampler2D tC, tGlow, tSoft; uniform float uExposure, uGlow; uniform bool uBlur; varying vec2 vUv; ${DEPTH_GLSL} ${LOOK_GLSL}
+    void main() {
+      vec3 c = texture2D(tC, vUv).rgb; if (uBlur) { float r = soft(vUv); if (r > 0.4) c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.4, 1.7, r)); }
+      gl_FragColor = vec4(lookFinish(c + texture2D(tGlow, vUv).rgb * uGlow, uExposure), 1.0); }`,
+    { tC: { value: main.texture }, tSoft: { value: soft.texture }, uBlur: { value: false }, ...lens, tGlow: { value: glowB.texture }, uExposure: { value: LOOK_DAY }, uGlow: { value: 0.5 } });
   const size = new THREE.Vector2(), fit = (t, w, h) => { if (t.width !== w || t.height !== h) t.setSize(w, h); }, draw = (m, t) => { quad.material = m; renderer.setRenderTarget(t); renderer.render(sc, cam); };
   LENS.render = function () {
     renderer.getDrawingBufferSize(size); const W = size.x, H = size.y, w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2), blur = LENS.blur && DRV.y < 6;   // (up in the air you want to see the view)
-    fit(main, W, H); if (blur) fit(soft, W, H); fit(glowA, w4, h4); fit(glowB, w4, h4);
+    fit(main, W, H); if (blur) fit(soft, W >> 1, H >> 1); fit(glowA, w4, h4); fit(glowB, w4, h4);
     renderer.info.autoReset = false; renderer.info.reset();
     renderer.setRenderTarget(main); renderer.render(scene, camera);
     if (blur) {
-      const u = blurFar.uniforms; u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = CAM.dist + 9 + DRV.y * 4; u.uRange.value = LENS.range; u.uSky.value = FX.night ? 0 : 1; u.uMax.value = LENS.maxBlur * H / 900; u.uPx.value.set(1 / W, 1 / H);
+      const u = lens; u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = CAM.dist + 9 + DRV.y * 4; u.uRange.value = LENS.range; u.uSky.value = FX.night ? 0 : 1; u.uMax.value = LENS.maxBlur * H / 900; blurFar.uniforms.uPx.value.set(1 / W, 1 / H);
       draw(blurFar, soft);
     }
     spread.uniforms.tC.value = main.texture; spread.uniforms.uCut.value = 0.9; spread.uniforms.uDir.value.set(5.4 / W, 0); draw(spread, glowA);
     spread.uniforms.tC.value = glowA.texture; spread.uniforms.uCut.value = 0; spread.uniforms.uDir.value.set(0, 5.4 / H); draw(spread, glowB);
-    last.uniforms.tC.value = blur ? soft.texture : main.texture; last.uniforms.uExposure.value = FX.night ? LOOK_NIGHT : LOOK_DAY; last.uniforms.uGlow.value = FX.night ? 0.8 : 0.5;
+    last.uniforms.uBlur.value = blur; last.uniforms.uExposure.value = FX.night ? LOOK_NIGHT : LOOK_DAY; last.uniforms.uGlow.value = FX.night ? 0.8 : 0.5;
     draw(last, null);
     renderer.info.autoReset = true;
   };
