@@ -90,6 +90,7 @@ function buildGrass() {
           if (near < wake) { lean += off / max(near, 0.001) * (wake - near) * 3.0; tall *= mix(0.25, 1.0, smoothstep(0.32, 1.0, near / wake)); }
           vec3 transformed = vec3(gp.x + ca * wide + lean.x * tall * y * y, tall * y * (1.0 - 0.3 * y * y * aRnd.z), gp.y + sa * wide + lean.y * tall * y * y);
           vUp = y; vOwn = aRnd.w; vPatch = n;`);
+      if (LENS.ok) sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = 0.0;");   // (js/campus/finish.js: no contact shade on the blades)
       sh.fragmentShader = "#undef DOUBLE_SIDED\nvarying float vUp, vOwn, vPatch;\n" + sh.fragmentShader.replace("#include <color_fragment>", `
         vec3 tip = mix(vec3(0.17, 0.33, 0.06), vec3(0.42, 0.50, 0.10), smoothstep(0.25, 0.8, vPatch * 0.6 + vOwn * 0.4)); if (vOwn > 0.97) tip = vec3(0.6, 0.5, 0.22);   // a dry one here and there
         diffuseColor.rgb = mix(vec3(0.016, 0.040, 0.014), tip, pow(max(vUp, 0.0), 1.35));`);

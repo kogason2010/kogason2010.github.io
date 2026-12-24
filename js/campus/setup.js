@@ -73,7 +73,7 @@ const windy = (m, amount, from, oneSided) => {   // leaves sway with the shared 
       sh.fragmentShader = "#undef DOUBLE_SIDED\nuniform vec3 uSunV;\nuniform vec3 uSunCol;\nuniform vec3 uFill;\nvarying vec3 vVP;\n" + sh.fragmentShader
         .replace("* getShadowMask();", "* sunlit;").replace("reflectedLight.directDiffuse *=", "float sunlit = getShadowMask(); reflectedLight.directDiffuse *=")
         .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );", "outgoingLight += diffuseColor.rgb * uSunCol * pow(max(dot(normalize(vVP), uSunV), 0.0), 3.0) * (0.3 + 0.7 * sunlit) + diffuseColor.rgb * uFill + vec3(0.012, 0.026, 0.006);\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );")
-        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = 1.0;");
+        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = " + (LENS.ok ? "0.3" : "1.0") + ";");   // (where the campus has its finishing pass, alpha says how much contact shade to take: js/campus/finish.js)
       sh.vertexShader = "varying vec3 vVP;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n\tvVP = mvPosition.xyz;");
     }
     sh.vertexShader = "uniform float uWind;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>

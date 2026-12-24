@@ -8,6 +8,7 @@
 const LENS = {
   ok: !LIGHT && renderer.capabilities.isWebGL2 && !!renderer.getContext().getExtension("EXT_color_buffer_float"),
   blur: QUALITY === "high",   // the soft distance (turned off for the visit if frames run long: atmosphere.js)
+  ao: QUALITY === "high" && POST.ok,   // soft shade where things meet: under eaves, in window reveals, at the foot of walls and shrubs (js/core/post.js; it goes with the soft distance)
   maxBlur: 5, range: 62,      // how soft, in pixels on a 900-pixel-high view, and over how many metres it builds up
 };
 if (LENS.ok) {
@@ -42,11 +43,13 @@ if (LENS.ok) {
     uniform sampler2D tC; uniform vec2 uDir; uniform float uCut; varying vec2 vUv;
     void main() { vec3 s = vec3(0.0); float w = 0.0; for (int i = -9; i <= 9; i++) { float k = exp(-float(i * i) / 34.0); s += max(min(texture2D(tC, vUv + uDir * float(i)).rgb, vec3(8.0)) - uCut, 0.0) * k; w += k; } gl_FragColor = vec4(s / w, 1.0); }`,
     { tC: { value: null }, uDir: { value: new THREE.Vector2() }, uCut: { value: 0 } });
-  const last = pass(`uniform sampler2D tC, tGlow, tSoft; uniform float uExposure, uGlow; uniform bool uBlur; varying vec2 vUv; ${DEPTH_GLSL} ${LOOK_GLSL}
+  const last = pass(`uniform sampler2D tC, tGlow, tSoft, tAO; uniform float uExposure, uGlow, uAO; uniform bool uBlur; varying vec2 vUv; ${DEPTH_GLSL} ${LOOK_GLSL}
     void main() {
-      vec3 c = texture2D(tC, vUv).rgb; if (uBlur) { float r = soft(vUv); if (r > 0.4) c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.4, 1.7, r)); }
+      vec4 t = texture2D(tC, vUv); vec3 c = t.rgb;
+      if (uAO > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(1.0, texture2D(tAO, vUv).r, uAO * t.a * (1.0 - 0.5 * smoothstep(0.25, 1.1, l))); }   // (less where the sun shines straight on it; alpha says how much: none on the lawn, a little on leaves, where it would only speckle)
+      if (uBlur) { float r = soft(vUv); if (r > 0.4) c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.4, 1.7, r)); }
       gl_FragColor = vec4(lookFinish(c + texture2D(tGlow, vUv).rgb * uGlow, uExposure), 1.0); }`,
-    { tC: { value: main.texture }, tSoft: { value: soft.texture }, uBlur: { value: false }, ...lens, tGlow: { value: glowB.texture }, uExposure: { value: LOOK_DAY }, uGlow: { value: 0.5 } });
+    { tC: { value: main.texture }, tSoft: { value: soft.texture }, uBlur: { value: false }, tAO: { value: null }, uAO: { value: 0 }, ...lens, tGlow: { value: glowB.texture }, uExposure: { value: LOOK_DAY }, uGlow: { value: 0.5 } });
   const size = new THREE.Vector2(), fit = (t, w, h) => { if (t.width !== w || t.height !== h) t.setSize(w, h); }, draw = (m, t) => { quad.material = m; renderer.setRenderTarget(t); renderer.render(sc, cam); };
   LENS.render = function () {
     renderer.getDrawingBufferSize(size); const W = size.x, H = size.y, w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2), blur = LENS.blur && DRV.y < 6;   // (up in the air you want to see the view)
@@ -57,9 +60,10 @@ if (LENS.ok) {
       const u = lens; u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = CAM.dist + 9 + DRV.y * 4; u.uRange.value = LENS.range; u.uSky.value = FX.night ? 0 : 1; u.uMax.value = LENS.maxBlur * H / 900; blurFar.uniforms.uPx.value.set(1 / W, 1 / H);
       draw(blurFar, soft);
     }
+    const shade = LENS.ao && DRV.y < 12; if (shade) last.uniforms.tAO.value = POST.occlusion(main.depthTexture, W, H, 0.85, 46);
     spread.uniforms.tC.value = main.texture; spread.uniforms.uCut.value = 0.9; spread.uniforms.uDir.value.set(5.4 / W, 0); draw(spread, glowA);
     spread.uniforms.tC.value = glowA.texture; spread.uniforms.uCut.value = 0; spread.uniforms.uDir.value.set(0, 5.4 / H); draw(spread, glowB);
-    last.uniforms.uBlur.value = blur; last.uniforms.uExposure.value = FX.night ? LOOK_NIGHT : LOOK_DAY; last.uniforms.uGlow.value = FX.night ? 0.8 : 0.5;
+    last.uniforms.uBlur.value = blur; last.uniforms.uAO.value = shade ? 0.8 : 0; last.uniforms.uExposure.value = FX.night ? LOOK_NIGHT : LOOK_DAY; last.uniforms.uGlow.value = FX.night ? 0.8 : 0.5;
     draw(last, null);
     renderer.info.autoReset = true;
   };

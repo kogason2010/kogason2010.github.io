@@ -61,7 +61,7 @@ function cullTrees() {
 }
 // (their shadows are always the full trees')
 function fullTrees() { FX.chunks.forEach(ch => ch.meshes.forEach((m, i) => { m.geometry = ch.full[i]; })); }
-// Keep the frame rate up. When frames run long: first the soft distance goes, then the resolution comes down, then the
+// Keep the frame rate up. When frames run long: first the soft distance and the contact shade go, then the resolution comes down, then the
 // lawn thins. The resolution comes back when there's headroom, but not to where it was too slow (PERF.cap). What the
 // visitor picked under Graphics is left alone. Light starts lower and may work its way up.
 const DPR_MAX = 1.5, dprStart = () => (LIGHT ? 1 : DPR_MAX), PERF = { n: 0, sum: 0, good: 0, last: 0, cap: 9 };
@@ -73,7 +73,7 @@ function adaptResolution() {
   const avg = PERF.sum / PERF.n, pr = renderer.getPixelRatio(), auto = RESOLUTION === "auto", max = Math.min(PERF.cap, pixelRatioFor(DPR_MAX)); PERF.sum = PERF.n = 0;
   if (avg > 24) {
     PERF.good = 0;
-    if (!QUALITY_CHOSEN && LENS.ok && LENS.blur) LENS.blur = false;
+    if (!QUALITY_CHOSEN && LENS.ok && LENS.blur) LENS.blur = LENS.ao = false;
     else if (auto && pr > 0.7) { PERF.cap = Math.max(0.7, pr - 0.1); renderer.setPixelRatio(Math.max(0.7, pr - 0.2)); }
     else if (!QUALITY_CHOSEN && LAWN.share > 0.4) thinLawn(LAWN.share - 0.3);
   } else if (auto && avg < 17.5 && pr < max) { if (++PERF.good >= 3) { renderer.setPixelRatio(Math.min(max, pr + 0.1)); PERF.good = 0; } }
