@@ -288,8 +288,10 @@ function pokeBot() {
   else { R.spin = 1.3; R.spinMode = 0; }
 }
 
+// it maps the room, and there are two messes to begin with
+function startBot() { buildNav(); for (let i = 0; i < 2; i++) { const p = randomMessSpot(); if (p) spawnMess(p[0], p[1], false); } }
 function updateBot(dt, time) {
-  if (!nav) { buildNav(); for (let i = 0; i < 2; i++) { const p = randomMessSpot(); if (p) spawnMess(p[0], p[1], false); } }
+  if (!nav) startBot();
   R.t += dt;
   // new messes appear every so often
   spawnIn -= dt;

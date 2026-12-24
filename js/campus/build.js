@@ -3,7 +3,9 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-// The campus is built in these steps, in this order; the loading card names each one as it runs.
+// The campus is built in these steps, in this order; the loading card names each one as it runs. The longer ones are done
+// a part at a time, with a frame between, so the page doesn't freeze.
+const inTurn = (...parts) => async at => { for (let i = 0; i < parts.length; i++) { if (i) { at(i / parts.length); await nextFrame(); } parts[i](); } };
 const WORLD_STEPS = [
   ["Raising the sky", () => {
     worldBuilt = true;
@@ -11,22 +13,30 @@ const WORLD_STEPS = [
     blobTex = ctex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(20,30,20,0.55)"); r.addColorStop(0.55, "rgba(20,30,20,0.25)"); r.addColorStop(1, "rgba(20,30,20,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
     buildSky();
   }],
-  ["Laying the paths", () => { buildGround(); buildPaths(); }],
-  ["Filling the fountain", () => { buildWater(); buildPlaza(); }],
-  ["Putting up the buildings", () => buildBuildings()],
+  ["Laying the paths", inTurn(() => buildGround(), () => buildPaths())],
+  ["Filling the fountain", inTurn(() => buildWater(), () => buildPlaza())],
+  ["Putting up the buildings", inTurn(() => buildBuildings(), () => buildLabFront(), () => buildNcaFront(), () => buildMathFront(), () => buildLibraryFront()), 4],
   ["Opening the café", () => buildCafe()],
-  ["Parking the cars", () => { buildParking(); buildSculpture(); }],
+  ["Parking the cars", inTurn(() => buildParking(), () => buildSculpture()), 2],
   ["Laying out the garden", () => { buildGarden(); buildBenches(); }],
   ["Growing the trees", () => buildTrees()],
-  ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); buildLamps(); buildContactShadows(); }],
-  ["Growing the grass", () => { buildGrass(); buildLife(); buildGameplay(); buildCampusBots(); buildCafeStaff(); buildPuffs(); }],
+  ["Planting the shrubs", () => { CAMPUS.circles = CAMPUS.circles.filter(c => c[3] !== "plan").concat(CAMPUS.later); buildShrubsAndHedge(); }, 1],
+  ["Lighting the lamps", () => { buildLamps(); buildContactShadows(); }, 0.5],
+  ["Growing the grass", inTurn(() => buildGrass(), () => { buildLife(); buildGameplay(); }, () => buildCampusBots(), () => { buildCafeStaff(); buildPuffs(); })],
   ["Tidying up", () => {
+    const spread = []; world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull && !FX.chunks.some(ch => ch.meshes.includes(o))) spread.push(o); }); const half = new Map(); spread.forEach(o => { const cards = shrubKit && o.material === shrubKit.cardMat, geo = o.geometry; if (cards && !half.has(geo)) half.set(geo, halfCards(geo)); byArea(o).forEach(p => { if (cards) bySize(p, 1, [[75, p.geometry], [0, sameShape(half.get(geo), p.geometry.boundingSphere)]]); }); });
     world.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; if (o.material && o.material.isMeshStandardMaterial && (o.material.userData.env || !FX.windowMats.includes(o.material))) o.material.envMapIntensity = o.material.userData.env || 0.55; });
     buildRobot();
-    mergeStatic(FX.dna, new Set()); mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    mergeStatic(FX.dna, new Set());
+    // the sculpture turns, so its shadow is drawn every frame: a coarse copy of it, never seen itself, does that
+    { const cast = []; FX.dna.traverse(o => { if (o.isMesh && o.castShadow) { cast.push(o); o.castShadow = false; } }); FX.dna.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(FX.dna.matrixWorld).invert(), g = joinGeos(cast.map(o => coarse(o.geometry, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), 0.075)));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.userData.keep = true; FX.dna.add(m); }
+    mergeStatic(world, new Set([FX.dna, wbot, wSpotShadow, burstRing, FX.pond, FX.skyDome, FX.grass, wSpotLayer, ...finds.map(f => f.g), ...finds.map(f => f.ring), ...FX.birds, ...FX.butterflies]));
+    const big = []; world.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.isInstancedBufferGeometry && o !== FX.skyDome && !(o.userData.hgt) && (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) > 15000) { o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 30) big.push(o); } });
+    big.forEach(o => byPlace(o, o.geometry.boundingSphere.radius > 200 ? 90 : 24));
+    cullReady();
   }],
 ];
-function buildWorld() { WORLD_STEPS.forEach(([, step]) => step()); }
 // hundreds of small static meshes (benches, car parts, steps, poles) become a handful of merged ones: far fewer draw calls
 function mergeStatic(root, keep) {
   const live = new Set([...FX.windowMats, ...FX.carLights, ...(FX.carLamps || []), FX.lampLens]);
@@ -46,7 +56,15 @@ function mergeStatic(root, keep) {
   };
   root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(); root.children.slice().forEach(walk);
   let merged = 0;
+  // things of one material that are spread about are joined area by area, so the areas out of view needn't be drawn
+  const lists = [], tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, mid = new THREE.Vector3();
   groups.forEach(list => {
+    if (root !== world || list.reduce((a, o) => a + tris(o), 0) < 900) { lists.push(list); return; }
+    const areas = new Map(), few = [];
+    list.forEach(o => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); mid.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); const k = Math.floor((mid.x + 12) / 24) + "_" + Math.floor((mid.z + 12) / 24); if (!areas.has(k)) areas.set(k, []); areas.get(k).push(o); });
+    areas.forEach(a => { if (areas.size > 1 && a.reduce((t, o) => t + tris(o), 0) < 250) few.push(...a); else lists.push(a); }); if (few.length) lists.push(few);
+  });
+  lists.forEach(list => {
     if (list.length < 2) return;
     let n = 0; const parts = list.map(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let off = 0;

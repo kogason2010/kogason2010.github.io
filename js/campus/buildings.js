@@ -35,5 +35,4 @@ function buildBuildings() {
   plot({ x: MATHB.x, z: MATHB.z, w: MATHB.w, d: MATHB.d, name: "Mathematics", door: "e", doorZ: 0, trim: aged("dressed"), high: 10.6, roofAt: () => MATHB.top + 0.08, core: 9.5 });
   CAMPUS.boxes.push([MATHB.x - MATHB.half, MATHB.z - MATHB.long, MATHB.x + MATHB.half, MATHB.z + MATHB.long, "building", MATHB.ridge, mathRoofAt]);   // its roof light stands on the roof
   plot({ x: LIBR.x, z: LIBR.z, w: LIBR.w, d: LIBR.d, name: "Library", door: "n", beds: 7.4, trim: aged("trim", null, LIBR_PLACE), high: 12.8, roofAt: libraryRoofAt, core: 9.4 });
-  buildLabFront(); buildNcaFront(); buildMathFront(); buildLibraryFront();
-}
+}   // (their fronts: buildLabFront and the rest, in js/campus/build.js's next steps)

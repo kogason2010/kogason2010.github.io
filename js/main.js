@@ -130,6 +130,10 @@ const v = new THREE.Vector3();
 // tags that never shrink to a dot when the room is crowded: the workstations the hints tell you to tap, and the projects monitor
 const TAG_FIRST = new Set(["desktop", "icpc", "sfcpc", "lcpc"]);
 const clock = new THREE.Clock();
+// a link straight to another building: its loading card is up, and the lab behind it is never seen
+const arriving = () => document.documentElement.classList.contains("arriving") && !worldOn && level === "up";
+// one picture of wherever you are, with its finishing passes
+function drawView() { POST.active = postWanted(); if (POST.active) POST.render(); else if (worldOn && !spaceOn) drawCampus(); else renderer.render(scene, camera); }
 let rotorAngle = 0, rotorTarget = 0, rotorTimer = 0;
 const trialDialog = document.getElementById("trial");
 function frame() {
@@ -141,7 +145,6 @@ function frame() {
     requestAnimationFrame(frame);
     return;
   }
-  watchPerformance();
   updateTour(dt);
   if (camTween) {
     const ct = camTween;
@@ -164,6 +167,8 @@ function frame() {
   updateLevel(dt);
   updateClocks();
   updateDoor(dt);
+  if (loading || WARM.busy || starting || arriving()) { requestAnimationFrame(frame); return; }   // (nothing to see behind the loading card, and what's being got ready must be left alone)
+  watchPerformance();
   if (worldOn) updateWorld(dt, time);
   if (basement.visible && !reduce) updateSfc(dt, time);
   if (chem.visible) { updateLc(dt, time); updateAssembly(dt, time); }
@@ -182,10 +187,7 @@ function frame() {
       if (rotorTimer > 4) { rotorTimer = 0; rotorTarget -= Math.PI * 2 / 24; }
       rotorAngle += (rotorTarget - rotorAngle) * Math.min(1, dt * 4);
       rotor.rotation.y = rotorAngle;
-      // a furnace window, if the TOC model has one (furnaceMat), glows and pulses
-      if (typeof furnaceMat !== "undefined") { const pulse = 0.75 + 0.25 * Math.sin(time * 2.2); furnaceMat.color.setRGB(1, 0.42 * pulse + 0.1, 0.12 * pulse); }
     }
-    furnaceGlow.intensity = night && typeof furnaceMat !== "undefined" ? 0.8 : 0.0;
   }
 
   // dark scenes (lights off anywhere, the mathematics hall, orbit) get the night backdrop and dark panels (css/style.css)
@@ -213,8 +215,8 @@ function frame() {
     const want = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.05, 0.6);
     if (Math.abs(want - camera.near) > 0.005) { camera.near = want; camera.updateProjectionMatrix(); }
   }
-  labLight(dt, time);
-  if (!osFull) { POST.active = postWanted(); if (POST.active) POST.render(); else if (worldOn && !spaceOn) drawCampus(); else renderer.render(scene, camera); if (cssRenderer && lab.visible && !worldOn) cssRenderer.render(cssScene, camera); }   // (the live desktop is only on screen in the lab)
+  roomLamps(); labShadows(); labLight(dt, time);
+  if (!osFull) { drawView(); if (cssRenderer && lab.visible && !worldOn) cssRenderer.render(cssScene, camera); }   // (the live desktop is only on screen in the lab)
 
   if (!pMode && !labelsEl.hidden && !worldOn) {   // (nothing to lay out while the tags are hidden: outside, zoomed in, moving)
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -276,5 +278,19 @@ if (location.hash === "#desktop") {
   controls.target.copy(sc); camera.lookAt(sc);
   controls.enabled = false; labelsEl.hidden = true; hint.hidden = true;
   setTimeout(() => animateCamera(homePos, homeTgt, 1.5, () => { controls.enabled = true; labelsEl.hidden = false; hint.hidden = false; }), reduce ? 0 : 450);
+}
+// The lab is got ready before its first picture (js/core/warm.js), and fades in; the page's words and buttons work meanwhile.
+// A link straight to another building (?go=campus) skips that, and gets the lab ready when you first come to it.
+let labReady = false, starting = true;
+async function readyLab(at) {
+  if (labReady) return; labReady = true;
+  if (!nav) { if (reduce) buildNav(); else startBot(); } if (!labMerged) mergeLab();
+  await warmUp(at);
+}
+if (arriving()) starting = false;
+else { stage.classList.add("unlit"); nextFrame().then(() => readyLab()).finally(() => { starting = false; stage.classList.remove("unlit"); setTimeout(readyNext, 2500); }); }
+// then, with nothing else going on: the basement, so the way down is smooth, and the campus's files, so they're here already
+async function readyNext() {
+  if (worldOn || worldBusy || lvl || travel || level !== "up" || document.hidden) return; await warmUp(null, basement); prefetchRoom("campus");
 }
 frame();

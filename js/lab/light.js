@@ -1,8 +1,7 @@
 /* js/lab/light.js — How light behaves in the ground-floor lab: soft light from the ceiling, the window and a strip along the
    top of the walls, worked out properly for this room instead of the same everywhere.
    Once the room is built it's turned into small blocks, and rays are followed through them from the floor, the walls and a
-   grid of points in the air, to find how much of each light gets there (a second or so of work, done in slices of a few
-   milliseconds while the page goes on). The results are kept as small textures that every material in the lab reads, so
+   grid of points in the air, to find how much of each light gets there (js/lab/bake.js, which works beside the page). The results are kept as small textures that every material in the lab reads, so
    it's darker under the benches and behind the cabinets, and the same goes for the robot vacuum as it drives about.
    The lights are kept apart, so switching them off only changes how much of each is used.
    Shiny things reflect the room itself: a reflected ray is followed to the wall, ceiling light or window it meets, for the
@@ -58,8 +57,10 @@ vec3 labSee( vec3 p, vec3 r, float rough ) {
 		else c = ${wallSeen("uMapFloor", "( q.xz - LO.xz ) / ( HI.xz - LO.xz )", "0.40")};
 	} else if ( r.x < 0.0 && t >= t3.x - 1e-3 ) {
 		c = ${wallSeen("uMapLeft", "vec2( q.z - LO.z, q.y ) / vec2( HI.z - LO.z, HI.y )", "0.60")}; float w = panes( q.zy, soft ); c = mix( c, uSky * ( 2.2 + 1.4 * smoothstep( 3.0, 4.2, q.y ) ), w );
-		c += uCove * 6.0 * bar( q.y - 4.70, 0.05, soft );
-	} else if ( r.z < 0.0 && t >= t3.z - 1e-3 ) c = ${wallSeen("uMapBack", "vec2( q.x - LO.x, q.y ) / vec2( HI.x - LO.x, HI.y )", "0.68")} + uCove * 6.0 * bar( q.y - 4.70, 0.05, soft );
+		c += uCove * 6.0 * bar( q.y - 4.70, 0.05, soft ); c = mix( c, uVoid * ( 0.18 + 0.9 * q.y * q.y / HI.y / HI.y ), smoothstep( HI.z - 1.5 - soft, HI.z, q.z ) );   // (each wall fades into the open side at its end, so its edge doesn't cut a line across a bench top)
+	} else if ( r.z < 0.0 && t >= t3.z - 1e-3 ) {
+		c = ${wallSeen("uMapBack", "vec2( q.x - LO.x, q.y ) / vec2( HI.x - LO.x, HI.y )", "0.68")} + uCove * 6.0 * bar( q.y - 4.70, 0.05, soft ); c = mix( c, uVoid * ( 0.18 + 0.9 * q.y * q.y / HI.y / HI.y ), smoothstep( HI.x - 1.5 - soft, HI.x, q.x ) );
+	}
 	else { float h = q.y / HI.y; c = uVoid * ( 0.18 + 0.9 * h * h ) + uVoid * 1.6 * bar( q.y - 3.2, 0.9, 0.35 + soft ) * bar( ( r.x > 0.0 && t >= t3.x - 1e-3 ? q.z : q.x ) - 1.2, 1.7, 0.45 + soft ); }   // (the open sides: a big soft light, as a photographer would put there)
 	return c;
 }
@@ -118,48 +119,8 @@ function labLit(m, o) {
 }
 function labLitAll(root) { root.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => labLit(m)); }); }
 
-/* ---- working it out ---- */
-const LAB_BAKE = { G: 0.08, done: false, stop: false, ms: 0 };
-// the room in blocks, and from each block how many blocks away the nearest solid one is
-function* labBlocks() {
-  const G = LAB_BAKE.G, nx = Math.ceil(ROOMSZ / G), ny = Math.ceil(LAB_H / G), n = nx * ny * nx, dist = new Uint8Array(n).fill(60), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), inv = new THREE.Matrix4();
-  lab.updateMatrixWorld(true); inv.copy(lab.matrixWorld).invert(); const list = [];
-  lab.traverse(o => { if (!o.isMesh || !o.visible || o.isInstancedMesh || !o.castShadow || o.material.transparent) return; for (let p = o; p && p !== lab; p = p.parent) if (p === bot || p.userData.shell || p.userData.noNav || p === doorPivot) return; list.push(o); });
-  for (const o of list) {
-    const g = o.geometry, P = g.attributes.position, ix = g.index, m = inv.clone().multiply(o.matrixWorld), N = ix ? ix.count : P.count;
-    for (let i = 0; i < N; i += 3) {
-      const at = (v, k) => v.fromBufferAttribute(P, ix ? ix.getX(i + k) : i + k).applyMatrix4(m); at(a, 0); at(b, 1); at(c, 2);
-      const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)), s = Math.max(1, Math.ceil(e / (G * 0.8)));
-      for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) {
-        const p = u / s, q = v / s, r = 1 - p - q, x = ((a.x * r + b.x * p + c.x * q - ROOM0) / G) | 0, y = ((a.y * r + b.y * p + c.y * q) / G) | 0, z = ((a.z * r + b.z * p + c.z * q - ROOM0) / G) | 0;
-        if (x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nx) dist[(z * ny + y) * nx + x] = 0;
-      }
-    }
-    yield;
-  }
-  const nb = []; for (let i = 0; i < 13; i++) nb.push(i % 3 - 1, ((i / 3) | 0) % 3 - 1, ((i / 9) | 0) - 1);   // the thirteen neighbours already passed, going forwards
-  for (const s of [1, -1]) for (let kz = 0; kz < nx; kz++) {
-    const z = s > 0 ? kz : nx - 1 - kz;
-    for (let ky = 0; ky < ny; ky++) for (let kx = 0; kx < nx; kx++) {
-      const x = s > 0 ? kx : nx - 1 - kx, y = s > 0 ? ky : ny - 1 - ky, i = (z * ny + y) * nx + x; let d = dist[i]; if (!d) continue;
-      for (let k = 0; k < 39; k += 3) { const X = x + nb[k] * s, Y = y + nb[k + 1] * s, Z = z + nb[k + 2] * s; if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nx) continue; const v = dist[(Z * ny + Y) * nx + X] + 1; if (v < d) d = v; }
-      dist[i] = d;
-    }
-    if (kz % 6 === 0) yield;
-  }
-  LAB_BAKE.dist = dist; LAB_BAKE.nx = nx; LAB_BAKE.ny = ny;
-}
-// follow a ray up to `far` metres: 1 if it gets there; -1 if it leaves the room first; 0 if something's in the way
-function labRay(x, y, z, dx, dy, dz, far) {
-  const G = LAB_BAKE.G, nx = LAB_BAKE.nx, ny = LAB_BAKE.ny, D = LAB_BAKE.dist; let t = 0;
-  for (let i = 0; i < 90; i++) {
-    const X = ((x + dx * t - ROOM0) / G), Y = ((y + dy * t) / G), Z = ((z + dz * t - ROOM0) / G);
-    if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nx) { LAB_BAKE.t = t; return -1; }
-    const d = D[((Z | 0) * ny + (Y | 0)) * nx + (X | 0)]; if (!d) { LAB_BAKE.t = t; return 0; }
-    t += Math.max(0.6, d - 1) * G; if (t >= far) return 1;
-  }
-  return 0;
-}
+/* ---- working it out (js/lab/bake.js does the work, beside the page) ---- */
+const LAB_BAKE = { G: 0.08, done: false, ms: 0 };
 // lights as points, each with the way it faces and its size: ceiling panels, window, wall strips, lamps
 function labSources() {
   const S = [], add = (g, x, y, z, nx, ny, nz, area) => S.push([g, x, y, z, nx, ny, nz, area]), few = LIGHT ? 0.6 : 1;
@@ -171,86 +132,27 @@ function labSources() {
   labLamps().forEach(([x, y, z, f], i) => add(3, x, y, z, f === 1 ? 1 : 0, f ? 0 : -1, f === 2 ? 1 : 0, f ? 0.30 : i < 4 ? 0.62 : 0.85));
   return S;
 }
-// even directions over a sphere (golden-angle spiral)
-const labDirs = n => Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [r * Math.cos(a), y, r * Math.sin(a)]; });
-// what a ray that isn't aimed at a light brings back: the ceiling, the open sides, or a bounce off whatever it met
-function labStray(x, y, z, dx, dy, dz) {
-  const h = labRay(x, y, z, dx, dy, dz, 40); if (h === 0) return 0.20;
-  const t = LAB_BAKE.t, X = x + dx * t, Y = y + dy * t, Z = z + dz * t;
-  if (Y >= LAB_H - 0.08) return 0.62; if (Y <= 0.08) return 0.30; if (X <= ROOM0 + 0.08 || Z <= ROOM0 + 0.08) return 0.46; return 0.10 + 0.34 * Math.min(1, Y / LAB_H);
+// everything that stands still and stops light, as it's built
+function labParts() {
+  const inv = new THREE.Matrix4(), parts = []; lab.updateMatrixWorld(true); inv.copy(lab.matrixWorld).invert();
+  lab.traverse(o => {
+    if (!o.isMesh || !o.visible || o.isInstancedMesh || !o.castShadow || o.material.transparent) return; for (let p = o; p && p !== lab; p = p.parent) if (p === bot || p.userData.shell || p.userData.noNav || p === doorPivot) return;
+    const g = o.geometry; parts.push({ P: g.attributes.position.array, ix: g.index && g.index.array, m: inv.clone().multiply(o.matrixWorld).elements });
+  });
+  return parts;
 }
-// a flat piece of the room, W by H: at(u, v) → [x, y, z], facing n
-function* labSheet(W, H, at, n, own) {
-  const S = labSources(), rays = LIGHT ? 20 : 40, out = new Float32Array(W * H * 4), ok = new Uint8Array(W * H), sets = [];
-  // sixteen turns of the same spray of rays, one per texel of a 4 × 4 tile; averaging over a tile afterwards joins them up
-  const up = Math.abs(n[1]) > 0.5 ? [1, 0, 0] : [0, 1, 0], bx = [up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]], bl = Math.hypot(...bx), tx = bx.map(v => v / bl), ty = [n[1] * tx[2] - n[2] * tx[1], n[2] * tx[0] - n[0] * tx[2], n[0] * tx[1] - n[1] * tx[0]];
-  for (let k = 0; k < 16; k++) sets.push(Array.from({ length: rays }, (_, i) => { const u = (i + (k * 7 % 16 + 0.5) / 16) / rays, r = Math.sqrt(u), a = i * 2.399963 + k * 0.3927, c = r * Math.cos(a), s = r * Math.sin(a), w = Math.sqrt(1 - u); return [0, 1, 2].map(m => tx[m] * c + ty[m] * s + n[m] * w); }));
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      const p = at((i + 0.5) / W, (j + 0.5) / H), x = p[0] + n[0] * 0.09, y = p[1] + n[1] * 0.09, z = p[2] + n[2] * 0.09, k = (j * W + i) * 4; let amb = 0; if (labRay(x, y, z, n[0], n[1], n[2], 0.01) === 0) continue; ok[k / 4] = 1;
-      for (const d of sets[(j % 4) * 4 + i % 4]) amb += labStray(x, y, z, d[0], d[1], d[2]);
-      out[k] = amb / rays;
-      for (const s of S) {
-        const dx = s[1] - x, dy = s[2] - y, dz = s[3] - z, d2 = Math.max(0.02, dx * dx + dy * dy + dz * dz), d = Math.sqrt(d2), c = (dx * n[0] + dy * n[1] + dz * n[2]) / d, l = -(dx * s[4] + dy * s[5] + dz * s[6]) / d;
-        if (c <= 0) continue; const f = s[0] === 3 ? Math.max(0.25, l) : l; if (f <= 0) continue;
-        const v = c * f * s[7] / (Math.PI * d2); if (v < 0.0016 || (own && s[0] === 2 && s[2] > 4.5 && Math.abs(s[1] * n[0] + s[3] * n[2] - (p[0] * n[0] + p[2] * n[2])) < 0.2)) continue;   // (too little to follow; or the strip on this very wall, added exactly below)
-        if (labRay(x, y, z, dx / d, dy / d, dz / d, d - 0.12) === 1) out[k + s[0]] += v;
-      }
-      if (own) out[k + 2] += own(p);
-    }
-    yield;
-  }
-  // join up the 4 × 4 tiles
-  const px = new Uint8Array(W * H * 4);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    let far = 2, n2 = 0; const v = [0, 0, 0, 0];   // (one with something standing on it looks further, and takes what it finds)
-    while (!n2 && far < 9) { for (let b = -far; b < far; b++) for (let a = -far; a < far; a++) { const q = Math.min(H - 1, Math.max(0, j + b)) * W + Math.min(W - 1, Math.max(0, i + a)); if (ok[q]) { n2++; for (let c = 0; c < 4; c++) v[c] += out[q * 4 + c]; } } far++; }
-    for (let c = 0; c < 4; c++) px[(j * W + i) * 4 + c] = Math.min(255, Math.sqrt(v[c] / Math.max(1, n2) / 2) * 255);
-  }
-  const t = new THREE.DataTexture(px, W, H, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+let labJob = null;   // (when it's run here, a few milliseconds at a time)
+function labBake() {
+  const job = { G: LAB_BAKE.G, ROOM0, ROOMSZ, LAB_H, LIGHT, S: labSources(), parts: labParts() }, src = "js/lab/bake.js";
+  const here = () => { const s = document.createElement("script"); s.src = src; s.onload = () => { labJob = window.labWork(job); }; document.head.appendChild(s); };
+  try { const w = new Worker(src); w.onmessage = e => { labBaked(e.data); w.terminate(); }; w.onerror = () => { w.terminate(); if (!LAB_BAKE.done && !labJob) here(); }; w.postMessage(job); } catch (err) { here(); }
 }
-// the air: at each point of a grid, how much light passes through and which way it mostly comes from
-function* labAirBake() {
-  const N = LIGHT ? 32 : 48, M = LIGHT ? 17 : 25, dirs = labDirs(LIGHT ? 26 : 44), S = labSources(), n = N * M * N, L = new Float32Array(n * 4), D = new Float32Array(n * 3), ok = new Uint8Array(n), lum = [1, 0.75, 0.9, 0.35];
-  for (let k = 0; k < N; k++) {
-    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-      const x = ROOM0 + (i + 0.5) / N * ROOMSZ, y = (j + 0.5) / M * LAB_H, z = ROOM0 + (k + 0.5) / N * ROOMSZ, q = (k * M + j) * N + i;
-      if (labRay(x, y, z, 0, 1, 0, 0.01) === 0) continue; ok[q] = 1; let tx = 0, ty = 0, tz = 0, tot = 0;
-      for (const d of dirs) { const v = labStray(x, y, z, d[0], d[1], d[2]) / dirs.length; L[q * 4] += v; tot += v; tx += d[0] * v; ty += d[1] * v; tz += d[2] * v; }
-      for (const s of S) {
-        const dx = s[1] - x, dy = s[2] - y, dz = s[3] - z, d2 = Math.max(0.06, dx * dx + dy * dy + dz * dz), d = Math.sqrt(d2), l = -(dx * s[4] + dy * s[5] + dz * s[6]) / d, f = s[0] === 3 ? Math.max(0.25, l) : l; if (f <= 0) continue;
-        const v = f * s[7] / (4 * Math.PI * d2), w = v * lum[s[0]]; if (v < 0.0008 || labRay(x, y, z, dx / d, dy / d, dz / d, d - 0.12) !== 1) continue;
-        L[q * 4 + s[0]] += v; tot += w; tx += dx / d * w; ty += dy / d * w; tz += dz / d * w;
-      }
-      D[q * 3] = tx / tot; D[q * 3 + 1] = ty / tot; D[q * 3 + 2] = tz / tot;
-    }
-    yield;
-  }
-  // points inside solid things take their neighbours' light, so nothing next to a surface comes out dark
-  for (let pass = 0; pass < 3; pass++) {
-    const was = ok.slice();
-    for (let k = 0; k < N; k++) for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
-      const q = (k * M + j) * N + i; if (was[q]) continue; let c = 0; const v = new Float32Array(7);
-      for (let b = 0; b < 27; b++) { const X = i + b % 3 - 1, Y = j + ((b / 3) | 0) % 3 - 1, Z = k + ((b / 9) | 0) - 1; if (X < 0 || Y < 0 || Z < 0 || X >= N || Y >= M || Z >= N) continue; const r = (Z * M + Y) * N + X; if (!was[r]) continue; c++; for (let m = 0; m < 4; m++) v[m] += L[r * 4 + m]; for (let m = 0; m < 3; m++) v[4 + m] += D[r * 3 + m]; }
-      if (c) { ok[q] = 1; for (let m = 0; m < 4; m++) L[q * 4 + m] = v[m] / c; for (let m = 0; m < 3; m++) D[q * 3 + m] = v[4 + m] / c; }
-    }
-    yield;
-  }
-  const A = new Uint8Array(n * 4), B = new Uint8Array(n * 4); for (let q = 0; q < n; q++) { for (let m = 0; m < 4; m++) A[q * 4 + m] = Math.min(255, Math.sqrt(L[q * 4 + m] / 2) * 255); for (let m = 0; m < 3; m++) B[q * 4 + m] = Math.max(0, Math.min(255, (D[q * 3 + m] * 0.5 + 0.5) * 255)); }
-  return [A, B].map(a => { const t = new THREE.DataTexture3D(a, N, M, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; });
+function labBakeStep(ms) { const t0 = performance.now(); while (labJob && performance.now() - t0 < ms) { const r = labJob.next(); if (r.done) { labJob = null; labBaked(r.value); } } }
+function labBaked(r) {
+  const flat = (px, h) => { const t = new THREE.DataTexture(px, r.N, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const deep = a => { const t = new THREE.DataTexture3D(a, r.across, r.up, r.across); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+  LU.uMapFloor.value = flat(r.floor, r.N); LU.uMapBack.value = flat(r.back, r.V); LU.uMapLeft.value = flat(r.left, r.V); LU.uVol.value = deep(r.vol); LU.uVolDir.value = deep(r.dir); LAB_BAKE.done = true; LAB_BAKE.ms = r.ms || 0;
 }
-function* labBake() {
-  yield* labBlocks();
-  const N = LIGHT ? 72 : 128, V = Math.round(N * LAB_H / ROOMSZ), strip = a => { const h = 4.62 - a[1]; return 0.34 * 0.16 / (0.0256 + h * h) * (h > 0 ? 1 : 0.35); };   // (the strip just over a wall is worked out exactly: it's too close for points)
-  LU.uMapFloor.value = yield* labSheet(N, N, (u, v) => [ROOM0 + u * ROOMSZ, 0, ROOM0 + v * ROOMSZ], [0, 1, 0]);
-  LU.uMapBack.value = yield* labSheet(N, V, (u, v) => [ROOM0 + u * ROOMSZ, v * LAB_H, ROOM0], [0, 0, 1], strip);
-  LU.uMapLeft.value = yield* labSheet(N, V, (u, v) => [ROOM0, v * LAB_H, ROOM0 + u * ROOMSZ], [1, 0, 0], strip);
-  [LU.uVol.value, LU.uVolDir.value] = yield* labAirBake();
-}
-// run it a few milliseconds at a time; labBakeNow finishes it in one go (used by the tests)
-let labJob = null;
-function labBakeStep(ms) { const t0 = performance.now(); while (labJob && performance.now() - t0 < ms) if (labJob.next().done) { labJob = null; LAB_BAKE.done = true; LAB_BAKE.dist = null; } LAB_BAKE.ms += performance.now() - t0; }
-function labBakeNow() { labBakeStep(1e9); LU.uBaked.value = 1; }
 
 /* ---- the sunlight's own shadows: the room seen from the sun, drawn once, and again while the vacuum crosses the light ---- */
 const LAB_SUN = { cam: new THREE.OrthographicCamera(-1.9, 1.9, 1.9, -1.9, 0.5, 9), rt: null, at: 0, stale: true };
@@ -265,7 +167,7 @@ function labSunMap() {
 }
 
 /* ---- High graphics: the room mirrored in its polished floor ---- */
-const LAB_MIRROR = { rt: null, cam: new THREE.PerspectiveCamera(), on: QUALITY === "high" };
+const LAB_MIRROR = { rt: null, at: 0, cam: new THREE.PerspectiveCamera(), on: QUALITY === "high" };
 function labMirror() {
   const M = LAB_MIRROR, size = renderer.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
   if (!M.rt) { M.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, format: THREE.RGBAFormat }); M.rt.samples = 4; M.rt.texture.encoding = THREE.sRGBEncoding; LU.uFloorTex.value = M.rt.texture; }
@@ -311,7 +213,6 @@ const _labCol = new THREE.Color();
 let labNight = -1;
 function labLight(dt, time) {
   if (!LAB_ON) return;
-  { const on = !(lab.visible || basement.visible) || worldOn; if (winGlow.visible !== on) winGlow.visible = benchLight.visible = hoodLight.visible = on; }   // (these three stood in for the light worked out here: fewer lamps to add up for every pixel)
   const here = lab.visible && !worldOn && !spaceOn; LU.uLab.value = here ? 1 : 0; if (!here) return; LU.uLabY.value = lab.position.y;
   if (labJob) labBakeStep(Math.min(40, Math.max(LIGHT ? 5 : 7, dt * 250)));   // (a quarter of the frame when frames are long)
   else if (LAB_BAKE.done && LU.uBaked.value < 1) LU.uBaked.value = Math.min(1, LU.uBaked.value + dt / 1.2);
@@ -322,6 +223,6 @@ function labLight(dt, time) {
   labFixture(k); if (LAB_SHAFT.mesh) { LAB_SHAFT.mesh.material.uniforms.uTime.value = time || 0; LAB_SHAFT.mesh.material.uniforms.uThick.value = LU.uBaked.value; LAB_SHAFT.dust.material.uniforms.uPx.value = renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5; }
   const near = Math.abs(bot.position.x + 0.4) < 1.3 && Math.abs(bot.position.z - 1.4) < 1.6 && bot.position.y < 0.2;
   if (LAB_SUN.stale || (near && ++LAB_SUN.at % 3 === 0) || (!near && LAB_SUN.near)) labSunMap(); LAB_SUN.near = near;
-  if (LAB_MIRROR.on && postWanted() && LU.uBaked.value > 0) labMirror(); else LU.uMirror.value = 0;
+  if (LAB_MIRROR.on && postWanted() && LU.uBaked.value > 0) { if (LAB_MIRROR.at++ % 2 === 0 || !LU.uMirror.value) labMirror(); } else LU.uMirror.value = 0;   // (it's the room drawn a second time, so every other frame)
 }
-function labLightStart() { if (!LAB_ON) return; labLitAll(lab); labShaft(); labJob = labBake(); }
+function labLightStart() { if (!LAB_ON) return; labLitAll(lab); labShaft(); labBake(); }

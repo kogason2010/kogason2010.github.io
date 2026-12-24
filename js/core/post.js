@@ -47,7 +47,7 @@ if (POST.ok) {
   // ambient occlusion from depth: for each pixel, sample a spiral of points around it and darken it by how much of the
   // nearby surface rises in front of it (McGuire's Alchemy / SAO estimator, with normals rebuilt from the depth)
   const ssaoMat = pass(`
-    uniform sampler2D tDepth; uniform mat4 uProjInv; uniform vec2 uRes; uniform float uRadius, uProjScale, uIntensity, uBias;
+    uniform sampler2D tDepth; uniform mat4 uProjInv; uniform vec2 uRes; uniform float uRadius, uProjScale, uIntensity, uBias, uReach;
     varying vec2 vUv;
     #define NS 16
     vec3 viewPos(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 p = uProjInv * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
@@ -55,7 +55,7 @@ if (POST.ok) {
       vec2 px = 1.0 / uRes, uv = (floor(vUv * uRes) + 0.5) * px;      // the centre of one full-size depth texel (this pass runs at half size)
       float d = texture2D(tDepth, uv).x;
       if (d >= 1.0) { gl_FragColor = vec4(1.0); return; }
-      vec3 C = viewPos(uv);
+      vec3 C = viewPos(uv); if (-C.z > uReach) { gl_FragColor = vec4(1.0); return; }
       vec3 l = viewPos(uv - vec2(px.x, 0.0)), r = viewPos(uv + vec2(px.x, 0.0)), b = viewPos(uv - vec2(0.0, px.y)), t = viewPos(uv + vec2(0.0, px.y));
       vec3 dx = abs(l.z - C.z) < abs(r.z - C.z) ? C - l : r - C;      // the flatter side, so edges don't bend the normal
       vec3 dy = abs(b.z - C.z) < abs(t.z - C.z) ? C - b : t - C;
@@ -72,8 +72,8 @@ if (POST.ok) {
         sum += f * f * f * max((dot(v, n) - uBias * -C.z) / (0.01 + vv), 0.0);
       }
       float ao = max(0.0, 1.0 - sum / (r2 * r2 * r2) * (5.0 / float(NS)) * uIntensity);
-      gl_FragColor = vec4(vec3(ao), 1.0);
-    }`, { tDepth: { value: null }, uProjInv: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2() }, uRadius: { value: 0.26 }, uProjScale: { value: 1 }, uIntensity: { value: 1.0 }, uBias: { value: 0.006 } });
+      gl_FragColor = vec4(vec3(mix(ao, 1.0, smoothstep(0.5, 1.0, -C.z / uReach))), 1.0);
+    }`, { tDepth: { value: null }, uProjInv: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2() }, uRadius: { value: 0.26 }, uProjScale: { value: 1 }, uIntensity: { value: 1.0 }, uBias: { value: 0.006 }, uReach: { value: 1e6 } });
 
   // smooth the shadows along x, then y, without blurring across a jump in depth (so they stay off the thing in front)
   const aoBlurMat = pass(VIEWZ + `
@@ -163,10 +163,19 @@ if (POST.ok) {
     });
   }
 
+  // the contact shadows on their own, for a picture W by H with this depth: used outside too (js/campus/finish.js).
+  // radius: how far apart things can be and still shade each other; reach: how far away they're worked out (they fade before it)
+  POST.occlusion = function (depth, W, H, radius, reach) {
+    const w2 = Math.max(1, W >> 1), h2 = Math.max(1, H >> 1), u = ssaoMat.uniforms, v = aoBlurMat.uniforms; fit(aoA, w2, h2); fit(aoB, w2, h2);
+    u.uRadius.value = radius; u.uReach.value = reach || 1e6; u.tDepth.value = v.tDepth.value = depth; u.uProjInv.value.copy(camera.projectionMatrixInverse);
+    u.uRes.value.set(W, H); u.uProjScale.value = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));   // metres to full-size pixels at unit depth
+    v.uNear.value = camera.near; v.uFar.value = camera.far; draw(ssaoMat, aoA);
+    v.tAO.value = aoA.texture; v.uDir.value.set(1 / w2, 0); draw(aoBlurMat, aoB); v.tAO.value = aoB.texture; v.uDir.value.set(0, 1 / h2); draw(aoBlurMat, aoA); return aoA.texture;
+  };
   POST.render = function () {
     renderer.getDrawingBufferSize(size);
     const W = size.x, H = size.y, w2 = Math.max(1, W >> 1), h2 = Math.max(1, H >> 1), w4 = Math.max(1, W >> 2), h4 = Math.max(1, H >> 2), w8 = Math.max(1, W >> 3), h8 = Math.max(1, H >> 3);
-    fit(main, W, H); fit(glow, w2, h2); fit(aoA, w2, h2); fit(aoB, w2, h2); fit(bHalf, w2, h2); fit(b4a, w4, h4); fit(b4b, w4, h4); fit(b8a, w8, h8); fit(b8b, w8, h8);
+    fit(main, W, H); fit(glow, w2, h2); fit(bHalf, w2, h2); fit(b4a, w4, h4); fit(b4b, w4, h4); fit(b8a, w8, h8); fit(b8b, w8, h8);
     const now = performance.now();
     if (POST.bloom && now > scanAt) { scanAt = now + 1000; scanGlow(); }
     renderer.info.autoReset = false; renderer.info.reset();
@@ -179,14 +188,7 @@ if (POST.ok) {
     if (POST.ao) {
       // the shadow reach grows with the viewing distance: room-wide views get soft corners and benches, close-ups only
       // the contact right where things touch (a fixed reach makes dark halos up close)
-      ssaoMat.uniforms.uRadius.value = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.03, 0.2, 0.62);
-      ssaoMat.uniforms.tDepth.value = main.depthTexture; ssaoMat.uniforms.uProjInv.value.copy(camera.projectionMatrixInverse);
-      ssaoMat.uniforms.uRes.value.set(W, H); ssaoMat.uniforms.uProjScale.value = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));   // metres to full-size pixels at unit depth
-      draw(ssaoMat, aoA);
-      aoBlurMat.uniforms.tDepth.value = main.depthTexture; aoBlurMat.uniforms.uNear.value = near; aoBlurMat.uniforms.uFar.value = far;
-      aoBlurMat.uniforms.tAO.value = aoA.texture; aoBlurMat.uniforms.uDir.value.set(1 / w2, 0); draw(aoBlurMat, aoB);
-      aoBlurMat.uniforms.tAO.value = aoB.texture; aoBlurMat.uniforms.uDir.value.set(0, 1 / h2); draw(aoBlurMat, aoA);
-      compMat.uniforms.tAO.value = aoA.texture;
+      compMat.uniforms.tAO.value = POST.occlusion(main.depthTexture, W, H, THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.03, 0.2, 0.62));
     }
     // 3. glow: the glowing things alone (no fresh shadow maps for this pass), then blurred at a quarter and an eighth
     if (POST.bloom) {

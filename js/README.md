@@ -11,13 +11,15 @@
 | Renderer, camera, room size, choosing the level of detail | `core/scene.js` |
 | **Graphics settings** (resolution and detail) | `ui/graphics.js` |
 | Richer rendering on High and Medium graphics: contact shadows and glow indoors | `core/post.js` |
-| The campus's film look, glow and blurred distance | `campus/finish.js`, `LOOK_GLSL` in `core/scene.js` |
+| Shadows that are kept instead of drawn every frame, how they're looked up, and what's drawn first | `core/shadows.js` |
+| Getting a view ready behind the loading card (shaders, shapes, pictures), a little at a time | `core/warm.js` |
+| The campus's film look, glow, contact shade and blurred distance | `campus/finish.js`, `LOOK_GLSL` in `core/scene.js` |
 | Colours (`C`), materials and the modelling helpers every instrument uses (`box`, `cyl`, `plane`, `mat`, `tex`, `module`, `lcModule`…) | `core/helpers.js` |
 | Lights and the Lights on/off switch | `core/lights.js` |
 | Floating molecules behind the dioramas | `core/background.js` |
 | Going up and down stairs | `core/levels.js` |
 | **Kogason lab** room, floor, window, the name on the wall, exit door; stools and cabinet fronts | `lab/room.js` |
-| How light behaves in the lab: ceiling, window, wall strips and lamps, sunbeam, reflections (day and night colours in `LAB_DAY`, `LAB_NIGHT`) | `lab/light.js` |
+| How light behaves in the lab: ceiling, window, wall strips and lamps, sunbeam, reflections (day and night colours in `LAB_DAY`, `LAB_NIGHT`) | `lab/light.js`, worked out in a worker by `lab/bake.js` |
 | Back bench, stool, shelf | `lab/workstation.js` |
 | Island bench, glassware, stools | `lab/island.js` |
 | Lab coat and waste bin | `lab/wall-items.js` |
@@ -45,7 +47,8 @@
 | What they do all day, and how they walk | `campus/bots.js` |
 | Messes and lost items outside | `campus/gameplay.js` |
 | Build order and mesh merging | `campus/build.js` |
-| Day/night outside, culling, adaptive resolution | `campus/atmosphere.js` |
+| Day/night outside, the sun's shadow patch, adaptive resolution | `campus/atmosphere.js` |
+| Drawing only what's in view, and simpler shapes further off | `campus/cull.js` (the lawn's part is in `campus/grass.js`) |
 | Driving and flying, camera, HUD, minimap, going in and out | `campus/drive.js` |
 | **Space** (hold Space for 10 s outside): Earth, Moon, rings, satellite, asteroids, free flight | `space/space.js` |
 | Intro panel folding away | `ui/intro.js` |
@@ -73,3 +76,13 @@ Styles are in `css/style.css`; textures for trees are in `assets/` (credits in `
 ## Adding an app note to the library
 
 Copy one entry in `APP_NOTES` in `library/catalog.js` and change its fields: `id` (unique), `shelf` (one of the `LIB_SHELVES` ids), `cover` (book colour), `title`, `subtitle`, `summary`, `sources` (the application-note numbers it is based on) and `url`. The note appears on its alcove's lectern, in that alcove's panel, in the catalogue at the central desk, and in the reader. A shelf with no notes shows "Coming soon". To add a shelf, add it to `LIB_SHELVES` (seven fit; the eighth arch is the entrance).
+
+## Keeping it fast
+
+- **Only what's in view is drawn.** Anything new that repeats should be an `InstancedMesh`: the campus's "Tidying up" step
+  splits it by area. Things fixed to a wall go through `masonry.js` (`lay`, `inst`), which leaves them out from behind.
+- **Shadows of still things are drawn once.** If something new on the campus moves and casts a shadow, add it to
+  `campusMovers` in `campus/atmosphere.js` (in the lab: `labShadows` in `lab/merge.js`), or its shadow will stay behind.
+- **Lamps cost every pixel.** three.js works out each visible light for everything, however far away. The small lab lamps
+  are switched off everywhere else (`roomLamps` in `core/lights.js`).
+- **First looks happen behind the loading card.** `warmUp()` gets a view ready; call it after the view is set up.

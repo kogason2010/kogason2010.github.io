@@ -202,7 +202,7 @@ function updateWorld(dt, time) {
   R.flash -= dt;
   wLightMat.color.setHex(R.flash > 0 && Math.sin(time * 22) > 0 ? 0xffffff : boost && Math.abs(DRV.v) > 0.5 ? 0x9ff3ea : 0x3fe0d0);
   chase(dt, false);
-  const LD = night ? MOON_DIR : SUN_DIR; sun.position.set(DRV.x + LD.x * 50, LD.y * 50, DRV.z + LD.z * 50); sun.target.position.set(DRV.x, 0, DRV.z);
+  followSun(false);
   updateWorldFx(dt, time);
   // wipe messes under the robot
   for (let i = wSpots.length - 1; i >= 0; i--) {
@@ -232,7 +232,7 @@ function burst(x, z, color) { burstRing.position.set(x, 0.05, z); burstRing.mate
 /* stepping outside and back in */
 let labView = null;
 const DOOR_POSE = { pos: V(DOOR.x - 0.3, 1.55, -1.1), tgt: V(DOOR.x, 1.2, -4.3) };
-function shadowRes(n) { if (LIGHT) n = Math.min(n, 1024); if (sun.shadow.mapSize.x === n) return;   // Light graphics: smaller shadow maps
+function shadowRes(n) { if (sun.shadow.mapSize.x === n) return;   // Light graphics: smaller shadow maps
   sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 function fade(on, ms, cb, color) { if (on || color) { const bg = color || (night ? "#0b1433" : "#f4fbff"); fadeEl.style.background = bg; fadeEl.classList.toggle("dark", bg !== "#f4fbff"); } if (!on) setTimeout(() => { loaderEl.hidden = true; }, (reduce ? 0 : ms) + 40); fadeEl.style.transitionDuration = (reduce ? 0 : ms) + "ms"; fadeEl.classList.toggle("on", on); setTimeout(cb, reduce ? 0 : ms + 30); }
 function enterWorld() {
@@ -251,17 +251,15 @@ const CAMPUS_FOG = new THREE.FogExp2(0xd8b498, 0.0042);   // colour and density 
 async function showCampus(spawn) {
   if (worldBuilt) return setupWorld(spawn);
   await runWithLoader("Campus", "Heading outside", [
-    ...WORLD_STEPS, ["Getting the view ready", () => { setupWorld(spawn); warmUp(); }],
+    ...WORLD_STEPS, ["Getting the view ready", at => { setupWorld(spawn); updateWorldFx(0, 0); return warmUp(at); }, 8],
   ]);
 }
 function setupWorld(spawn) {
   spawn = TOUR.on ? TOUR_SPAWN : spawn || SPAWN;
-  if (!worldBuilt) buildWorld();
   worldOn = true; lab.visible = false; chem.visible = false; library.visible = false; mathRoom.visible = false; world.visible = true; bgGroup.visible = false; botTip.classList.remove("on");
   scene.fog = CAMPUS_FOG; updateWorld.night = null;   // the same fog every time: a new one makes every material outside look up its shader again
   camera.fov = 58; camera.near = 0.1; camera.far = 2400; camera.updateProjectionMatrix();
-  shadowRes(2048); sun.shadow.normalBias = 0.03; renderer.setPixelRatio(pixelRatioFor(dprStart())); PERF.last = 0; PERF.cap = 9; PERF.sum = PERF.n = PERF.good = 0;
-  Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 110 }); sun.shadow.camera.updateProjectionMatrix();
+  Object.assign(SHADE, SHADES[QUALITY], { night: null }); shadowRes(SHADE.size); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0006; if (!FX.movers) FX.movers = campusMovers(); keepShadows({ root: world, moving: FX.movers, before: fullTrees }); renderer.setPixelRatio(pixelRatioFor(dprStart())); PERF.last = 0; PERF.cap = 9; PERF.sum = PERF.n = PERF.good = 0;
   applyWorldNight(night); updateWorld.night = night;
   if (spaceOn) closeSpace();
   Object.assign(DRV, { x: spawn.x, z: spawn.z, h: spawn.h, v: 0, w: 0, y: spawn.y || 0, vy: 0, ground: 0, holdT: 0, launch: -1 }); flyHeld = false; spaceBtnSync(); CAM.yaw = 0; CAM.idle = 9; chase(0, true);
@@ -278,15 +276,15 @@ function teardownWorld() {
   worldOn = false; world.visible = false; bgGroup.visible = true; scene.fog = null;
   camera.fov = 32; camera.far = 100; camera.updateProjectionMatrix();
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
-  sun.position.set(6, 11, 7); sun.target.position.set(0, 0, 0); shadowRes(2048); sun.shadow.normalBias = 0; renderer.setPixelRatio(pixelRatioFor(PIXELS_MAX)); restoreLabLighting();
+  sun.position.set(6, 11, 7); sun.target.position.set(0, 0, 0); shadowRes(LIGHT ? 1024 : 2048); sun.shadow.normalBias = 0; sun.shadow.bias = -0.0008; keepShadows(null); renderer.setPixelRatio(pixelRatioFor(PIXELS_MAX)); restoreLabLighting();
   document.body.classList.remove("world-mode"); hudEl.hidden = true; mmEl.hidden = true; joyEl.hidden = true; boostEl.hidden = true; flyEl.hidden = true; toastEl.classList.remove("on");
   for (const k in keys) keys[k] = false; joy.active = false; boostHeld = false; flyHeld = false;
 }
 function exitWorld() {
   if (!worldOn || worldBusy) return;
   worldBusy = true;
-  fade(true, 420, () => {
-    teardownWorld(); lab.visible = true;
+  fade(true, 420, async () => {
+    teardownWorld(); lab.visible = true; await firstLab();
     hint.textContent = HINT_UP; levelBtn.hidden = false; particleBtn.hidden = false;
     camera.position.copy(DOOR_POSE.pos); controls.target.copy(DOOR_POSE.tgt); camera.lookAt(DOOR_POSE.tgt); doorOpen = 1; doorGoal = 1;
     if (osFrame) { osFrame.style.visibility = ""; placeOsFrame(); }

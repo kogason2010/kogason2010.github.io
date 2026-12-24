@@ -62,11 +62,22 @@ function mason(o) {
   const tone = v => { const k = 1 - v + R() * v * 2; return new THREE.Color(k, k * R2(0.95, 1.02), k * R2(0.88, 1.02)); };
   const add = (m, cast) => { m.castShadow = cast !== false; m.receiveShadow = true; world.add(m); return m; };
   // many copies of one thing: each { x, y, z, sx, sy, sz, rx, ry, rz } or { m: matrix }, and c: its colour
-  const inst = (geo, m, list, cast) => {
+  // They're put up wall by wall (and slope by slope), so the ones on the far side can be left out (js/campus/cull.js).
+  // steps: simpler shapes for further off, [[size in pixels, shape], …]; size: how big one of the things is
+  const inst = (geo, m, list, cast, size, steps) => {
     if (!list.length) return null;
+    const walls = new Map(); list.forEach(t => { const k = t.on ? t.on.id : ""; if (!walls.has(k)) walls.set(k, []); walls.get(k).push(t); });
+    let last = null; walls.forEach(part => {
+      const b = new THREE.Box3(), where = part.map(t => (t.m ? V().setFromMatrixPosition(t.m) : V(t.x, t.y, t.z))); where.forEach(p => b.expandByPoint(p)); const c = b.getCenter(V()), reach = steps ? new THREE.Sphere(c, Math.max(...where.map(p => p.distanceTo(c))) + 1) : REACH;
+      last = instAll(steps ? sameShape(geo, reach) : geo, m, part, cast, reach); const on = part[0].on; if (steps) bySize(last, size, steps.map(([px, g, share]) => [px, g === geo ? last.geometry : g, share])); if (on) behindWall(last, on);
+      if (inst.into) inst.into.add(last);
+    });
+    return last;
+  };
+  const instAll = (geo, m, list, cast, reach) => {
     const im = new THREE.InstancedMesh(geo, m, list.length);
     list.forEach((t, i) => { im.setMatrixAt(i, t.m || M4.compose(P.set(t.x, t.y, t.z), Q.setFromEuler(E.set(t.rx || 0, t.ry || 0, t.rz || 0)), S.set(t.sx, t.sy, t.sz))); im.setColorAt(i, t.c || white); });
-    geo.boundingSphere = REACH; im.frustumCulled = im.userData.cull = true;   // (its own bounds are one block's, so three.js leaves instanced things out of culling; build.js leaves these in)
+    geo.boundingSphere = reach; im.frustumCulled = im.userData.cull = true;   // (its own bounds are one block's, so three.js leaves instanced things out of culling; build.js leaves these in)
     return add(im, cast);
   };
   // geometry of one material, gathered up and joined by finish()
@@ -76,9 +87,10 @@ function mason(o) {
 
   // The four faces, each with its own frame: x along it, y up, z out of it. out: how far this part of it stands forward
   const SIDES = { s: [o.w, o.x, o.z + o.d / 2 + 0.03, 0], n: [o.w, o.x, o.z - o.d / 2 - 0.03, Math.PI], e: [o.d, o.x + o.w / 2 + 0.03, o.z, Math.PI / 2], w: [o.d, o.x - o.w / 2 - 0.03, o.z, -Math.PI / 2] };
-  const face = (side, out) => { const [len, x, z, a] = SIDES[side]; return { side, len, a, M: new THREE.Matrix4().makeRotationY(a).setPosition(x + Math.sin(a) * (out || 0), 0, z + Math.cos(a) * (out || 0)) }; };
+  const WALLS = {}; Object.entries(SIDES).forEach(([k, [, x, z, a]]) => { WALLS[k] = { id: k, c: V(x, 0, z), n: V(Math.sin(a), 0, Math.cos(a)) }; });
+  const face = (side, out) => { const [len, x, z, a] = SIDES[side]; return { side, len, a, on: out ? { id: side + out, c: WALLS[side].c.clone().addScaledVector(WALLS[side].n, out), n: WALLS[side].n } : WALLS[side], M: new THREE.Matrix4().makeRotationY(a).setPosition(x + Math.sin(a) * (out || 0), 0, z + Math.cos(a) * (out || 0)) }; };
   // a stone (or beam) on a face: centre x, y, how far out its middle is, its size, turned by a
-  const on = (F, kind, x, y, out, w, h, t, a, v) => lay(kind, { m: new THREE.Matrix4().multiplyMatrices(F.M, M4.compose(P.set(x, y, out), Q.setFromEuler(E.set(0, 0, a || 0)), S.set(w, h, t))), c: tone(v == null ? 0.13 : v) });
+  const on = (F, kind, x, y, out, w, h, t, a, v) => lay(kind, { m: new THREE.Matrix4().multiplyMatrices(F.M, M4.compose(P.set(x, y, out), Q.setFromEuler(E.set(0, 0, a || 0)), S.set(w, h, t))), c: tone(v == null ? 0.13 : v), on: F.on });
   const boxOn = (F, m, w, h, t, x, y, out, cast) => put(m, new THREE.BoxGeometry(w, h, t).translate(x, y, out), F.M, cast);
 
   // One wall: pts is its outline (a gable's comes to a point), openings what's cut through it. O: { m: its surface, glass,
@@ -134,7 +146,7 @@ function mason(o) {
     const hh = (top || 0.8) / 2;
     ["n", "s", "w", "e"].forEach(side => {
       const F = face(side);
-      for (let r = 0; r < 2; r++) for (let s = -F.len / 2 - 0.3; s < F.len / 2 + 0.2;) { const w = R2(0.5, 1.15), c = s + w / 2; if (!gap || !gap(side, c)) lay("rubble", { m: new THREE.Matrix4().multiplyMatrices(F.M, M4.compose(P.set(c, hh * (r + 0.5), R2(0.07, 0.14)), Q.setFromEuler(E.set(0, R2(-0.02, 0.02), R2(-0.015, 0.015))), S.set(w * 0.97, hh * 1.07, 0.42))), c: tone(0.2) }); s += w; }
+      for (let r = 0; r < 2; r++) for (let s = -F.len / 2 - 0.3; s < F.len / 2 + 0.2;) { const w = R2(0.5, 1.15), c = s + w / 2; if (!gap || !gap(side, c)) lay("rubble", { m: new THREE.Matrix4().multiplyMatrices(F.M, M4.compose(P.set(c, hh * (r + 0.5), R2(0.07, 0.14)), Q.setFromEuler(E.set(0, R2(-0.02, 0.02), R2(-0.015, 0.015))), S.set(w * 0.97, hh * 1.07, 0.42))), c: tone(0.2), on: F.on }); s += w; }
     });
   }
   // long and short stones up the four corners
@@ -148,10 +160,10 @@ function mason(o) {
   /* roofs: every tile and slate is its own, laid a little crooked */
   const COVER = { clay: { w: 0.405, colours: CLAY }, slate: { w: 0.34, colours: SLATE } }, covers = { clay: [], slate: [] }, caps = { clay: [], slate: [] };
   const colourOf = (kind, n, lo, hi) => { const cs = COVER[kind].colours, c = cs[(R() * Math.min(n, cs.length)) | 0], k = R2(lo, hi); return new THREE.Color(c[0] * k, c[1] * k, c[2] * k); };
-  const X = V(), Y = V(), Z = V(), D = new THREE.Matrix4();
+  const X = V(), Y = V(), Z = V(), D = new THREE.Matrix4(); let slopes = 0;
   // one slope: from c, the middle of its lower edge, `rows` rows up; halfAt: half its width at a height (0 to 1); skip(point): leave one out
   function slope(kind, c, right, up, rows, exp, halfAt, skip) {
-    const n = V().crossVectors(right, up).normalize(), CW = COVER[kind].w, list = covers[kind], tip = kind === "slate" ? 0.055 : 0.11;
+    const n = V().crossVectors(right, up).normalize(), on = { id: kind + ++slopes, c: c.clone().addScaledVector(up, rows * exp / 2), n, along: right.clone(), half: halfAt(0) }, CW = COVER[kind].w, list = covers[kind], tip = kind === "slate" ? 0.055 : 0.11;
     for (let r = 0; r < rows; r++) {
       const hl = halfAt(r / rows), cn = Math.max(1, Math.ceil(hl * 2 / CW - 0.35));
       for (let i = 0; i < cn + (r % 2); i++) {
@@ -159,7 +171,7 @@ function mason(o) {
         P.copy(c).addScaledVector(right, s).addScaledVector(up, (r + 0.55) * exp + R2(-0.022, 0.022)).addScaledVector(n, 0.045 + R() * 0.022); if (skip && skip(P)) continue;
         const tw = R2(-0.045, 0.045), tl = tip + R2(-0.03, 0.04) * (kind === "slate" ? 0.5 : 1);
         X.copy(right).multiplyScalar(Math.cos(tw)).addScaledVector(up, Math.sin(tw)); Z.copy(n).multiplyScalar(Math.cos(tl)).addScaledVector(up, -Math.sin(tl)).normalize(); Z.addScaledVector(X, -Z.dot(X)).normalize(); Y.crossVectors(Z, X);
-        list.push({ m: new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(P), c: colourOf(kind, 6, 0.8, 1.2) });
+        list.push({ m: new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(P), c: colourOf(kind, 6, 0.8, 1.2), on });
       }
     }
   }
@@ -237,8 +249,9 @@ function mason(o) {
   const leaves = [], share = LIGHT ? 0.28 : QUALITY === "medium" ? 0.55 : 1, big = Math.pow(share, -0.4), at = V();
   const greens = [[0.035, 0.085, 0.018], [0.06, 0.14, 0.025], [0.10, 0.20, 0.035], [0.16, 0.25, 0.05], [0.045, 0.11, 0.03]], reds = [[0.36, 0.07, 0.025], [0.45, 0.15, 0.03], [0.28, 0.045, 0.03]];
   function leaf(x, y, z, ry, d) {
+    const on = Object.values(WALLS).find(w => Math.abs(Math.sin(ry) - w.n.x) + Math.abs(Math.cos(ry) - w.n.z) < 0.01 && Math.abs((x - w.c.x) * w.n.x + (z - w.c.z) * w.n.z) < 0.5);
     const dep = R(), s = R2(0.09, 0.165) * (0.75 + 0.4 * d) * big, au = fbm(x * 0.45 + 3, y * 0.45, z * 0.45, 3) + (y - 5) * 0.03, red = R() < THREE.MathUtils.smoothstep(au, 0.52, 0.66) * 0.75, c = red ? reds[(R() * 3) | 0] : greens[(R() * 5) | 0], k = (0.22 + dep * dep) * R2(0.8, 1.2);
-    leaves.push({ x: x + Math.sin(ry) * dep * 0.24, y, z: z + Math.cos(ry) * dep * 0.24, sx: s, sy: s, sz: s, rx: R2(-0.1, 0.75), ry: ry + R2(-0.6, 0.6), rz: Math.PI + R2(-0.7, 0.7), c: new THREE.Color(c[0] * k, c[1] * k, c[2] * k) });
+    leaves.push({ x: x + Math.sin(ry) * dep * 0.24, y, z: z + Math.cos(ry) * dep * 0.24, sx: s, sy: s, sz: s, rx: R2(-0.1, 0.75), ry: ry + R2(-0.6, 0.6), rz: Math.PI + R2(-0.7, 0.7), c: new THREE.Color(c[0] * k, c[1] * k, c[2] * k), on });
   }
   function ivy(F, climbs, count, openings, top, skip) {
     const n = count * share, inside = (t, y) => openings.some(q => y > q.y0 - 0.02 && Math.abs(t - q.cx) < q.w / 2 + 0.02 && y < headAt(q, Math.min(q.w / 2, Math.abs(t - q.cx))) + 0.02);
@@ -260,15 +273,39 @@ function mason(o) {
   // put up everything that was gathered
   function finish(rubbleM) {
     batches.forEach(({ m, cast, geos }) => { const g = joinGeos(geos.map(q => { if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]); if (!q.attributes.uv) q.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); return q; })); add(new THREE.Mesh(g, m), cast); });
-    inst(block, trimM, lists.get("dressed") || [], false);   // (they stand out too little to throw a shadow worth drawing)
-    inst(rough, rubbleM || of("blocks"), lists.get("rubble") || []); inst(rough, beamM, lists.get("beam") || []); inst(block, of("beam"), lists.get("timber") || []);
+    // (a stone's rounded edge is a few centimetres; once that's under a pixel or two, a plainer block looks the same)
+    const stones = g => { const r = g === rough ? 0.16 : 0.09; return LIGHT ? null : [[14, g], [5, edgedBox(r)], [0, plainBox()]]; }, put1 = (g, m, kind, cast) => inst(g, m, lists.get(kind) || [], cast, 0.3, stones(g));
+    put1(block, trimM, "dressed", false);   // (they stand out too little to throw a shadow worth drawing)
+    put1(rough, rubbleM || of("blocks"), "rubble"); put1(rough, beamM, "beam"); put1(block, of("beam"), "timber");
     if (covers.clay.length) {
       const sh = new THREE.Shape(); sh.moveTo(-0.2, 0.27); sh.lineTo(-0.2, -0.17); sh.quadraticCurveTo(-0.19, -0.27, 0, -0.285); sh.quadraticCurveTo(0.19, -0.27, 0.2, -0.17); sh.lineTo(0.2, 0.27); sh.closePath();
-      inst(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 2 }).translate(0, 0, -0.02), of("tile", { roughness: 0.8 }), covers.clay, false); inst(new THREE.CylinderGeometry(0.15, 0.175, 0.46, 10), of("tile", { roughness: 0.8 }), caps.clay, false);
+      const tile = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 2 }).translate(0, 0, -0.02);
+      inst(tile, of("tile", { roughness: 0.8 }), covers.clay, false, 0.4, [[13, tile], [0, flatTile(0.40, 0.27, -0.27, 0.03)]]); inst(new THREE.CylinderGeometry(0.15, 0.175, 0.46, 10), of("tile", { roughness: 0.8 }), caps.clay, false);
     }
-    if (covers.slate.length) { inst(new THREE.BoxGeometry(0.325, 0.50, 0.026), of("slate", { roughness: 0.85, color: 0xffeedd }), covers.slate, false); inst(new THREE.CylinderGeometry(0.10, 0.125, 0.46, 8), of("slate", { roughness: 0.85, color: 0xffeedd }), caps.slate, false); }
-    if (leaves.length) FX.ivy.add(inst(leafShape(), MASON.leaf || (MASON.leaf = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, vertexColors: true })), leaves, false));
+    if (covers.slate.length) { const slate = new THREE.BoxGeometry(0.325, 0.50, 0.026); inst(slate, of("slate", { roughness: 0.85, color: 0xffeedd }), covers.slate, false, 0.33, [[13, slate], [0, flatTile(0.325, 0.25, -0.25, 0.013)]]); inst(new THREE.CylinderGeometry(0.10, 0.125, 0.46, 8), of("slate", { roughness: 0.85, color: 0xffeedd }), caps.slate, false); }
+    // the ivy: every leaf cut out close to; fewer corners further off, then the leaves in front only
+    const leafG = leafShape(); inst.into = FX.ivy;
+    if (leaves.length) inst(leafG, MASON.leaf || (MASON.leaf = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, vertexColors: true })), leaves, false, 0.13, [[7, leafG], [4.5, leafPlain()], [2.6, leafPlain(), 0.7], [0, leafPlain(), 0.45]]);
+    inst.into = null;
   }
   return { ...o, R, R2, tone, of, trimM, ironM, oakM, beamM, glowM, block, rough, add, inst, put, lay, face, on, boxOn, wall, surround, foot, corners, slope, ridge, boards, gable, rafters, coping, bar, chimney, doors, lantern, ivy, leaf, finish };
 }
 const MASON = { glow: null, leaf: null };   // shared by every kit
+
+/* the plainer shapes for things further away */
+const PLAINER = {};
+const plainBox = () => PLAINER.box || (PLAINER.box = new THREE.BoxGeometry(1, 1, 1));
+// a block with one flat strip along each edge, shaded as if it were round
+function edgedBox(r) { return PLAINER["edge" + r] || (PLAINER["edge" + r] = boxGeo(1, 1, 1, r * 0.62)); }
+// a tile or slate as its top and its lower edge, w wide, from y1 down to y0, its top at z
+function flatTile(w, y1, y0, z) {
+  const k = "tile" + w; if (PLAINER[k]) return PLAINER[k]; const g = new THREE.BufferGeometry(), x = w / 2;
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-x, y0, z, x, y0, z, x, y1, z, -x, y1, z, -x, y0, z - 0.05, x, y0, z - 0.05, x, y0, z, -x, y0, z], 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([-x, y0, x, y0, x, y1, -x, y1, -x, 0, x, 0, x, 0.05, -x, 0.05], 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return (PLAINER[k] = g);
+}
+// an ivy leaf with six corners
+function leafPlain() {
+  if (PLAINER.leaf) return PLAINER.leaf; const p = [[0, -0.5], [0.45, -0.22], [0.40, 0.16], [0, 0.5], [-0.40, 0.16], [-0.45, -0.22]], pos = [], col = [];
+  p.forEach(([x, y]) => { const k = 0.55 + 0.5 * Math.min(1, Math.hypot(x, y) * 2) + (y > 0 ? -0.08 : 0.1); pos.push(x, y, -Math.abs(x) * 0.35 - y * y * 0.3); col.push(k, k, k * 0.95); });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex([0, 1, 5, 1, 2, 5, 2, 4, 5, 2, 3, 4]); g.computeVertexNormals(); g.setAttribute("uv", new THREE.Float32BufferAttribute(pos.filter((_, i) => i % 3 < 2), 2)); return (PLAINER.leaf = g);
+}
