@@ -147,6 +147,7 @@ const LIB_SURF = {
 // a material made of one of these surfaces. o.at: GLSL for q, if it isn't the shape's own metres
 function libSurface(kind, o, mo) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ color: 0xffffff, roughness: 0.5, metalness: 0 }, mo)); m.userData.aged = kind + JSON.stringify(o);
+  if (!LIB_ON) { m.color.set(o.base || o.light); m.roughness = o.rough || 0.6; m.metalness = kind === "metal" ? 0.35 : 0; }   // (an older browser: plain colours)
   return libLit(m, { surf: LIB_SURF[kind](o), at: o.at, key: kind + JSON.stringify(o), dull: kind === "plaster" || kind === "leather", bump: /bump =/.test(LIB_SURF[kind](o)) && !LIGHT, head: o.head });
 }
 function libMaterials() {

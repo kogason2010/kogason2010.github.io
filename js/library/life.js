@@ -207,7 +207,7 @@ function buildLibraryLife() {
   inst(bookGeo, paperM, open, false, false);
   { // the closed ones have the same bindings as those on the shelves: their backs turned to face along the desk
     const g = libBookGeo().rotateX(0), a = new Float32Array(closed.length * 4), im = new THREE.InstancedMesh(g, libBookM(), closed.length), c = new THREE.Color(), lay = new THREE.Matrix4(), p3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), s3 = new THREE.Vector3();
-    closed.forEach((b, i) => { b.m.decompose(p3, q3, s3); const flat = s3.y < 0.08; if (flat) lay.compose(p3, q3.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))), new THREE.Vector3(s3.y, s3.x * 1.0, s3.z)); else lay.copy(b.m); im.setMatrixAt(i, lay); c.setHex(b.c); const v = 0.85 + R() * 0.3; a.set([Math.pow(c.r, 2.2) * v, Math.pow(c.g, 2.2) * v, Math.pow(c.b, 2.2) * v, (R() * 32) | 0], i * 4); });
+    closed.forEach((b, i) => { b.m.decompose(p3, q3, s3); const flat = s3.y < 0.08; if (flat) lay.compose(p3, q3.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))), new THREE.Vector3(s3.y, s3.x * 1.0, s3.z)); else lay.copy(b.m); im.setMatrixAt(i, lay); c.setHex(b.c); if (!LIB_ON) im.setColorAt(i, c); const v = 0.85 + R() * 0.3; a.set([Math.pow(c.r, 1.75) * v, Math.pow(c.g, 1.75) * v, Math.pow(c.b, 1.75) * v, (R() * 32) | 0], i * 4); });
     g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.keep = true; library.add(im); }
   const noteT = tex((g, w, h) => { g.fillStyle = "#f6f0dc"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(90,130,190,0.45)"; g.lineWidth = 1; for (let y = 26; y < h - 6; y += 9) { g.beginPath(); g.moveTo(4, y); g.lineTo(w - 4, y); g.stroke(); } g.strokeStyle = "rgba(200,80,80,0.5)"; g.beginPath(); g.moveTo(16, 0); g.lineTo(16, h); g.stroke(); g.strokeStyle = "rgba(40,50,80,0.75)"; g.lineWidth = 1.3; const NR = seeded(9); for (let y = 24; y < h * 0.7; y += 9) { g.beginPath(); let x = 20; g.moveTo(x, y); while (x < w - 12 - NR() * 30) { x += 3; g.lineTo(x, y - 2 + Math.sin(x * 0.9 + y) * 2); } g.stroke(); } }, 128, 180);
   inst(new THREE.PlaneGeometry(0.15, 0.21).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: noteT, roughness: 0.9 }), papers, false, false);
@@ -238,7 +238,7 @@ function buildLibraryLife() {
   Object.assign(lib, { ang: Math.PI * 0.5, rad: 3.45, want: 3.45, goal: Math.PI * 0.5, state: "look", dur: 4, y: 0.25 });
   LIBLIFE.librarian = lib;
   const dr = put({ role: "Shelving drone", kind: "hover", h: 0.9, w: 0.9, accent: 0xc9a14a, eye: "#ffe2a8", carry: "book", book: 0x23344f });
-  Object.assign(dr, { bay: 2, ang: libBayAngle(0), rad: 11.6, state: "fly", goal: libBayAngle(2), y: 7.0 });
+  Object.assign(dr, { bay: 2, ang: libBayAngle(0), rad: 11.6, state: "fly", goal: libBayAngle(2), y: 8.6 });
   LIBLIFE.drone = dr;
   if (!LIGHT) {
     const br = put({ role: "Roller bot", kind: "ball", h: 1.0, w: 1.0, accent: 0x2f6b5a, eye: "#a8f0ff", carry: "phone" });
@@ -360,7 +360,8 @@ function libDrone(p, dt) {
       if (p.rad < 11.65) { let b; do b = (p.bay + 1 + ((Math.random() * 3) | 0)) % 8; while (b === LIB.ENT); p.bay = b; p.goal = p.ang + cbotWrap(libBayAngle(b) - p.ang); p.state = "fly"; }
     }
   }
-  p.y += (7.0 + (p.state === "shelve" ? 0.15 * Math.sin(p.t * 2) : 0) - p.y) * k;
+  // over the balustrade, whose rail is 8 m up, then down to the shelves under the window
+  p.y += ((p.rad < 13.5 ? 8.6 : 7.8) + (p.state === "shelve" ? 0.15 * Math.sin(p.t * 2) : 0) - p.y) * k;
   libPlace(p); p.lookYaw = null;
   cbotPose(p, dt, p.state === "fly");
   if (p.state === "shelve") {   // reach in with the book and slide it home

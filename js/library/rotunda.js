@@ -165,9 +165,9 @@ function libBookRow(list, R, M, x0, x1, y, z, tall, deep) {
 function libBooks(parent, list, solid) {
   if (!list.length) return null; const g = libBookGeo().clone(), a = new Float32Array(list.length * 4), im = new THREE.InstancedMesh(g, libBookM(), list.length), c = new THREE.Color(), box3 = new THREE.Box3(), p = new THREE.Vector3();
   list.forEach((b, i) => { im.setMatrixAt(i, b.m); c.setHex(b.c); a.set([Math.pow(c.r, 1.75) * b.v, Math.pow(c.g, 1.75) * b.v, Math.pow(c.b, 1.75) * b.v, b.k], i * 4); box3.expandByPoint(p.setFromMatrixPosition(b.m)); });
-  g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = box3.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.4; im.castShadow = false; im.receiveShadow = true; im.frustumCulled = true; im.userData.keep = true; im.userData.cull = true; im.userData.solid = !!solid; parent.add(im);
+  if (!LIB_ON) list.forEach((b, i) => im.setColorAt(i, c.setHex(b.c))); g.setAttribute("aBook", new THREE.InstancedBufferAttribute(a, 4)); g.boundingSphere = box3.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.4; im.castShadow = false; im.receiveShadow = true; im.frustumCulled = true; im.userData.keep = true; im.userData.cull = true; im.userData.solid = !!solid; parent.add(im);
   if (!LIGHT) {   // flat-backed ones for further off
-    const f = libBookGeo(true), far = new THREE.InstancedMesh(f, im.material, list.length); f.setAttribute("aBook", g.attributes.aBook); f.boundingSphere = g.boundingSphere; far.instanceMatrix = im.instanceMatrix; far.receiveShadow = true; Object.assign(far.userData, { keep: true, cull: true }); parent.add(far); im.visible = false;
+    const f = libBookGeo(true), far = new THREE.InstancedMesh(f, im.material, list.length); f.setAttribute("aBook", g.attributes.aBook); f.boundingSphere = g.boundingSphere; far.instanceMatrix = im.instanceMatrix; far.instanceColor = im.instanceColor; far.receiveShadow = true; Object.assign(far.userData, { keep: true, cull: true }); parent.add(far); im.visible = false;
     parent.updateMatrixWorld(true); const at = g.boundingSphere.center.clone().applyMatrix4(parent.matrixWorld); LIBFX.twins.push({ x: at.x, z: at.z, near: 7, on: false, plain: [far], fine: [im] });
   }
   LIBFX.bookCount = (LIBFX.bookCount || 0) + list.length; return im;
@@ -277,7 +277,7 @@ function buildLibraryRoom() {
   const glowShelf = libGlow([3.4, 2.4, 1.3], [5.2, 3.5, 1.7]), alcoves = bays.filter((_, k) => k !== LIB.ENT);
 
   /* ---- the floor ---- */
-  M.floor = libLit(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 }), { key: "floor", at: "vLibP.xz", surf: LIB_FLOOR, head: "uniform sampler2D uMirrorTex; uniform mat4 uMirrorM; uniform float uMirror;",
+  M.floor = libLit(new THREE.MeshStandardMaterial({ color: LIB_ON ? 0xffffff : 0xb9b2a4, roughness: 0.15 }), { key: "floor", at: "vLibP.xz", surf: LIB_FLOOR, head: "uniform sampler2D uMirrorTex; uniform mat4 uMirrorM; uniform float uMirror;",
     mirror: "if (uMirror > 0.5) { vec4 mp = uMirrorM * vec4(vLibP, 1.0); vec2 mu = mp.xy / mp.w + ln.xz * 0.05; vec3 c = textureLod(uMirrorTex, mu, 0.6 + rough * 5.0).rgb; radiance = c * 2.4; } else radiance *= 1.8;" });
   const floor = LIBFX.floor = new THREE.Mesh(new THREE.CircleGeometry(R / Math.cos(Math.PI / 8) + 0.6, 64).rotateX(-Math.PI / 2), M.floor); floor.receiveShadow = true; floor.userData.keep = floor.userData.solid = true; library.add(floor);
 

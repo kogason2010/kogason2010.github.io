@@ -113,12 +113,17 @@ function libBaked(r) {
 }
 
 /* ---- the room, as polished things see it ---- */
-const LIB_SEEN = { rt: null, cam: null, stale: true };
-function libLook() {   // six small pictures from the middle of the room
-  const S = LIB_SEEN; if (!S.rt) { S.rt = new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); S.cam = new THREE.CubeCamera(0.3, 60, S.rt); S.cam.position.set(0, 4.2, 0); }
+// Six small pictures from the middle of the room: all at once the first time, and one a frame when the lights have changed
+const LIB_SEEN = { rt: null, next: null, cam: null, side: 0, stale: true };
+function libLook() {
+  const S = LIB_SEEN, make = () => new THREE.WebGLCubeRenderTarget(LIGHT ? 128 : 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), first = !S.rt;
+  if (first) { S.cam = new THREE.CubeCamera(0.3, 60, make()); S.cam.position.set(0, 4.2, 0); S.cam.updateMatrixWorld(); S.next = S.cam.renderTarget; }
+  if (S.stale) { S.side = 0; S.stale = false; }
   const T = renderer.getRenderTarget(), tm = renderer.toneMapping, A = renderer.shadowMap.autoUpdate, hid = [...LIBLIFE.live, LIBFX.centre].filter(o => o && o.visible), clear = renderer.autoClear;
-  hid.forEach(o => { o.visible = false; }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false; LBU.uRoom.value = null; S.cam.update(renderer, scene); renderer.shadowMap.autoUpdate = A;
-  LBU.uRoom.value = S.rt.texture; hid.forEach(o => { o.visible = true; }); renderer.toneMapping = tm; renderer.setRenderTarget(T); renderer.autoClear = clear; S.stale = false;
+  hid.forEach(o => { o.visible = false; }); renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
+  do { S.next.texture.generateMipmaps = S.side === 5; renderer.setRenderTarget(S.next, S.side); renderer.render(scene, S.cam.children[S.side]); } while (++S.side < 6 && first);
+  if (S.side === 6) { const was = S.rt; S.rt = S.next; S.next = was || make(); LBU.uRoom.value = S.rt.texture; }
+  renderer.shadowMap.autoUpdate = A; hid.forEach(o => { o.visible = true; }); renderer.toneMapping = tm; renderer.setRenderTarget(T); renderer.autoClear = clear;
 }
 
 /* ---- each frame ---- */

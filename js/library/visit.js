@@ -69,5 +69,5 @@ function updateLibrary(dt, time) {
   if (!libLight(dt)) { hemi.intensity = night ? 0.32 : 0.82; sun.intensity = night ? 0.12 : 0.95; fill.intensity = night ? 0.05 : 0.2; }
   updateLibraryLife(dt);
   const f = libFov(); if (Math.abs(camera.fov - f) > 0.1) { camera.fov = f; camera.updateProjectionMatrix(); }
-  libClampCamera(); if (LIB_ON) { camera.updateMatrixWorld(); if (LIB_SEEN.stale) libLook(); }
+  libClampCamera(); if (LIB_ON) { camera.updateMatrixWorld(); if ((LIB_SEEN.stale && (libNight === 0 || libNight === 1)) || LIB_SEEN.side < 6) libLook(); }
 }
