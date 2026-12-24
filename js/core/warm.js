@@ -22,7 +22,7 @@ async function warmUp(report, root) {
     const things = []; (root || scene).traverse(o => { if (o.material && o.geometry && (root || shownRoot(o))) things.push(o); });
     // shaders differ by where they draw: the campus goes into an off-screen image first (js/campus/finish.js), the rest straight to the page
     // and the library works out its own film curve (js/library/finish.js)
-    const inLibrary = library.visible && !worldOn && LIB_ON && !root, to = worldOn && !spaceOn && LENS.ok ? LENS.target : inLibrary && LIBFIN.ok ? LIBFIN.target : warmTarget(); tone = renderer.toneMapping; if (inLibrary) renderer.toneMapping = LIBFIN.ok ? THREE.NoToneMapping : THREE.CustomToneMapping;
+    const inLibrary = library.visible && !worldOn && LIB_ON && !root, to = spaceOn && SPACEFIN.ok ? SPACEFIN.target : worldOn && !spaceOn && LENS.ok ? LENS.target : inLibrary && LIBFIN.ok ? LIBFIN.target : warmTarget(); tone = renderer.toneMapping; if (spaceOn) { spLook(); renderer.toneMapping = SPACEFIN.ok ? THREE.NoToneMapping : THREE.CustomToneMapping; } if (inLibrary) renderer.toneMapping = LIBFIN.ok ? THREE.NoToneMapping : THREE.CustomToneMapping;
     await warmPrograms(gl, things, to, p => tell(p * 0.5)); const t1 = performance.now();
     await warmThings(gl, things, to, p => tell(0.5 + p * 0.45)); const t2 = performance.now();
     renderer.toneMapping = tone; tone = null; if (!root) { drawView(); await caughtUp(gl); }
