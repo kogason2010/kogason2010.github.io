@@ -144,7 +144,7 @@ function labParts() {
 let labJob = null;   // (when it's run here, a few milliseconds at a time)
 function labBake() {
   const job = { G: LAB_BAKE.G, ROOM0, ROOMSZ, LAB_H, LIGHT, S: labSources(), parts: labParts() }, src = "js/lab/bake.js";
-  const here = () => { const s = document.createElement("script"); s.src = src; s.onload = () => { labJob = labWork(job); }; document.head.appendChild(s); };
+  const here = () => { const s = document.createElement("script"); s.src = src; s.onload = () => { labJob = window.labWork(job); }; document.head.appendChild(s); };
   try { const w = new Worker(src); w.onmessage = e => { labBaked(e.data); w.terminate(); }; w.onerror = () => { w.terminate(); if (!LAB_BAKE.done && !labJob) here(); }; w.postMessage(job); } catch (err) { here(); }
 }
 function labBakeStep(ms) { const t0 = performance.now(); while (labJob && performance.now() - t0 < ms) { const r = labJob.next(); if (r.done) { labJob = null; labBaked(r.value); } } }
