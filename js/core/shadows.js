@@ -9,9 +9,9 @@
 "use strict";
 
 // set: { root, before(): called before the still things are drawn, moving: [{ o: the thing, r: how far it reaches from its middle, up: how high its middle is }] }. Null: every frame, as three.js does it
-const KEPT = { set: null, fresh: false, rt: null, still: [], casts: [], drawn: 0 };
+const KEPT = { asked: null, set: null, fresh: false, rt: null, still: [], casts: [], drawn: 0 };
 function keepShadows(set) {
-  KEPT.set = renderer.capabilities.isWebGL2 ? set : null; KEPT.fresh = false; if (!KEPT.set) return;
+  KEPT.asked = set; KEPT.set = renderer.capabilities.isWebGL2 ? set : null; KEPT.fresh = false; if (!KEPT.set) return;
   const under = new Set(set.moving.map(m => m.o)); KEPT.still = []; KEPT.casts = [];
   const walk = (o, moves) => { moves = moves || under.has(o); if (o.isMesh && o.castShadow) (moves ? KEPT.casts : KEPT.still).push(o); o.children.forEach(c => walk(c, moves)); }; walk(set.root, false);
 }
@@ -83,9 +83,10 @@ if (renderer.capabilities.isWebGL2) {
   };
   renderer.shadowMap.render = function (lights, sc, cam) {
     const M = renderer.shadowMap, auto = M.autoUpdate; if (!v2 || !lights.includes(sun)) return draw.call(M, lights, sc, cam);
-    if (auto === false && !M.needsUpdate && rt) return;
-    const T = renderer.getRenderTarget(), S = sun.shadow.mapSize.x, set = KEPT.set; M.autoUpdate = true;
-    if (!rt || rt.width !== S) { if (rt) rt.dispose(); rt = target(S, true); KEPT.fresh = false; }
+    const T = renderer.getRenderTarget(), S = sun.shadow.mapSize.x, set = KEPT.set, wanted = auto || M.needsUpdate;
+    if (!rt || (wanted && rt.width !== S)) { if (rt) rt.dispose(); rt = target(S, true); KEPT.fresh = false; }
+    if (!wanted) { sun.shadow.map = shown; renderer.setRenderTarget(T); return; }
+    M.autoUpdate = true;
     sun.shadow.map = rt;
     if (set && set.root.visible && lights.length === 1) drawKept(set, lights, sc, cam, S); else { draw.call(M, lights, sc, cam); KEPT.fresh = false; }
     sun.shadow.map = shown; M.autoUpdate = auto; M.needsUpdate = false; renderer.setRenderTarget(T);

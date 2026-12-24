@@ -18,7 +18,7 @@ async function warmUp(report, root) {
   // (the campus jet carries a stand-in that isn't a real material, js/campus/gameplay.js: it stands aside for the moment)
   scene.traverse(o => { const m = o.material; if (m && ![].concat(m).every(x => x && x.isMaterial)) { odd.push([o, m]); o.material = null; } });
   try {
-    roomLamps(); scene.updateMatrixWorld();
+    roomLamps(); labShadows(); scene.updateMatrixWorld();
     const things = []; (root || scene).traverse(o => { if (o.material && o.geometry && (root || shownRoot(o))) things.push(o); });
     // shaders differ by where they draw: the campus goes into an off-screen image first (js/campus/finish.js), the rest straight to the page
     const outside = worldOn && !spaceOn && LENS.ok, to = outside ? LENS.target : warmTarget();

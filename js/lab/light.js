@@ -165,7 +165,7 @@ function labSunMap() {
 }
 
 /* ---- High graphics: the room mirrored in its polished floor ---- */
-const LAB_MIRROR = { rt: null, cam: new THREE.PerspectiveCamera(), on: QUALITY === "high" };
+const LAB_MIRROR = { rt: null, at: 0, cam: new THREE.PerspectiveCamera(), on: QUALITY === "high" };
 function labMirror() {
   const M = LAB_MIRROR, size = renderer.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
   if (!M.rt) { M.rt = new THREE.WebGLMultisampleRenderTarget(w, h, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, format: THREE.RGBAFormat }); M.rt.samples = 4; M.rt.texture.encoding = THREE.sRGBEncoding; LU.uFloorTex.value = M.rt.texture; }
@@ -221,6 +221,6 @@ function labLight(dt, time) {
   labFixture(k); if (LAB_SHAFT.mesh) { LAB_SHAFT.mesh.material.uniforms.uTime.value = time || 0; LAB_SHAFT.mesh.material.uniforms.uThick.value = LU.uBaked.value; LAB_SHAFT.dust.material.uniforms.uPx.value = renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5; }
   const near = Math.abs(bot.position.x + 0.4) < 1.3 && Math.abs(bot.position.z - 1.4) < 1.6 && bot.position.y < 0.2;
   if (LAB_SUN.stale || (near && ++LAB_SUN.at % 3 === 0) || (!near && LAB_SUN.near)) labSunMap(); LAB_SUN.near = near;
-  if (LAB_MIRROR.on && postWanted() && LU.uBaked.value > 0) labMirror(); else LU.uMirror.value = 0;
+  if (LAB_MIRROR.on && postWanted() && LU.uBaked.value > 0) { if (LAB_MIRROR.at++ % 2 === 0 || !LU.uMirror.value) labMirror(); } else LU.uMirror.value = 0;   // (it's the room drawn a second time, so every other frame)
 }
 function labLightStart() { if (!LAB_ON) return; labLitAll(lab); labShaft(); labBake(); }
