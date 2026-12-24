@@ -84,7 +84,7 @@ if (renderer.capabilities.isWebGL2) {
   renderer.shadowMap.render = function (lights, sc, cam) {
     const M = renderer.shadowMap, auto = M.autoUpdate; if (!v2 || !lights.includes(sun)) return draw.call(M, lights, sc, cam);
     const T = renderer.getRenderTarget(), S = sun.shadow.mapSize.x, set = KEPT.set, wanted = auto || M.needsUpdate;
-    if (!rt || (wanted && rt.width !== S)) { if (rt) rt.dispose(); rt = target(S, true); KEPT.fresh = false; }
+    if (!rt || (wanted && rt.width !== S)) { if (rt) rt.dispose(); rt = target(S, true); sun.shadow.camera.updateProjectionMatrix(); KEPT.fresh = false; }
     if (!wanted) { sun.shadow.map = shown; renderer.setRenderTarget(T); return; }
     M.autoUpdate = true;
     sun.shadow.map = rt;

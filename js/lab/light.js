@@ -57,8 +57,10 @@ vec3 labSee( vec3 p, vec3 r, float rough ) {
 		else c = ${wallSeen("uMapFloor", "( q.xz - LO.xz ) / ( HI.xz - LO.xz )", "0.40")};
 	} else if ( r.x < 0.0 && t >= t3.x - 1e-3 ) {
 		c = ${wallSeen("uMapLeft", "vec2( q.z - LO.z, q.y ) / vec2( HI.z - LO.z, HI.y )", "0.60")}; float w = panes( q.zy, soft ); c = mix( c, uSky * ( 2.2 + 1.4 * smoothstep( 3.0, 4.2, q.y ) ), w );
-		c += uCove * 6.0 * bar( q.y - 4.70, 0.05, soft );
-	} else if ( r.z < 0.0 && t >= t3.z - 1e-3 ) c = ${wallSeen("uMapBack", "vec2( q.x - LO.x, q.y ) / vec2( HI.x - LO.x, HI.y )", "0.68")} + uCove * 6.0 * bar( q.y - 4.70, 0.05, soft );
+		c += uCove * 6.0 * bar( q.y - 4.70, 0.05, soft ); c = mix( c, uVoid * ( 0.18 + 0.9 * q.y * q.y / HI.y / HI.y ), smoothstep( HI.z - 1.5 - soft, HI.z, q.z ) );   // (each wall fades into the open side at its end, so its edge doesn't cut a line across a bench top)
+	} else if ( r.z < 0.0 && t >= t3.z - 1e-3 ) {
+		c = ${wallSeen("uMapBack", "vec2( q.x - LO.x, q.y ) / vec2( HI.x - LO.x, HI.y )", "0.68")} + uCove * 6.0 * bar( q.y - 4.70, 0.05, soft ); c = mix( c, uVoid * ( 0.18 + 0.9 * q.y * q.y / HI.y / HI.y ), smoothstep( HI.x - 1.5 - soft, HI.x, q.x ) );
+	}
 	else { float h = q.y / HI.y; c = uVoid * ( 0.18 + 0.9 * h * h ) + uVoid * 1.6 * bar( q.y - 3.2, 0.9, 0.35 + soft ) * bar( ( r.x > 0.0 && t >= t3.x - 1e-3 ? q.z : q.x ) - 1.2, 1.7, 0.45 + soft ); }   // (the open sides: a big soft light, as a photographer would put there)
 	return c;
 }
