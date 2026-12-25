@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8"), source = read("js/space/exhibits.js"), all = ["inside", "windows", "exhibits", "living", "play"].map(f => read(`js/space/${f}.js`));
+const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8"), source = read("js/space/exhibits.js"), INSIDE = ["inside", "windows", "exhibits", "living", "play", "doors"], all = INSIDE.map(f => read(`js/space/${f}.js`));
 const context = vm.createContext({ console }); vm.runInContext(source + "\nglobalThis.space = { QUAD, quadPath, quadStart, quadFate, stiHue, GCRUN, gcTimes, SPECS };", context);
 const { QUAD, quadPath, quadStart, quadFate, stiHue, GCRUN, gcTimes, SPECS } = context.space;
 const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -35,7 +35,7 @@ test("what's in the spectrometer peaks where it's read", () => {
 });
 
 test("the scripts that make the inside of the station can arrive in any order", () => {
-  all.forEach((code, i) => { const c = vm.createContext({ console, LIGHT: false, THREE: new Proxy({}, { get: () => class { } }) }); assert.doesNotThrow(() => vm.runInContext(code, c), ["inside", "windows", "exhibits", "living", "play"][i]); });
+  all.forEach((code, i) => { const c = vm.createContext({ console, LIGHT: false, THREE: new Proxy({}, { get: () => class { } }) }); assert.doesNotThrow(() => vm.runInContext(code, c), INSIDE[i]); });
 });
 
 test("the colours are the right way round", () => {
@@ -45,4 +45,10 @@ test("the colours are the right way round", () => {
 test("every tag has something to say, and every panel has a tag", () => {
   const says = new Set([...read("js/space/aboard.js").matchAll(/^ {2}(stn_\w+): \{ kicker/gm)].map(m => m[1])), tags = new Set([...all.slice(0, 4).join("").matchAll(/"(stn_\w+)"/g)].map(m => m[1]));
   assert.deepEqual([...tags].sort(), [...says].sort()); assert.equal(says.size, 15);
+});
+
+test("a door is open in time, however fast you come at it", () => {
+  // the robot does 3 m a second at most, and needs each half 0.42 m out of the way (js/space/aboard.js)
+  const c = vm.createContext({ console, LIGHT: false, THREE: new Proxy({}, { get: () => class { } }) }); vm.runInContext(read("js/space/doors.js") + "\nglobalThis.d = { DOOR_GO, stiEase };", c); const { DOOR_GO: G, stiEase } = c.d; assert.match(read("js/space/aboard.js"), /stiDoorStop\(p, _t, 0\.42, 0\.34\)/);
+  let k = 0; while (stiEase(k) * G.travel < 0.42) k += 0.001; for (const v of [0.5, 1.5, 3]) assert.ok((G.near + G.lead * v - 0.34) / v > G.lock + k * G.open + 0.1, `${v} m/s`);
 });

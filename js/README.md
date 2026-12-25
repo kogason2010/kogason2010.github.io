@@ -63,6 +63,7 @@
 | The round windows, and the sunbeams that come in by them (where the windows are: `STN.windows` in `space/station.js`) | `space/windows.js` |
 | The exhibits: instruments, the quadrupole, the GC, the spectrometer and its samples (`SPECS`) | `space/exhibits.js` |
 | The buttons and sliders in those three exhibits' panels | `space/play.js` |
+| The doors between the rooms, when they open, and what's painted on them (the outer hatch is in `space/station.js`) | `space/doors.js` |
 | Spacesuits, the berth, the cargo hold, stickers, laptops; what's loose, and the crew | `space/living.js` |
 | What the inside is made of, its lamps, and how daylight falls on it | `space/cabin.js` |
 | Sunlight, earthshine and floodlights on all of those; the camera's exposure | `space/light.js` |

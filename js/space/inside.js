@@ -6,7 +6,7 @@
 "use strict";
 
 // live: the exhibits that can be worked; loose: what drifts; crew: who's about (the scripts that fill these in may arrive in any order, so they do nothing until buildInside() calls them)
-const STI = { g: null, built: false, tags: [], tick: [], live: {}, loose: [], crew: [], mods: [
+const STI = { g: null, built: false, tags: [], tick: [], live: {}, loose: [], crew: [], doors: [], mods: [
   { id: "home", dir: [0, 0, 1], s1: 12.9, n: 9, name: "KOGASON-1", ink: "#1f9c8c" },
   { id: "lcms", dir: [0, 0, -1], s1: 11.7, n: 8, name: "LC·MS LAB", ink: "#a23a52" },
   { id: "ic", dir: [-1, 0, 0], s1: 9.9, n: 6, name: "ION CHROMATOGRAPHY", ink: "#2f8a56" },
@@ -81,7 +81,7 @@ function buildInside(parent) {
   cabinMaterials(); const g = STI.g = new THREE.Group(); g.position.copy(STN.at); g.visible = false; parent.add(g); const M = CABM;
   M.labels = cabPrint(stiLabels()); M.dial = cabPrint(ctex(128, 128, c => { c.fillStyle = "#f7f6f0"; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = "#20262b"; c.lineWidth = 3; for (let i = 0; i <= 10; i++) { const a = (0.75 + i * 0.15) * Math.PI; c.beginPath(); c.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); c.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); c.stroke(); } c.strokeStyle = "#c8392f"; c.lineWidth = 5; c.beginPath(); c.moveTo(64, 64); c.lineTo(94, 38); c.stroke(); }));
   [["ANIONS · CONDUCTIVITY", "F  Cl  NO2  Br  NO3  PO4  SO4", [[0.14, 0.5, 0.012], [0.24, 0.95, 0.013], [0.32, 0.42, 0.014], [0.44, 0.5, 0.016], [0.54, 0.62, 0.018], [0.74, 0.35, 0.022], [0.88, 0.7, 0.024]], "#5fe3a1"], ["TOTAL ION CURRENT", "ESI negative · 400-2000 m/z", [[0.22, 0.3, 0.02], [0.41, 0.9, 0.016], [0.47, 0.36, 0.014], [0.70, 0.55, 0.02]], "#ff8fa3"], ["OVEN PROGRAM · GC", "40 °C, then 10 °C a minute", [[0.10, 0.9, 0.006], [0.18, 0.4, 0.007], [0.27, 0.66, 0.008], [0.35, 0.3, 0.008], [0.46, 0.82, 0.009], [0.60, 0.48, 0.010], [0.71, 0.7, 0.011], [0.86, 0.3, 0.013]], "#ffc06a"], ["CABIN AIR", "CO2 · O2 · humidity: nominal", [[0.3, 0.25, 0.2], [0.75, 0.3, 0.16]], "#74c8ff"]].forEach((s, i) => { M["screen" + i] = cabScreen(stiTrace(...s), 1.7); });
-  STI.mods.forEach((mod, k) => buildLab(mod, k)); buildHub(); buildDock(); buildHomeThings(); buildLcmsThings(); buildIcThings(); buildGcThings(); buildLiving(); winBeams(g); STI.built = true;
+  STI.mods.forEach((mod, k) => buildLab(mod, k)); buildHub(); buildDock(); buildHomeThings(); buildLcmsThings(); buildIcThings(); buildGcThings(); buildLiving(); buildDoors(); winBeams(g); STI.built = true;
 }
 // bays left open for something bigger than a rack: [side, first, how many]
 const STI_BAYS = { home: [["R", 5, 2], ["L", 3, 2], ["L", 6, 1], ["R", 7, 2], ["R", 3, 1]], lcms: [["R", 1, 2], ["L", 2, 3], ["R", 5, 2]], ic: [["R", 2, 2]], gc: [["L", 1, 2], ["R", 3, 2]] };
