@@ -86,7 +86,8 @@ function updateSound() {
   if (here === "lab" || here === "basement" || here === "chem") { L.room = 0.05; L.hum = 0.012; }
   else if (here === "library") L.room = 0.025;
   else if (here === "math") { L.room = 0.02; L.drone = 0.02; }
-  else if (here === "space") L.drone = 0.035;
+  else if (here === "space" && typeof ABD !== "undefined" && ABD.on) { L.room = 0.07; L.hum = 0.010; }   // (fans, everywhere and always: with no up, warm air doesn't rise by itself)
+  else if (here === "space") { L.drone = 0.035; L.room = 0.05 * Math.min(1, SP.v.length() / 12); }   // (and your own jets, felt more than heard)
   else if (out) {
     const d = typeof DRV !== "undefined" ? Math.hypot(DRV.x, DRV.z) : 30, nearF = Math.max(0, 1 - d / 28);
     L.fountain = 0.012 + 0.11 * nearF * nearF;

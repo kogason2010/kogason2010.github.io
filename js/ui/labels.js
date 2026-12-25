@@ -117,6 +117,7 @@ document.getElementById("closeBtn").addEventListener("click", () => { closeSheet
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!document.getElementById("placesMenu").hidden || !document.getElementById("gfx").hidden) return;   // the Places menu and the graphics panel close themselves (js/ui/places-menu.js, js/ui/graphics.js); nothing else should go with them
+  if (spaceOn && typeof aboardEscape === "function" && aboardEscape()) return;   // (aboard the station: js/space/aboard.js)
   if (worldOn) exitWorld(); else if (readerOpen) closeReader(); else if (lcAppOpen) closeLcApp(); else if (sfcAppOpen) closeSfcApp(); else if (wsOpen) closeWorkstation(); else if (deskOpen) closeDesktop(); else if (pMode) setParticleMode(false); else if (!sheet.classList.contains("closed")) { closeSheet(); returnFocus(); } else closeSheet();
 });
 

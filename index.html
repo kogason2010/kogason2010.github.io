@@ -80,6 +80,7 @@
 <main class="lab-main" aria-label="The 3D lab">
 <div id="stage"></div>
 <div id="labels"></div>
+<div id="stnTags" hidden></div>
 <div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · select a glowing tag</div>
 <div class="caption" id="caption" hidden><b>Caffeine · C₈H₁₀N₄O₂</b><span id="capCount"></span> points · <span id="capHow">move your cursor through it to push them aside</span></div>
 </main>
@@ -191,7 +192,9 @@
   <div class="hud-row hud-campus"><span>Messes cleaned</span><b id="hudMess">0 / 0</b></div>
   <div class="hud-row hud-campus"><span>Lost items found</span><b id="hudFind">0 / 5</b></div>
   <div class="hud-finds hud-campus" id="hudFinds"></div>
-  <div class="hud-row hud-space"><span>Gates flown through</span><b id="hudRings">0 / 8</b></div>
+  <div class="hud-row hud-space hud-out"><span>Gates flown through</span><b id="hudRings">0 / 8</b></div>
+  <div class="hud-row hud-in"><span>In</span><b id="hudRoom">The hub</b></div>
+  <div class="hud-row hud-in"><span>Exhibits opened</span><b id="hudSeen">0 / 0</b></div>
   <div class="hud-row hud-space" hidden><span>Over</span><b id="hudOver"></b></div>
   <p class="hud-near hud-campus" id="hudNear" hidden>Something's nearby…</p>
   <p class="hud-alt" id="hudAlt" hidden></p>
@@ -203,6 +206,7 @@
     <button class="btn" type="button" data-go="math">Math</button>
     <button class="btn go-space locked" type="button" id="goSpace"><svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Space</button>
     <button class="btn" type="button" id="goCampus" hidden>Campus</button>
+    <button class="btn go-aboard" type="button" id="goAboard" hidden>Go aboard</button>
   </div>
 </aside>
 <section class="drive-ctl" aria-label="Drive controls">

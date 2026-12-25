@@ -57,7 +57,7 @@ function spaceBtnSync() {
   b.classList.toggle("locked", !spaceUnlocked); b.hidden = spaceOn;
   b.setAttribute("aria-label", spaceUnlocked ? "Go to space" : "Space (locked: hold Space for 10 seconds to unlock)");
   b.title = spaceUnlocked ? "" : "Locked: hold Space (or Fly) for 10 seconds outside";
-  document.getElementById("goCampus").hidden = !spaceOn;
+  document.getElementById("goCampus").hidden = document.getElementById("goAboard").hidden = !spaceOn; document.getElementById("goAboard").textContent = spaceOn && ABD.on ? "Outside" : "Go aboard";
 }
 function unlockSpace() { spaceUnlocked = true; try { localStorage.setItem(SPACE_KEY, "1"); } catch (e) { /* fine: unlocked for this visit */ } spaceBtnSync(); }
 function enterSpace() {
@@ -67,9 +67,10 @@ function enterSpace() {
     if (!spaceBuilt) await runWithLoader("Orbit", "Lifting off", spaceSteps()); else { arriveSpace(); await warmUp(); }
     if (!spaceBuilt) { worldBusy = false; if (spaceOn) closeSpace(); setupWorld(SPACE_RETURN); fade(false, 700); toast("Couldn't reach orbit. Check your connection and try again"); return; }   // (something didn't load)
     SP.p.set(0, -13, 22); SP.v.set(0, 9.5, -7); chaseSpace(0, true);
-    fade(false, 900, () => { worldBusy = false; toast("Welcome to orbit. Follow the lights through the eight gates"); }, "#000000");
+    fade(false, 900, () => { worldBusy = false; toast("Welcome to orbit. Fly through the gates, or into the lit hatch to go aboard"); }, "#000000");
   }, "#000000");
 }
+const spaceHint = () => COARSE ? "Stick to fly · hold Up or Down · drag elsewhere to look around" : "W A S D to fly · Space to rise · Shift to sink · drag to look · scroll to zoom";
 function arriveSpace() {
   world.visible = false; spaceWorld.visible = true; spaceOn = true; scene.fog = null; scene.environment = null; keepShadows(null);
   camera.near = 0.1; camera.far = 1600; camera.updateProjectionMatrix(); orbStart();
@@ -78,7 +79,7 @@ function arriveSpace() {
   SP.p.set(0, 1.5, 0); SP.v.set(0, 0, 0); SP.h = Math.PI / 2; SP.w = 0; SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; SP.rings = 0; SPX.near.forEach(n => { n.told = false; }); if (SPX.gatesReset) SPX.gatesReset();
   CAM.yaw = 0; CAM.pitch = 0.2; CAM.dist = 4.6;
   hudNearEl().hidden = true; hudAltEl.hidden = false; setSpaceHud(true); spaceHudSync();
-  hint.textContent = COARSE ? "Stick to fly · hold Up or Down · drag elsewhere to look around" : "W A S D to fly · Space to rise · Shift to sink · drag to look · scroll to zoom";
+  hint.textContent = spaceHint();
   spaceLight(0, true); updateSpace(0, 0); chaseSpace(0, true);
 }
 // back down to the campus, arriving high over the plaza and gliding in
@@ -91,10 +92,10 @@ function leaveSpace() {
 // tidy space away without changing what comes next (the campus, the lab or another building sets itself up)
 function closeSpace() {
   if (!spaceOn) return;
-  spaceOn = false; spaceWorld.visible = false; setSpaceHud(false);
+  leaveCabin(true); spaceOn = false; spaceWorld.visible = false; setSpaceHud(false);
 }
 const hudNearEl = () => document.getElementById("hudNear");
-function spaceHudSync() { const over = SP.over; document.getElementById("hudRings").textContent = `${SP.rings} / ${SPX.rings.length}`; document.getElementById("hudSum").textContent = `${SP.rings}/${SPX.rings.length} gates${over ? " · " + over : ""}`; const o = document.getElementById("hudOver"); o.textContent = over; o.parentElement.hidden = !over; }
+function spaceHudSync() { const over = SP.over; if (ABD.on) { document.getElementById("hudRoom").textContent = ABD_ROOMS[ABD.room]; document.getElementById("hudSeen").textContent = `${ABD.seen.size} / ${STI.tags.length}`; } document.getElementById("hudRings").textContent = `${SP.rings} / ${SPX.rings.length}`; document.getElementById("hudSum").textContent = ABD.on ? `${ABD_ROOMS[ABD.room]} · ${ABD.seen.size}/${STI.tags.length} seen` : `${SP.rings}/${SPX.rings.length} gates${over ? " · " + over : ""}`; const o = document.getElementById("hudOver"); o.textContent = over; o.parentElement.hidden = !over; }
 
 // is there anything between the camera and the Sun? (how near the line to it passes to each solid thing's middle)
 function sunBehind() {
@@ -109,6 +110,7 @@ function sunBehind() {
 const _f = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Vector3(), _spu = new THREE.Vector3();
 let spaceClock = 0;
 function updateSpace(dt, time) {
+  if (ABD.on) { updateAboard(dt, time); return; } dockCheck(dt); spaceTime = time;
   let thr = 0, str = 0;
   if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
   if (keys.KeyA || keys.ArrowLeft) str += 1; if (keys.KeyD || keys.ArrowRight) str -= 1;
