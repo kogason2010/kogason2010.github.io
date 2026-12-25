@@ -34,14 +34,16 @@ const SPACE_FILES = {};
 async function spaceData() {
   const [milky, stars] = await Promise.all([spPicture("milky-way.webp"), fetch("assets/space/stars.bin").then(r => { if (!r.ok) throw new Error("Could not load the stars"); return r.arrayBuffer(); }), overLoad()]); SPACE_FILES.milky = milky; SPACE_FILES.stars = stars;
 }
-// the steps of the loading card, the first time
+// the steps of the loading card, the first time. If one fails the rest are left, and the next try carries on from there
+let spaceStage = 0;
+const spaceStep = (n, f) => async at => { if (spaceStage !== n) return; await f(at); spaceStage = n + 1; };
 const spaceSteps = () => [
-  ["Fuelling up", async () => { await loadRoomScripts("space"); await spaceData(); }, 2],
-  ["Lighting 8,874 stars", () => { if (!LIB_NOISE.value) LIB_NOISE.value = lkNoiseTex(); SPU.uNoise.value = LIB_NOISE.value; orbStart(); const t = spTexture(SPACE_FILES.milky, { wrapS: THREE.RepeatWrapping }); SPU.uMilky.value = milkyWay(t); buildSpaceSky(spaceWorld, SPACE_FILES.stars); }],
-  ["Hanging the Earth", () => buildEarth(spaceWorld), 2],
-  ["Assembling the station", () => { buildStation(spaceWorld); }],
-  ["Setting out the gates", () => { buildGates(spaceWorld); buildRocks(spaceWorld); buildSpaceBot(); spaceBuilt = true; }],
-  ["Getting the view ready", at => { arriveSpace(); return warmUp(at); }, 3],
+  ["Fuelling up", spaceStep(0, async () => { await loadRoomScripts("space"); await spaceData(); }), 2],
+  ["Lighting 8,874 stars", spaceStep(1, () => { if (!LIB_NOISE.value) LIB_NOISE.value = lkNoiseTex(); SPU.uNoise.value = LIB_NOISE.value; orbStart(); const t = spTexture(SPACE_FILES.milky, { wrapS: THREE.RepeatWrapping }); SPU.uMilky.value = milkyWay(t); buildSpaceSky(spaceWorld, SPACE_FILES.stars); })],
+  ["Hanging the Earth", spaceStep(2, () => buildEarth(spaceWorld)), 2],
+  ["Assembling the station", spaceStep(3, () => { buildStation(spaceWorld); })],
+  ["Setting out the gates", spaceStep(4, () => { buildGates(spaceWorld); buildRocks(spaceWorld); buildSpaceBot(); spaceBuilt = true; })],
+  ["Getting the view ready", at => { if (!spaceBuilt) return; arriveSpace(); return warmUp(at); }, 3],
 ];
 function setSpaceHud(on) {
   hudEl.classList.toggle("space", on);
