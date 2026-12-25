@@ -57,6 +57,10 @@
 | The orbital lab, its solar wings and arm | `space/station.js` |
 | The eight gates, the lights between them, and meteors | `space/gates.js` |
 | The asteroid (made like Bennu) and the robot on a spacewalk | `space/rocks.js` |
+| Going aboard the station: the hatch, floating about, the camera, the tags and what they say | `space/aboard.js` |
+| The rooms inside: racks, hatches, the hub and the cupola | `space/inside.js` |
+| The exhibits: instruments, the quadrupole, the GC oven, the spectrometer, what's floating about | `space/exhibits.js` |
+| What the inside is made of, and its lamps | `space/cabin.js` |
 | Sunlight, earthshine and floodlights on all of those; the camera's exposure | `space/light.js` |
 | Glow and the Sun in the lens (High and Medium) | `space/finish.js` |
 | The maps and the star list | `assets/space/` (where they're from: `assets/CREDITS.md`) |

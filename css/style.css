@@ -104,6 +104,7 @@ body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer
 
 #labels, #stnTags { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 #stnTags[hidden] { display: none; }
+@media (max-width: 760px) { body.world-mode.sheet-open :is(.joy, .boost, .minimap) { display: none; } }
 #stnTags .hot.seen::before { background: var(--line); box-shadow: none; }
 .bot-tip { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; padding: 8px 11px 9px; border-radius: 12px;
   background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 6px 22px rgba(0,0,0,.14);
