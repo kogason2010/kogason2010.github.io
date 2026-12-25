@@ -29,7 +29,7 @@ if (SPACEFIN.ok) {
     u.tC.value = main.texture; u.uCut.value = cut; u.uDir.value.set(4 / W, 0); draw(spread, g4a); u.tC.value = g4a.texture; u.uCut.value = 0; u.uDir.value.set(0, 4 / H); draw(spread, g4b); u.tC.value = g4b.texture; u.uDir.value.set(16 / W, 0); draw(spread, g16a); u.tC.value = g16a.texture; u.uDir.value.set(0, 16 / H); draw(spread, g16b);
     // the Sun in the lens, unless something's in front of it
     const f = last.uniforms; at.copy(ORB.sun).multiplyScalar(500).add(camera.position).project(camera); const inView = at.z < 1 && Math.abs(at.x) < 1.25 && Math.abs(at.y) < 1.25; f.uSunAt.value.set(at.x / 2 + 0.5, at.y / 2 + 0.5); f.uAspect.value.set(W / H, 1);
-    f.uSunC.value.copy(SPX.sunNow); f.uFlare.value = inView && !(SPX.sunHid && SPX.sunHid()) ? THREE.MathUtils.smoothstep(1.25 - Math.max(Math.abs(at.x), Math.abs(at.y)), 0, 0.35) / SPACEFIN.expo * 0.55 : 0; f.uExposure.value = SPACEFIN.expo; draw(last, null); renderer.info.autoReset = true;
+    f.uSunC.value.copy(SPX.sunNow); f.uFlare.value = inView ? SPX.clear * THREE.MathUtils.smoothstep(1.25 - Math.max(Math.abs(at.x), Math.abs(at.y)), 0, 0.35) / SPACEFIN.expo * 0.55 : 0; f.uExposure.value = SPACEFIN.expo; draw(last, null); renderer.info.autoReset = true;
   };
 }
 function drawSpace() {

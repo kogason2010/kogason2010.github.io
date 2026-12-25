@@ -56,6 +56,7 @@ const SECTIONS = {
     title: "How the lab is made",
     html: `
       <p>Everything here is drawn in code with Three.js. No model files are loaded, so the whole lab ships as one page.</p>
+      <div class="row"><span class="k">Seen from space</span><span class="v">The Earth is NASA's Blue Marble, with Natural Earth coastlines and clouds, and city lights by Solar System Scope (CC BY 4.0). The 8,874 stars are from the XHIP catalogue, each in its real place</span></div>
       <div class="row"><span class="k">Particles</span><span class="v">The lab's surfaces are sampled into a point cloud, then a custom shader morphs every point into a ball-and-stick caffeine molecule</span></div>
       <div class="row"><span class="k">Interaction</span><span class="v">Points near your cursor's ray are pushed aside on the GPU</span></div>
       <div class="row"><span class="k">More particles</span><span class="v">A CPU-driven system shows vapor rising through the still in the fume hood</span></div>

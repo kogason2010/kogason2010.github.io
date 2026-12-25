@@ -12,9 +12,9 @@ const SPACE_KEY = "kogason-space-unlocked";
 let spaceUnlocked = false;
 try { spaceUnlocked = localStorage.getItem(SPACE_KEY) === "1"; } catch (e) { /* storage blocked: stays locked this visit */ }
 const EARTH = { c: new THREE.Vector3(0, -1085, 0), R: 1000 };   // (js/space/orbit.js says why)
-const SP = { p: new THREE.Vector3(), v: new THREE.Vector3(), h: Math.PI / 2, w: 0, roll: 0, pitch: 0, rings: 0, warnT: 0, night: false };
+const SP = { p: new THREE.Vector3(), v: new THREE.Vector3(), h: Math.PI / 2, w: 0, roll: 0, pitch: 0, rings: 0, warnT: 0, night: false, over: "" };
 // what the other files put here. tick: called every frame; solid: things to bump into, { a, b, r }: a rod from a to b, r thick
-const SPX = { bot: null, jet: null, back: null, brush: null, turret: null, rings: [], tick: [], solid: [], near: [], trail: null, trailPts: [] };
+const SPX = { bot: null, jet: null, back: null, brush: null, turret: null, rings: [], tick: [], solid: [], near: [], trail: null, trailPts: [], clear: 1 };
 
 /* ---------- the robot, and the ribbon it leaves behind ---------- */
 function buildSpaceBot() {
@@ -37,7 +37,7 @@ async function spaceData() {
 // the steps of the loading card, the first time
 const spaceSteps = () => [
   ["Fuelling up", async () => { await loadRoomScripts("space"); await spaceData(); }, 2],
-  ["Lighting 8,874 stars", () => { if (!LIB_NOISE.value) LIB_NOISE.value = lkNoiseTex(); SPU.uNoise.value = LIB_NOISE.value; orbStart(); const t = spTexture(SPACE_FILES.milky, { wrapS: THREE.RepeatWrapping }); SPU.uMilky.value = milkyWay(t); buildSky(spaceWorld, SPACE_FILES.stars); }],
+  ["Lighting 8,874 stars", () => { if (!LIB_NOISE.value) LIB_NOISE.value = lkNoiseTex(); SPU.uNoise.value = LIB_NOISE.value; orbStart(); const t = spTexture(SPACE_FILES.milky, { wrapS: THREE.RepeatWrapping }); SPU.uMilky.value = milkyWay(t); buildSpaceSky(spaceWorld, SPACE_FILES.stars); }],
   ["Hanging the Earth", () => buildEarth(spaceWorld), 2],
   ["Assembling the station", () => { buildStation(spaceWorld); }],
   ["Setting out the gates", () => { buildGates(spaceWorld); buildRocks(spaceWorld); buildSpaceBot(); spaceBuilt = true; }],
@@ -47,7 +47,7 @@ function setSpaceHud(on) {
   hudEl.classList.toggle("space", on);
   document.getElementById("hudEyebrow").textContent = on ? "Low Earth orbit" : "Campus · drive mode";
   document.getElementById("hudTitle").textContent = on ? "Out of this world" : "Out for a spin";
-  mmEl.hidden = on || !worldOn; flyEl.textContent = on ? "Up" : "Fly"; boostEl.textContent = on ? "Down" : "Boost";
+  if (!on) hudSync(); mmEl.hidden = on || !worldOn; flyEl.textContent = on ? "Up" : "Fly"; boostEl.textContent = on ? "Down" : "Boost";
   spaceBtnSync();
 }
 function spaceBtnSync() {
@@ -92,10 +92,19 @@ function closeSpace() {
   spaceOn = false; spaceWorld.visible = false; setSpaceHud(false);
 }
 const hudNearEl = () => document.getElementById("hudNear");
-function spaceHudSync() { document.getElementById("hudRings").textContent = `${SP.rings} / ${SPX.rings.length}`; }
+function spaceHudSync() { const over = SP.over; document.getElementById("hudRings").textContent = `${SP.rings} / ${SPX.rings.length}`; document.getElementById("hudSum").textContent = `${SP.rings}/${SPX.rings.length} gates${over ? " · " + over : ""}`; const o = document.getElementById("hudOver"); o.textContent = over; o.parentElement.hidden = !over; }
+
+// is there anything between the camera and the Sun? (how near the line to it passes to each solid thing's middle)
+function sunBehind() {
+  const O = camera.position, D = ORB.sun;
+  return SPX.solid.some(s => {
+    _spu.copy(s.b).sub(s.a); _q.copy(O).sub(s.a); const b = D.dot(_spu), c = _spu.lengthSq(), d = D.dot(_q), e = _spu.dot(_q), den = c - b * b, t = den > 1e-6 ? Math.max(0, Math.min(1, (e - b * d) / den)) : 0;
+    _q.copy(s.a).addScaledVector(_spu, t).sub(O); const along = _q.dot(D); return along > 0 && _q.lengthSq() - along * along < s.r * s.r * 0.8;
+  });
+}
 
 /* ---------- flying ---------- */
-const _f = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3();
+const _f = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Vector3(), _spu = new THREE.Vector3();
 let spaceClock = 0;
 function updateSpace(dt, time) {
   let thr = 0, str = 0;
@@ -114,7 +123,7 @@ function updateSpace(dt, time) {
   if (far > 260) { SP.v.addScaledVector(SP.p, -dt * (far - 260) * 0.02); lost = 1; } if (SP.p.y < -32) { SP.v.y += dt * (-32 - SP.p.y) * 3; lost = 2; }
   SP.warnT -= dt; if (lost && SP.warnT <= 0) { toast(lost === 1 ? "Drifting too far. Turning you back toward the station" : "Low enough. You'd start to feel the air"); SP.warnT = 6; }
   for (const s of SPX.solid) {
-    const ab = _u.copy(s.b).sub(s.a), k = Math.max(0, Math.min(1, _q.copy(SP.p).sub(s.a).dot(ab) / Math.max(1e-6, ab.lengthSq()))), d = _q.copy(SP.p).sub(s.a).addScaledVector(ab, -k), L = d.length(), r = s.r + 0.32;
+    const ab = _spu.copy(s.b).sub(s.a), k = Math.max(0, Math.min(1, _q.copy(SP.p).sub(s.a).dot(ab) / Math.max(1e-6, ab.lengthSq()))), d = _q.copy(SP.p).sub(s.a).addScaledVector(ab, -k), L = d.length(), r = s.r + 0.32;
     if (L < r && L > 1e-4) { SP.p.addScaledVector(d, r / L - 1); d.divideScalar(L); const into = -Math.min(0, SP.v.dot(d)); SP.v.addScaledVector(d, into * 1.3); if (into > 1) camShake = Math.max(camShake, 0.12); }
   }
 
@@ -133,9 +142,9 @@ function updateSpace(dt, time) {
   for (let i = 0; i < SPX.trailN; i++) {
     const p = tp[Math.min(i, tp.length - 1)] || SP.p, nx = tp[Math.min(i + 1, tp.length - 1)] || p;
     const dir = _q.copy(p).sub(nx); if (dir.lengthSq() < 1e-6) dir.copy(_f);
-    const side = dir.cross(_u.copy(cd).sub(p)).normalize(), k = i < tp.length ? 1 - i / SPX.trailN : 0, w = 0.05 * k + 0.008;
+    const side = dir.cross(_spu.copy(cd).sub(p)).normalize(), k = i < tp.length ? 1 - i / SPX.trailN : 0, w = 0.030 * k + 0.005;
     pa.setXYZ(i * 2, p.x + side.x * w, p.y + side.y * w, p.z + side.z * w); pa.setXYZ(i * 2 + 1, p.x - side.x * w, p.y - side.y * w, p.z - side.z * w);
-    const sp = Math.min(1, SP.v.length() / 10), near = Math.min(1, Math.max(0, (p.distanceTo(cd) - 2.5) / 3)), b = k * k * (0.2 + 0.8 * sp) * near * Math.max(0, 1 - p.distanceTo(SP.p) / 9) / SPACEFIN.expo * 0.6;
+    const sp = Math.min(1, SP.v.length() / 10), near = Math.min(1, Math.max(0, (p.distanceTo(cd) - 2.5) / 3)), b = k * k * (0.2 + 0.8 * sp) * near * Math.max(0, 1 - p.distanceTo(SP.p) / 9) * (SPACEFIN.ok ? 0.26 / SPACEFIN.expo : 0.22);
     ca.setXYZ(i * 2, 0.30 * b, 0.95 * b, 0.86 * b); ca.setXYZ(i * 2 + 1, 0.30 * b, 0.95 * b, 0.86 * b);
   }
   pa.needsUpdate = ca.needsUpdate = true;
@@ -143,20 +152,20 @@ function updateSpace(dt, time) {
   // the orbit, and the light switch: off hurries you round to the night side, on to the next morning
   if (night !== SP.night) { SP.night = night; orbSwitch(night); toast(night ? "Round to the night side" : "Round to the morning side"); }
   orbMove(dt); SPU.uTime.value = time; spaceLight(dt); hemi.intensity = fill.intensity = 0;
-  SPX.tick.forEach(f => f(dt, time));
+  SPX.tick.forEach(f => f(dt, time)); SPX.clear += ((sunBehind() ? 0 : 1) - SPX.clear) * Math.min(1, dt * 14);
   // the Sun's shadows, for the part of the scene you're in
   const at = _q.copy(SP.p); if (SPX.shadeAt) SPX.shadeAt(at); sun.target.position.copy(at); sun.position.copy(at).addScaledVector(ORB.sun, 130);
   chaseSpace(dt, false);
   // something to say about what you're near, once each
   for (const n of SPX.near) if (!n.told && SP.warnT <= 0 && SP.p.distanceTo(n.c) < n.r) { n.told = true; toast(n.say); SP.warnT = 5; }
-  spaceClock -= dt; if (spaceClock <= 0) { spaceClock = 0.5; const over = overName(ORB.lat, ORB.lon); hudAltEl.textContent = `${ORB.speed.toFixed(1)} km/s · ${Math.round((SP.p.distanceTo(EARTH.c) - EARTH.R) * ORB.KM)} km up`; const o = document.getElementById("hudOver"); o.parentElement.hidden = !over; o.textContent = over ? over[0].toUpperCase() + over.slice(1) : ""; }
+  spaceClock -= dt; if (spaceClock <= 0) { spaceClock = 0.5; const over = overName(ORB.lat, ORB.lon); hudAltEl.textContent = `${ORB.speed.toFixed(1)} km/s · ${Math.round(ORB.H * ORB.KM)} km up`; SP.over = over ? over[0].toUpperCase() + over.slice(1) : ""; spaceHudSync(); }
   adaptResolution();
 }
 // chase camera in 3D: behind and a little above, drag to look round, scroll to zoom
 function chaseSpace(dt, snap) {
   const yaw = SP.h + CAM.yaw, cp = Math.cos(CAM.pitch), dist = CAM.dist + 1.5;
   const want = _q.set(-Math.cos(yaw) * cp, Math.sin(CAM.pitch), Math.sin(yaw) * cp).multiplyScalar(dist).add(SP.p).add(_t.set(0, 0.4, 0));
-  const look = _u.set(Math.cos(SP.h) * 1.4, 0.3, -Math.sin(SP.h) * 1.4).add(SP.p);
+  const look = _spu.set(Math.cos(SP.h) * 1.4, 0.3, -Math.sin(SP.h) * 1.4).add(SP.p);
   camera.position.lerp(want, snap ? 1 : 1 - Math.exp(-dt * 5)); CAM.look.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 8));
   if (camShake > 0) { camShake -= dt; camera.position.x += (Math.random() - 0.5) * camShake * 0.25; camera.position.y += (Math.random() - 0.5) * camShake * 0.25; }
   camera.lookAt(CAM.look);

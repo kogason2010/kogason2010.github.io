@@ -75,8 +75,7 @@ function milkyWay(map) {
 }
 
 /* ---------- putting it together ---------- */
-const SP_AIR_PLACE = "";   // (the Earth's air dims and reddens what's behind it: js/space/earth.js draws over this)
-function buildSky(parent, stars) {
+function buildSpaceSky(parent, stars) {
   SPU.uFace.value = moonFace();
   const far = new THREE.PlaneGeometry(2, 2), size = 4;
   const back = SPX.sky = new THREE.Mesh(far, new THREE.ShaderMaterial({ transparent: true, blending: THREE.NoBlending, depthWrite: false, toneMapped: false, uniforms: { ...SPU, uView: spView }, vertexShader: SP_FAR, fragmentShader: `

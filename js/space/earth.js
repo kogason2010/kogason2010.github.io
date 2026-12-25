@@ -1,4 +1,4 @@
-/* js/space/earth.js — The Earth, as it looks from 541 km up. It isn't a ball made of triangles: for every pixel the line of
+/* js/space/earth.js — The Earth, as it looks from 542 km up. It isn't a ball made of triangles: for every pixel the line of
    sight is followed down through the air to the ground, so the horizon is smooth and the air glows as real air does.
    Real: the land's colours (NASA's Blue Marble), the coastlines (Natural Earth, kept as distances to the shore so that they
    stay sharp close up), the city lights, the shapes of the clouds, the thickness of the air and what it does to light, the
@@ -61,6 +61,7 @@ function earthShader() {
     return (vec3(0.12, 1.0, 0.36) * low * pleat + vec3(0.95, 0.10, 0.22) * high * 0.30 + vec3(0.45, 0.20, 0.95) * smoothstep(1.2, 0.0, abs(h - base)) * 0.18) * (fold + 0.10) * ring * smoothstep(0.02, -0.16, dot(p, uSun) / (h + R));
   }` : ""}
   void main() {
+    float dim = sqrt(2.3 / clamp(uExpo, 0.6, 2.3));   // what's faint is helped along while the Sun is still on the station, and the picture's darker for it
     vec3 rd = normalize(vDir), ro = cameraPosition - uCentre; float r0 = length(ro), b = dot(ro, rd); vec3 foot = ro - rd * b; float miss = length(foot), mu0 = dot(rd, uSun);
     if (miss > R + 44.0 || (b > 0.0 && r0 > R + 44.0)) discard;   // clear of the air, and the lights in it
     float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), px = max(length(fwidth(rd)) * 0.72 * abs(b), 0.004), solid = clamp(0.5 - (miss - R) / px, 0.0, 1.0);
@@ -91,8 +92,8 @@ function earthShader() {
         float l = PIC(uData, uv + ((B.rg - 0.5) * 0.0010 + (C.gr - 0.5) * 0.0008) * nearB).g, halo = ${G2 ? "textureLod(uData, uv, 3.2).g" : "l"}, dens = smoothstep(0.06, 0.95, l), tw = clamp((mix(0.5, B.b, nearB) * 0.25 + C.b * 0.35 + F.r * 0.40 - 0.5) * 3.6 + 0.5, 0.0, 1.0);
         float spots = smoothstep(1.02 - dens * 0.95, 1.30 - dens * 0.80, tw), roads = smoothstep(0.045, 0.0, abs(C.r - 0.5)) * 0.55 * step(0.001, abs(C.r - 0.5)) + smoothstep(0.022, 0.0, abs(B.r - 0.5)) * 0.8 * step(0.0005, abs(B.r - 0.5));
         float lit = mix(dens * (0.35 + dens), dens * (0.10 + 0.25 * dens) + (0.3 + 0.7 * dens) * sqrt(dens) * (spots * 1.7 + roads * nearB), nearA); lamps = mix(vec3(1.0, 0.47, 0.14), vec3(1.0, 0.83, 0.58), clamp(dens * 0.75 + spots * 0.45 - 0.15, 0.0, 1.0)) * lit * 0.62 * (1.0 - 0.90 * c);
-        lamps = (lamps + vec3(1.0, 0.52, 0.20) * halo * halo * (0.10 + 0.35 * c)) * dusk;
-        float full = 0.5 - 0.5 * dot(uSun, uMoon), moon = max(0.0, dot(N, uMoon)) * full * full * 0.11 * dusk; ground += mix(sea * 1.4 + 0.004, land * 0.8, isLand) * vec3(0.55, 0.72, 1.0) * moon; white += vec3(0.50, 0.66, 1.0) * moon * puff * (0.45 + 0.5 * c) * (0.55 + 0.6 * relief * 0.5);
+        lamps = (lamps + vec3(1.0, 0.52, 0.20) * halo * halo * (0.10 + 0.35 * c)) * dusk * dim;
+        float full = 0.5 - 0.5 * dot(uSun, uMoon), moon = max(0.0, dot(N, uMoon)) * full * full * 0.075 * dusk * dim; ground += mix(sea * 1.4 + 0.004, land * 0.8, isLand) * vec3(0.55, 0.72, 1.0) * moon; white += vec3(0.50, 0.66, 1.0) * moon * puff * (0.45 + 0.5 * c) * (0.55 + 0.6 * relief * 0.5);
         vec2 q = uv * vec2(96.0, 48.0), id = floor(q); float when = uTime * 0.9 + h21(id) * 40.0, k = floor(when), hit = step(0.93, h21(id + k * 1.7)), t = fract(when), zap = hit * (exp(-t * 14.0) + 0.7 * exp(-abs(t - 0.22) * 30.0)); vec2 o = q - id - 0.25 - 0.5 * vec2(h21(id + 3.1), h21(id + 8.7)); o.x *= max(0.3, sqrt(1.0 - g.z * g.z)) ;
         white += vec3(0.62, 0.72, 1.0) * zap * exp(-dot(o, o) * 60.0) * smoothstep(0.35, 0.8, c) * smoothstep(0.72, 0.3, abs(g.z)) * dusk * 2.2 * (0.4 + 1.2 * B.r); }
       col = mix(ground + lamps * (1.0 - c * 0.2), white, clamp(c * 0.97, 0.0, 1.0)) + lamps * c * 0.12;
@@ -114,11 +115,11 @@ function earthShader() {
       through = exp(-tau * hazy);
     }
     // the airglow: a thin green shell of oxygen 95 km up, with a fainter amber one of sodium just under it
-    vec3 low3 = normalize(foot); float dark = smoothstep(0.02, -0.22, dot(b < 0.0 ? low3 : normalize(ro), uSun)), hh = miss - R; if (b < 0.0) { float edge = exp(-sq((hh - 14.4) / 0.85)), fill = hh < 14.4 ? 0.30 / sqrt(1.0 + (14.4 - hh) * 0.55) : 0.0; glow += (vec3(0.16, 0.62, 0.26) * (edge + fill * 0.55) + vec3(0.45, 0.24, 0.08) * (exp(-sq((hh - 12.9) / 0.9)) * 0.6 + fill * 0.2)) * dark * 0.020 * (hh < 0.0 ? 0.30 : 1.0); }
+    vec3 low3 = normalize(foot); float dark = smoothstep(0.02, -0.22, dot(b < 0.0 ? low3 : normalize(ro), uSun)), hh = miss - R; if (b < 0.0) { float edge = exp(-sq((hh - 14.4) / 0.85)), fill = hh < 14.4 ? 0.30 / sqrt(1.0 + (14.4 - hh) * 0.55) : 0.0; glow += (vec3(0.16, 0.62, 0.26) * (edge + fill * 0.55) + vec3(0.45, 0.24, 0.08) * (exp(-sq((hh - 12.9) / 0.9)) * 0.6 + fill * 0.2)) * dark * dim * 0.020 * (hh < 0.0 ? 0.30 : 1.0); }
     ${curtains ? `if (uAurora > 0.0 && b < 0.0) {
       float hi = sqrt(max(0.0, (R + 44.0 - miss) * (R + 44.0 + miss))), lo = miss < R + 14.5 ? sqrt((R + 14.5 - miss) * (R + 14.5 + miss)) : 0.0; vec3 s = vec3(0.0); float d = (hi - lo) / float(${curtains / 2}), j = 0.25 + 0.5 * dith;
       for (int i = 0; i < ${curtains / 2}; i ++) { float t = lo + (float(i) + j) * d; s += lightsAt(ro + rd * max(0.0, -b - t)); if (miss > R) s += lightsAt(ro + rd * (-b + t)); }
-      glow += s * d * 0.011 * uAurora; }` : ""}
+      glow += s * d * 0.011 * uAurora * dim; }` : ""}
     col = mix(vec3(0.0), col * through, solid) + glow; float seen = (1.0 - solid) * dot(through, vec3(0.3, 0.5, 0.2));
     if (uDirect > 0.5) seen *= 1.0 - smoothstep(0.0, 0.6, dot(glow, vec3(0.3))); gl_FragColor = spOut(col, seen);
   }`;

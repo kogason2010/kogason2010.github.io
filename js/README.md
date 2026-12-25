@@ -50,7 +50,16 @@
 | Day/night outside, the sun's shadow patch, adaptive resolution | `campus/atmosphere.js` |
 | Drawing only what's in view, and simpler shapes further off | `campus/cull.js` (the lawn's part is in `campus/grass.js`) |
 | Driving and flying, camera, HUD, minimap, going in and out | `campus/drive.js` |
-| **Space** (hold Space for 10 s outside): Earth, Moon, rings, satellite, asteroids, free flight | `space/space.js` |
+| **Space** (hold Space for 10 s outside): arriving, flying, the camera, the panel, the way back | `space/space.js` |
+| Its orbit (real height, speed and tilt, ten times too fast), where the Sun and Moon are today, and what's underneath | `space/orbit.js` |
+| Its stars, Milky Way, Sun and Moon | `space/sky.js` |
+| The Earth: land, sea, clouds, city lights, air, airglow, northern lights | `space/earth.js` |
+| The orbital lab, its solar wings and arm | `space/station.js` |
+| The eight gates, the lights between them, and meteors | `space/gates.js` |
+| The asteroid (made like Bennu) and the robot on a spacewalk | `space/rocks.js` |
+| Sunlight, earthshine and floodlights on all of those; the camera's exposure | `space/light.js` |
+| Glow and the Sun in the lens (High and Medium) | `space/finish.js` |
+| The maps and the star list | `assets/space/` (where they're from: `assets/CREDITS.md`) |
 | Intro panel folding away | `ui/intro.js` |
 | The Places menu and travelling between rooms | `ui/places-menu.js` |
 | **Guided tour**: its stops and captions (`TOUR_STOPS`), the caption card and letterbox | `ui/tour.js` |

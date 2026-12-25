@@ -1,7 +1,7 @@
 /* js/space/orbit.js — Where everything is. The robot and the station go round the Earth together, so in this scene they stay
    put, with the Earth always below, and it's the ground, the Sun, the Moon and the stars that turn. One unit is one metre
    near the station. For the Earth it's 6.371 km: the planet is a ball 1,000 units in radius, 85 units down, which looks
-   exactly as the real one does from 541 km up.
+   exactly as the real one does from 542 km up.
    The Sun and the Moon are where they really are today, so the Moon shows today's phase. The orbit is tilted 51.6°, as the
    International Space Station's is, and takes the 95 minutes it really would, played ten times as fast.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */

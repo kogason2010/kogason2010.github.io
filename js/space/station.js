@@ -22,7 +22,7 @@ const SP_KIND = {
   foil: `vec4 a = texture2D(uNoise, q * 0.9), b = texture2D(uNoise, q * 2.7 + 0.2); col = vec3(0.86, 0.56, 0.19) * (0.8 + 0.4 * a.g); metal = 0.92; rough = 0.24 + 0.2 * b.b; high = 0.055 * abs(a.r - 0.5) + 0.018 * abs(b.g - 0.5);`,
   // solar cells on one side of the wing, amber film on the other
   cells: `vec2 c = q / 0.17, f = abs(fract(c) - 0.5); float line = smoothstep(0.5 - max(0.035, fw * 5.0), 0.5, max(f.x, f.y)) * min(1.0, 0.012 / max(fw, 0.001) + 0.25), fold = smoothstep(0.03 + fw, 0.0, abs(fract(q.y / 1.02) - 0.5) * 1.02), t = sh1(floor(c)); high = 0.0;
-    if (gl_FrontFacing) { col = mix(vec3(0.010, 0.014, 0.050), vec3(0.030, 0.014, 0.060), t) * (0.8 + 0.5 * texture2D(uNoise, q * 0.1).r); col = mix(col, vec3(0.34, 0.33, 0.32), line * 0.55); col = mix(col, vec3(0.42, 0.26, 0.08), fold * 0.8); metal = 0.35; rough = 0.24 + 0.1 * t; }
+    if (gl_FrontFacing) { col = mix(vec3(0.010, 0.014, 0.050), vec3(0.030, 0.014, 0.060), t) * (0.8 + 0.5 * texture2D(uNoise, q * 0.1).r); col = mix(col, vec3(0.34, 0.33, 0.32), line * 0.55); col = mix(col, vec3(0.42, 0.26, 0.08), fold * 0.8); metal = 0.12; rough = 0.40 + 0.14 * t; }
     else { col = vec3(0.62, 0.30, 0.075) * (0.75 + 0.3 * t) * (1.0 - 0.45 * line) * (1.0 - 0.3 * fold); metal = 0.1; rough = 0.45; glow = vec3(0.62, 0.24, 0.03) * uSunHere * 0.055 * (1.0 - 0.7 * line); }`,
   // white radiator panels, finely ribbed
   ribs: `vec2 p = q / vec2(3.1, 1.5), e = (0.5 - abs(fract(p) - 0.5)) * vec2(3.1, 1.5); float d = min(e.x, e.y), rib = abs(fract(q.x / 0.13) - 0.5) * 2.0; col = vec3(0.84, 0.85, 0.86) * (0.93 + 0.1 * sh1(floor(p))) * (1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.03 + fw, d))); rough = 0.38; high = 0.012 * rib * smoothstep(0.10, 0.02, fw);`,
