@@ -18,7 +18,7 @@ if (SPACEFIN.ok) {
     void main() {
       vec3 c = texture2D(tC, vUv).rgb; c += texture2D(tG1, vUv).rgb * 0.13 + texture2D(tG2, vUv).rgb * 0.11;
       if (uFlare > 0.0) { vec2 q = (vUv - uSunAt) * uAspect; float r = length(q), a = atan(q.y, q.x), rays = pow(abs(cos(a * 3.0 + 0.35)), 90.0) * 0.6 + pow(abs(cos(a * 3.0 + 0.9)), 260.0) * 0.4 + pow(abs(sin(a * 11.0)), 24.0) * 0.05;
-        c += uSunC * uFlare * (rays * 0.12 / (0.05 + r * 9.0) * exp(-r * 3.2) + 0.010 * exp(-pow((r - 0.42) / 0.02, 2.0)) * vec3(0.6, 0.8, 1.0));
+        c += uSunC * uFlare * (rays * 0.12 / (0.05 + r * 9.0) * exp(-r * 3.2) + 0.010 * exp(-((r - 0.42) * (r - 0.42) / 0.0004)) * vec3(0.6, 0.8, 1.0));
         c += uSunC * uFlare * (vec3(0.25, 0.5, 1.0) * ghost(vUv, -0.35, 0.030) * 0.030 + vec3(0.3, 1.0, 0.6) * ghost(vUv, -0.62, 0.055) * 0.012 + vec3(1.0, 0.45, 0.2) * ghost(vUv, 0.45, 0.018) * 0.030 + vec3(0.6, 0.4, 1.0) * ghost(vUv, -1.05, 0.10) * 0.007); }
       vec2 v = vUv - 0.5; c *= 1.0 - 0.36 * dot(v, v); c = lookFinish(c, uExposure); c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0);
     }`, { tC: val(main.texture), tG1: val(g4b.texture), tG2: val(g16b.texture), uSunAt: val(new THREE.Vector2()), uAspect: val(new THREE.Vector2(1, 1)), uSunC: val(new THREE.Color()), uFlare: val(0), uExposure: val(1) });

@@ -38,6 +38,7 @@ function earthShader() {
   varying vec3 vDir; uniform vec3 uSun, uMoon, uCentre; uniform mat3 uGround; uniform float uTime, uDay, uAurora; uniform sampler2D uLand, uData, uNoise; ${SP_OUT} ${AIR_GLSL}
   #define PI 3.14159265
   ${G2 ? "#define PIC(t, u) textureGrad(t, u, gx, gy)" : "#define PIC(t, u) texture2D(t, u)"}
+  float sq(float x) { return x * x; }
   float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   vec3 w3; vec4 rough3(vec3 p, float s) { p *= s; return texture2D(uNoise, p.yz) * w3.x + texture2D(uNoise, p.zx + 0.37) * w3.y + texture2D(uNoise, p.xy + 0.71) * w3.z; }
   vec2 mapAt(vec3 g) { return vec2(atan(g.y, g.x) / (2.0 * PI) + 0.5, asin(clamp(g.z, -1.0, 1.0)) / PI + 0.5); }
@@ -54,8 +55,8 @@ function earthShader() {
   vec3 lightsAt(vec3 p) {
     float h = length(p) - R; vec3 g = uGround * (p / (h + R)); const vec3 MP = ${v3([Math.cos(pole[0]) * Math.cos(pole[1]), Math.cos(pole[0]) * Math.sin(pole[1]), Math.sin(pole[0])])};
     float s = dot(g, MP), l = asin(clamp(abs(s), 0.0, 1.0)) * 57.29578; if (l < 58.0 || l > 78.0) return vec3(0.0); vec3 e = normalize(cross(vec3(0.0, 0.0, 1.0), MP)), f = cross(MP, e); vec2 q = vec2(dot(g, e), dot(g, f));
-    vec2 w = texture2D(uNoise, q * 1.1 + uTime * 0.0011).rg - 0.5; float ring = exp(-pow((l - 66.5 - w.x * 7.0) / 2.6, 2.0)); vec4 n = texture2D(uNoise, q * 2.3 + w * 0.35 + vec2(uTime * 0.0016, 0.0));
-    float fold = exp(-pow((n.r - 0.5) * 26.0, 2.0)) + 0.6 * exp(-pow((n.g - 0.46) * 30.0, 2.0)), pleat = 0.45 + 1.1 * texture2D(uNoise, q * 23.0 + w).b; float base = 15.2 + n.g * 2.0;
+    vec2 w = texture2D(uNoise, q * 1.1 + uTime * 0.0011).rg - 0.5; float ring = exp(-sq((l - 66.5 - w.x * 7.0) / 2.6)); vec4 n = texture2D(uNoise, q * 2.3 + w * 0.35 + vec2(uTime * 0.0016, 0.0));
+    float fold = exp(-sq((n.r - 0.5) * 26.0)) + 0.6 * exp(-sq((n.g - 0.46) * 30.0)), pleat = 0.45 + 1.1 * texture2D(uNoise, q * 23.0 + w).b; float base = 15.2 + n.g * 2.0;
     float low = smoothstep(base - 0.4, base + 0.7, h) * exp(-max(0.0, h - base) / 4.6), high = smoothstep(base + 2.0, base + 9.0, h) * exp(-max(0.0, h - base - 6.0) / 9.0);
     return (vec3(0.12, 1.0, 0.36) * low * pleat + vec3(0.95, 0.10, 0.22) * high * 0.30 + vec3(0.45, 0.20, 0.95) * smoothstep(1.2, 0.0, abs(h - base)) * 0.18) * (fold + 0.10) * ring * smoothstep(0.02, -0.16, dot(p, uSun) / (h + R));
   }` : ""}
@@ -68,27 +69,30 @@ function earthShader() {
     /* ---- the ground, the sea and the clouds ---- */
     if (solid > 0.0) {
       vec3 P = ro + rd * tG, N = normalize(P), g = uGround * N; vec2 uv = mapAt(g); gx = dFdx(uv); gy = dFdy(uv); gx.x -= floor(gx.x + 0.5); gy.x -= floor(gy.x + 0.5); gx = clamp(gx, -0.02, 0.02); gy = clamp(gy, -0.02, 0.02);
-      w3 = pow(abs(g), vec3(6.0)); w3 /= w3.x + w3.y + w3.z; float foot_ = px / max(0.06, -dot(rd, N)), nearA = smoothstep(6.0, 0.6, foot_), nearB = smoothstep(0.9, 0.08, foot_);   // how many units a pixel covers: no finer detail than that
-      vec4 A = mix(vec4(0.5), rough3(g, 11.0), nearA), B = mix(vec4(0.5), rough3(g, 83.0), nearB), F = mix(vec4(0.5), rough3(g, 610.0), smoothstep(0.16, 0.015, foot_));
-      vec4 data = PIC(uData, uv + (B.rg - 0.5) * 0.00025); vec3 pic = PIC(uLand, uv + (B.gr - 0.5) * 0.00035 * nearB).rgb, land = pic; ${G2 ? "land = clamp(land + (land - textureGrad(uLand, uv, max(abs(gx), vec2(0.0007)) * 3.0, max(abs(gy), vec2(0.0007)) * 3.0).rgb) * 1.1, 0.0, 1.0);" : ""} land *= land * (0.6 + 0.4 * land);   // (roughly undoing the screen's gamma)
+      w3 = pow(abs(g), vec3(6.0)); w3 /= w3.x + w3.y + w3.z; float foot_ = max(length(fwidth(rd)) * 0.72 * tG, 0.002) / max(0.06, -dot(rd, N)), nearA = smoothstep(6.0, 0.6, foot_), nearB = smoothstep(2.4, 0.25, foot_);   // how many units a pixel covers: no finer detail than that
+      vec4 A = mix(vec4(0.5), rough3(g, 11.0), nearA), B = mix(vec4(0.5), rough3(g, 83.0), nearB), C = mix(vec4(0.5), rough3(g, 233.0), smoothstep(1.2, 0.10, foot_)), F = mix(vec4(0.5), rough3(g, 610.0), smoothstep(0.45, 0.04, foot_));
+      vec4 data = PIC(uData, uv + (B.rg - 0.5) * 0.00025); vec3 pic = PIC(uLand, uv + ((B.gr - 0.5) * 0.0011 + (C.rg - 0.5) * 0.0007) * nearB).rgb, land = pic; ${G2 ? "{ const vec3 Y = vec3(0.3, 0.6, 0.1); float soft = dot(textureGrad(uLand, uv, max(abs(gx), vec2(0.0007)) * 3.0, max(abs(gy), vec2(0.0007)) * 3.0).rgb, Y); land *= clamp(1.0 + 1.1 * (dot(land, Y) / max(0.02, soft) - 1.0), 0.55, 1.5); }" : ""} land *= land * (0.6 + 0.4 * land);   // (roughly undoing the screen's gamma)
       float shore = (data.r - 0.502) * 32.0 + (B.r - 0.5) * 1.2 + (F.g - 0.5) * 0.7, wide = max(0.35, foot_ * 1.8), isLand = smoothstep(-wide, wide, shore);
       float mu = dot(N, uSun), dusk = smoothstep(0.10, -0.12, mu); vec3 sunT = sunThrough(R + 0.01, mu), view = -rd; float vN = max(0.02, dot(view, N));
       // the land, with its colours drawn out a little and roughened close up
-      float grey = dot(land, vec3(0.3, 0.6, 0.1)); float rug = 1.0 - abs(2.0 * B.r - 1.0) * 1.0, fine = (B.g - 0.5) * 0.9 + (F.r - 0.5) * 0.8 + (B.b - 0.5) * 0.5; land = max(vec3(0.0), mix(vec3(grey), land, 1.08)) * 3.0 * clamp(1.0 + fine * 0.75 + (rug - 0.7) * 0.35 * nearB, 0.3, 1.9); 
+      float grey = dot(land, vec3(0.3, 0.6, 0.1)); float rug = 1.0 - abs(2.0 * B.r - 1.0) * 1.0, fine = (B.g - 0.5) * 0.9 + (C.r - 0.5) * 0.9 + (F.r - 0.5) * 0.8 + (B.b - 0.5) * 0.5, patch_ = smoothstep(0.42, 0.58, B.b * 0.35 + C.b * 0.40 + F.g * 0.25); land *= mix(vec3(0.74, 0.84, 0.76), vec3(1.26, 1.15, 1.18), mix(0.5, patch_, nearB)); land = (max(vec3(0.0), mix(vec3(grey), land, 1.08)) * 3.0 + vec3(0.016, 0.019, 0.008)) * clamp(1.0 + fine * 0.95 + (rug - 0.7) * 0.35 * nearB, 0.3, 1.9); 
       // the sea: deep blue, green-blue where it's shallow, with the Sun spread over its waves
       vec3 deep = mix(vec3(0.0035, 0.0145, 0.042), pic * pic * vec3(0.55, 0.9, 0.9), 0.55), sea = deep * (0.85 + 0.3 * A.g) + vec3(0.004, 0.042, 0.048) * smoothstep(-26.0, 0.0, shore) * smoothstep(0.1, 0.6, data.r);
-      vec3 hv = normalize(view + uSun); float wind = 0.030 + 0.050 * A.r + 0.02 * (B.r - 0.5), nh = max(0.001, dot(N, hv)), t2 = (1.0 - nh * nh) / (nh * nh), glint = exp(-t2 / wind) / (4.0 * PI * wind * nh * nh * nh * nh * max(0.08, vN)), fres = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(view, hv)), 5.0), skyF = 0.02 + 0.65 * pow(1.0 - vN, 5.0);
+      vec3 hv = normalize(view + uSun); float wind = 0.030 + 0.050 * A.r + 0.02 * (B.r - 0.5), nh = max(0.001, dot(N, hv)), t2 = (1.0 - nh * nh) / (nh * nh), glint = exp(-t2 / wind) / (4.0 * PI * wind * nh * nh * nh * nh * max(0.08, vN)), fres = 0.02 + 0.98 * pow(clamp(1.0 - dot(view, hv), 0.0, 1.0), 5.0), skyF = 0.02 + 0.65 * pow(clamp(1.0 - vN, 0.0, 1.0), 5.0);
       // clouds, and the shade they throw, a little way off from the Sun
       vec3 along = uSun - N * mu; along /= max(0.05, length(along)); float off = clamp(1.5 * sqrt(max(0.0, 1.0 - mu * mu)) / max(mu, 0.16), 0.4, 8.0); vec3 gs = uGround * normalize(P + along * off);
       float c = cloudAt(g, A, B, nearA), cs = cloudAt(gs, A, B, nearA * 0.8), up = cloudAt(uGround * normalize(P + along * 0.9), rough3(g + uGround * along * 0.0009, 11.0), B, nearA); c *= 0.90 + 0.16 * F.g;
       float shade = 1.0 - 0.72 * cs * smoothstep(0.0, 0.08, mu); vec3 sunE = ${SP_E0.toFixed(1)} * sunT, sky = vec3(0.30, 0.55, 1.0) * ${(SP_E0 * 0.055).toFixed(2)} * smoothstep(-0.12, 0.35, mu);
       vec3 ground = mix(sea * (sunE * max(mu, 0.0) * shade + sky * 1.5) / PI + (sunE * glint * fres * max(mu, 0.0) * shade * 0.8 + sky * skyF * 0.45), land * (sunE * max(mu, 0.0) * shade + sky) / PI, isLand);
-      float relief = clamp(1.0 + (c - up) * 2.6, 0.30, 1.6), puff = 0.80 + 0.22 * A.r + 0.50 * (B.g - 0.5) + 0.30 * (B.b - 0.5) + 0.25 * (F.r - 0.5); vec3 sunC = sunThrough(R + 1.7, mu) * vec3(1.0, 1.02, 1.06); vec3 white = vec3(0.90, 0.92, 0.95) * puff * (0.72 + 0.40 * c) * (${SP_E0.toFixed(1)} * sunC * (max(mu, 0.0) * 0.92 + 0.02 * smoothstep(-0.05, 0.05, mu)) * mix(1.0, relief, 0.75) + sky * 1.3) / PI;
+      float relief = clamp(1.0 + (c - up) * 2.6, 0.30, 1.6), puff = 0.80 + 0.22 * A.r + 0.50 * (B.g - 0.5) + 0.30 * (B.b - 0.5) + 0.25 * (F.r - 0.5); vec3 sunC = sunThrough(R + 1.7, mu) * vec3(1.0, 1.02, 1.06); vec3 white = vec3(1.00, 1.05, 1.13) * puff * (0.72 + 0.40 * c) * (${SP_E0.toFixed(1)} * sunC * (max(mu, 0.0) * 0.92 + 0.02 * smoothstep(-0.05, 0.05, mu)) * mix(1.0, relief, 0.75) + sky * 1.3) / PI;
       // night: the cities, the Moon on the clouds, and storms
       vec3 lamps = vec3(0.0); if (dusk > 0.0) {
-        float l = data.g, halo = ${G2 ? "textureLod(uData, uv, 3.5).g" : "l"}; float grain = mix(0.5, B.b, nearB), town = grain * 0.5 + mix(0.5, F.r, smoothstep(0.16, 0.015, foot_)) * 0.2 + rough3(g, 36.0).b * 0.3; l = smoothstep(0.10, 1.0, l); l = l * (0.15 + 0.85 * l) * mix(1.0, 0.06 + 4.2 * smoothstep(0.47, 0.72, town), nearA);
-        lamps = (mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.84, 0.60), smoothstep(0.02, 0.9, data.g * 0.6 + h21(floor(uv * 6000.0)) * 0.5)) * l * 1.3 * (1.0 - 0.90 * c) + vec3(1.0, 0.55, 0.25) * halo * halo * (0.10 + 0.35 * c)) * dusk;
-        float full = 0.5 - 0.5 * dot(uSun, uMoon), moon = max(0.0, dot(N, uMoon)) * full * full * 0.034 * dusk; ground += mix(sea * 1.4, land, isLand) * vec3(0.55, 0.72, 1.0) * moon; white += vec3(0.50, 0.66, 1.0) * moon * (0.55 + 0.6 * relief * 0.5);
+        // cities: white-hot in the middle, thinning out into orange streets, with main roads between them
+        float l = PIC(uData, uv + ((B.rg - 0.5) * 0.0010 + (C.gr - 0.5) * 0.0008) * nearB).g, halo = ${G2 ? "textureLod(uData, uv, 3.2).g" : "l"}, dens = smoothstep(0.06, 0.95, l), tw = clamp((mix(0.5, B.b, nearB) * 0.25 + C.b * 0.35 + F.r * 0.40 - 0.5) * 3.6 + 0.5, 0.0, 1.0);
+        float spots = smoothstep(1.02 - dens * 0.95, 1.30 - dens * 0.80, tw), roads = smoothstep(0.045, 0.0, abs(C.r - 0.5)) * 0.55 * step(0.001, abs(C.r - 0.5)) + smoothstep(0.022, 0.0, abs(B.r - 0.5)) * 0.8 * step(0.0005, abs(B.r - 0.5));
+        float lit = mix(dens * (0.35 + dens), dens * (0.10 + 0.25 * dens) + (0.3 + 0.7 * dens) * sqrt(dens) * (spots * 1.7 + roads * nearB), nearA); lamps = mix(vec3(1.0, 0.47, 0.14), vec3(1.0, 0.83, 0.58), clamp(dens * 0.75 + spots * 0.45 - 0.15, 0.0, 1.0)) * lit * 0.62 * (1.0 - 0.90 * c);
+        lamps = (lamps + vec3(1.0, 0.52, 0.20) * halo * halo * (0.10 + 0.35 * c)) * dusk;
+        float full = 0.5 - 0.5 * dot(uSun, uMoon), moon = max(0.0, dot(N, uMoon)) * full * full * 0.11 * dusk; ground += mix(sea * 1.4 + 0.004, land * 0.8, isLand) * vec3(0.55, 0.72, 1.0) * moon; white += vec3(0.50, 0.66, 1.0) * moon * puff * (0.45 + 0.5 * c) * (0.55 + 0.6 * relief * 0.5);
         vec2 q = uv * vec2(96.0, 48.0), id = floor(q); float when = uTime * 0.9 + h21(id) * 40.0, k = floor(when), hit = step(0.93, h21(id + k * 1.7)), t = fract(when), zap = hit * (exp(-t * 14.0) + 0.7 * exp(-abs(t - 0.22) * 30.0)); vec2 o = q - id - 0.25 - 0.5 * vec2(h21(id + 3.1), h21(id + 8.7)); o.x *= max(0.3, sqrt(1.0 - g.z * g.z)) ;
         white += vec3(0.62, 0.72, 1.0) * zap * exp(-dot(o, o) * 60.0) * smoothstep(0.35, 0.8, c) * smoothstep(0.72, 0.3, abs(g.z)) * dusk * 2.2 * (0.4 + 1.2 * B.r); }
       col = mix(ground + lamps * (1.0 - c * 0.2), white, clamp(c * 0.97, 0.0, 1.0)) + lamps * c * 0.12;
@@ -110,7 +114,7 @@ function earthShader() {
       through = exp(-tau * hazy);
     }
     // the airglow: a thin green shell of oxygen 95 km up, with a fainter amber one of sodium just under it
-    vec3 low3 = normalize(foot); float dark = smoothstep(0.02, -0.22, dot(b < 0.0 ? low3 : normalize(ro), uSun)), hh = miss - R; if (b < 0.0) { float edge = exp(-pow((hh - 14.4) / 0.85, 2.0)), fill = hh < 14.4 ? 0.30 / sqrt(1.0 + (14.4 - hh) * 0.55) : 0.0; glow += (vec3(0.16, 0.62, 0.26) * (edge + fill * 0.55) + vec3(0.45, 0.24, 0.08) * (exp(-pow((hh - 12.9) / 0.9, 2.0)) * 0.6 + fill * 0.2)) * dark * 0.020 * (hh < 0.0 ? 0.30 : 1.0); }
+    vec3 low3 = normalize(foot); float dark = smoothstep(0.02, -0.22, dot(b < 0.0 ? low3 : normalize(ro), uSun)), hh = miss - R; if (b < 0.0) { float edge = exp(-sq((hh - 14.4) / 0.85)), fill = hh < 14.4 ? 0.30 / sqrt(1.0 + (14.4 - hh) * 0.55) : 0.0; glow += (vec3(0.16, 0.62, 0.26) * (edge + fill * 0.55) + vec3(0.45, 0.24, 0.08) * (exp(-sq((hh - 12.9) / 0.9)) * 0.6 + fill * 0.2)) * dark * 0.020 * (hh < 0.0 ? 0.30 : 1.0); }
     ${curtains ? `if (uAurora > 0.0 && b < 0.0) {
       float hi = sqrt(max(0.0, (R + 44.0 - miss) * (R + 44.0 + miss))), lo = miss < R + 14.5 ? sqrt((R + 14.5 - miss) * (R + 14.5 + miss)) : 0.0; vec3 s = vec3(0.0); float d = (hi - lo) / float(${curtains / 2}), j = 0.25 + 0.5 * dith;
       for (int i = 0; i < ${curtains / 2}; i ++) { float t = lo + (float(i) + j) * d; s += lightsAt(ro + rd * max(0.0, -b - t)); if (miss > R) s += lightsAt(ro + rd * (-b + t)); }

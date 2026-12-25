@@ -9,7 +9,7 @@ const ROOM_SCRIPTS = {
     ["js/space/sky.js"],
     ["js/space/earth.js", "js/space/finish.js"],
     ["js/space/light.js"],
-    ["js/space/station.js"],
+    ["js/space/station.js", "js/space/gates.js", "js/space/rocks.js"],
   ],
   campus: [
     [
