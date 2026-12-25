@@ -60,8 +60,11 @@
 | The asteroid (made like Bennu) and the robot on a spacewalk | `space/rocks.js` |
 | Going aboard the station: the hatch and its **Go aboard** tag, floating about, the camera, the tags and what they say | `space/aboard.js` |
 | The rooms inside: racks, hatches, the hub and the cupola | `space/inside.js` |
-| The exhibits: instruments, the quadrupole, the GC oven, the spectrometer, what's floating about | `space/exhibits.js` |
-| What the inside is made of, and its lamps | `space/cabin.js` |
+| The round windows, and the sunbeams that come in by them (where the windows are: `STN.windows` in `space/station.js`) | `space/windows.js` |
+| The exhibits: instruments, the quadrupole, the GC, the spectrometer and its samples (`SPECS`) | `space/exhibits.js` |
+| The buttons and sliders in those three exhibits' panels | `space/play.js` |
+| Spacesuits, the berth, the cargo hold, stickers, laptops; what's loose, and the crew | `space/living.js` |
+| What the inside is made of, its lamps, and how daylight falls on it | `space/cabin.js` |
 | Sunlight, earthshine and floodlights on all of those; the camera's exposure | `space/light.js` |
 | Glow and the Sun in the lens (High and Medium) | `space/finish.js` |
 | The maps and the star list | `assets/space/` (where they're from: `assets/CREDITS.md`) |

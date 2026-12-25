@@ -7,7 +7,7 @@
 "use strict";
 
 /* ---------- what the tags say ---------- */
-const stnNotes = (...shelves) => `<div class="lib-notes">${shelves.flatMap(s => notesOn(s)).map(noteCard).join("")}</div>`;
+const stnNotes = (...shelves) => `<div class="lib-notes">${shelves.flatMap(s => notesOn(s)).map(noteCard).join("").replace(/<(\/?)h4/g, "<$1h3")}</div>`;   // (straight under the panel's own title here, so one level up)
 const stnFact = (k, v, url, who) => `<div class="row"><span class="k">${k}</span><span class="v">${v} <a href="${url}" target="_blank" rel="noopener">${who}</a></span></div>`;
 Object.assign(SECTIONS, {
   stn_about: { kicker: "KOGASON-1 · about", title: "A lab in orbit", get html() { return `
@@ -26,21 +26,38 @@ Object.assign(SECTIONS, {
       <p>Liquid chromatography takes a mixture apart, and mass spectrometry weighs each piece as it comes out. On the screen, one strand of DNA shows up many times over, once for each number of charges it carries. Working back from the spacing gives its mass.</p>
       ${stnFact("On a real asteroid", "NASA's team used liquid chromatography with mass spectrometry on samples from Bennu. They held 14 of the 20 amino acids life on Earth uses.", "https://doi.org/10.1038/s41550-024-02472-9", "Glavin and others, 2025")}${stnNotes("lcms")}`; } },
   stn_quad: { kicker: "KOGASON-1 · LC·MS lab", title: "Inside a quadrupole", html: `
-      <p>Four rods, one pair on each supply. Both carry a steady voltage and a much larger one that flips back and forth at radio frequency.</p>
-      <div class="row"><span class="k" style="color:#22b896">Gets through</span><span class="v">For any setting, ions near one mass-to-charge ratio wobble along a steady path to the detector.</span></div>
-      <div class="row"><span class="k" style="color:#c98220">Too light</span><span class="v">The radio-frequency field throws these about, wider each time, until they hit one pair of rods.</span></div>
-      <div class="row"><span class="k" style="color:#8f68e0">Too heavy</span><span class="v">These are too slow to be pulled back, so the steady voltage drags them onto the other pair.</span></div>
+      <p>Caffeine from coffee, theobromine from chocolate and biotin, a vitamin, are flying between four rods. Only one of them reaches the detector. Which one is up to you.</p><div data-work></div>
+      <p>Each pair of rods has its own supply. Both carry a steady voltage and a much larger one that flips back and forth at radio frequency.</p>
+      <div class="row"><span class="k">Gets through</span><span class="v">For any setting, ions near one mass-to-charge ratio wobble along a steady path to the detector.</span></div>
+      <div class="row"><span class="k">Too light</span><span class="v">The radio-frequency field throws these about, wider each time, until they hit the gold rods.</span></div>
+      <div class="row"><span class="k">Too heavy</span><span class="v">These are too slow to be pulled back, so the steady voltage drags them onto the steel rods.</span></div>
       <p>The paths are worked out from the real equation of motion (Mathieu's). The rods are drawn thin so you can see between them, and the ions are slowed down enormously.</p>
       <a class="cta" href="https://kogason2010.github.io/hplc-detectors/" target="_blank" rel="noopener">See more: Inside the HPLC Detector</a>` },
   stn_ic: { kicker: "KOGASON-1 · ion chromatography", title: "Nexera IC", get html() { return `
       <p>Ion chromatography separates charged things, such as the chloride, nitrate and sulfate in drinking water. Here the eluent comes in bags, because a half-empty bottle wouldn't keep its liquid at the bottom.</p>
       ${stnFact("On the real station", "Drinking water is recovered from the crew's urine and the damp in the cabin air. Samples have been flown home to NASA's Johnson Space Center, where ion chromatography was the method for fluoride and for inorganic anions and cations.", "https://ntrs.nasa.gov/citations/20110012745", "NASA, 2011")}${stnNotes("ic")}`; } },
   stn_gc: { kicker: "KOGASON-1 · GC and spectroscopy", title: "GC oven", get html() { return `
-      <p>The column is a glass tube 30 m long and a quarter of a millimeter wide inside, wound into a coil you could hold in your hands. The oven warms it step by step, so each compound lets go in its turn.</p>
+      <p>The column is a glass tube 30 m long and a quarter of a millimeter wide inside, wound into a coil you could hold in your hands. The oven warms it step by step, so each compound lets go in its turn.</p><div data-work></div><p>When each one comes out is worked out from how strongly a common column holds it as the oven warms, with rounded numbers. A minute of the run takes under a second.</p>
       ${stnFact("On the real station", "A GC-MS called S.A.M., from NASA's Jet Propulsion Laboratory, watched the space station's air from August 2019 to July 2021.", "https://ttu-ir.tdl.org/items/3f552151-e393-414b-acf9-e6877a33d6c8", "ICES")}${stnNotes("gc")}`; } },
   stn_spec: { kicker: "KOGASON-1 · GC and spectroscopy", title: "Spectrometer", get html() { return `
-      <p>White light goes through a cell of beer, then meets a grating, which sends each color off at its own angle. Beer soaks up the violet and blue, so that end of the rainbow arrives dimmer. How much dimmer is how its color is measured, at 430 nm.</p>
-      <p>The angles are the real ones for 1200 lines a millimeter. This one spreads every color onto a row of sensors at once. The UV-1900i in the project below picks out one at a time.</p>${stnNotes("spec")}`; } },
+      <p>White light goes through a cell of something, then meets a grating, which sends each color off at its own angle. Whatever the liquid soaks up is missing from the rainbow. Try another liquid, or a stronger one.</p><div data-work></div>
+      <p>Make it twice as strong and the absorbance doubles. That's the Beer–Lambert law, and it's how a color becomes a concentration. (Beer, the drink, is graded this way too, at 430 nm.)</p>
+      ${stnFact("Where the peaks are", "Brilliant Blue FCF, the blue in sports drinks, soaks up orange and yellow light, and a red dye soaks up blue and green.", "https://www.shimadzu.com/an/uv/support/uv/ap/apl.html", "Shimadzu")}
+      <p>The curves are drawn from where the peaks are known to be, not measured here. The angles are the real ones for 1200 lines a millimeter. This one spreads every color onto a row of sensors at once. The UV-1900i in the project below picks out one at a time.</p>${stnNotes("spec")}`; } },
+  stn_suits: { kicker: "KOGASON-1 · by the hatch", title: "Spacesuits", html: `
+      <p>Each one is a small spacecraft with legs. The pack on its back makes the air, the box on its chest works the controls, and the gold on the visor keeps out the Sun.</p>
+      ${stnFact("The real one", "Inside NASA's suit it's pure oxygen at 29.6 kilopascals, under a third of the pressure at sea level. Any higher and it would be too stiff to bend. Crews breathe pure oxygen for a while first, to clear the nitrogen from their blood.", "https://www.nasa.gov/wp-content/uploads/2009/07/188963main_extravehicular_mobility_unit.pdf", "NASA")}` },
+  stn_berth: { kicker: "KOGASON-1 · crew module", title: "Crew berth", html: `
+      <p>K-1 is off shift. With no down there's no lying down, so a bed is a bag tied to the wall, to stop you drifting off in both senses.</p>
+      ${stnFact("On the real station", "Sleep stations are about the size of a phone booth. Crews often wear earplugs and a sleep mask.", "https://www.asc-csa.gc.ca/eng/astronauts/living-in-space/sleeping-in-space.asp", "Canadian Space Agency")}
+      ${stnFact("Early mornings", "The space station goes round 16 times a day, through 16 sunrises and 16 sunsets.", "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/", "NASA")}` },
+  stn_water: { kicker: "KOGASON-1 · loose", title: "A ball of water", get html() { return `
+      <p>Water pulls itself into the smallest skin it can. On the ground, weight flattens it into puddles. Here nothing does, so it's a ball. Float into it and watch it wobble.</p>${SPACEFIN.ok ? "\n      <p>Look through it, too. It bends light like a lens, so the room behind it is upside down.</p>" : ""}
+      ${stnFact("On the real station", "Astronaut Jessica Meir watched one float in the Kibo laboratory in February 2020.", "https://www.nasa.gov/image-article/flight-engineer-jessica-meir-observes-floating-sphere-of-water", "NASA")}`; } },
+  stn_shelf: { kicker: "KOGASON-1 · GC and spectroscopy", title: "Experiments outside", html: `
+      <p>Some things have to be tried in the open: in vacuum, in raw sunlight, in the cold on the night side. They go out by the small round door, and sit on the shelf beyond these windows.</p>
+      ${stnFact("The real one", "Japan's Kibo laboratory has two windows in its end wall too.", "https://iss.jaxa.jp/en/about/kibo/jpm", "JAXA")}
+      ${stnFact("And its shelf", "Its Exposed Facility holds up to 10 experiments at a time, passed out through an airlock.", "https://www.nasa.gov/international-space-station/kibo-laboratory-module/", "NASA")}` },
   stn_cupola: { kicker: "KOGASON-1 · hub", title: "The cupola", html: `
       <p>Seven windows, facing straight down. Sink into it (hold Shift, or Down) and wait: the Earth goes by underneath, day and night.</p>
       ${stnFact("The real one", "The space station's cupola has six side windows round a circular one 80 cm across. It was built in Italy for the European Space Agency and reached the station in 2010.", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Node-3_Cupola/Cupola", "ESA")}` },
@@ -71,7 +88,7 @@ function goAboard() {
   fade(true, 380, async () => {
     if (ABD.stage < 2) await runWithLoader("KOGASON-1", "Docking", abdSteps()); else enterCabin();
     if (!ABD.on) { cancelTravel(); worldBusy = false; ABD.cool = 6; fade(false, 500); toast("The hatch won't open. Check your connection and try again"); return; }
-    chaseCabin(0, true); fade(false, 700, () => { worldBusy = false; toast("Welcome aboard. Float up to anything with a tag, and look in on the cupola"); }, "#000000");
+    chaseCabin(0, true); fade(false, 700, () => { worldBusy = false; toast("Welcome aboard. Float up to anything with a tag, and mind the ball of water"); }, "#000000");
   }, "#000000");
 }
 // the robot's own paint, lit by the cabin: swapped with the one that's lit by the Sun
@@ -79,14 +96,14 @@ function abdRobot() { const own = new Map(); ABD.swap = []; SPX.bot.traverse(o =
 const ABD_OUT = () => [SPX.trail, SPGATE.beads, SPX.walker && SPX.walker.root].filter(Boolean);
 const abdFov = () => innerWidth < innerHeight ? 84 : 68;   // (a tall screen sees more of the walls beside you with a wider lens)
 function enterCabin() {
-  ABD.on = true; ABD.vis = ""; STI.g.visible = true; STI.mods.forEach(m => { m.g.visible = true; }); STM.room.visible = false; STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
+  ABD.on = true; ABD.vis = null; STI.g.visible = true; STI.mods.forEach(m => { m.g.visible = true; }); STM.room.visible = false; STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
   Object.assign(ABD, { back: { dist: CAM.dist, pitch: CAM.pitch }, c: 0 }); SP.p.set(0, 0.05, 12.1).add(STN.at); SP.v.set(0, 0, -1.5); SP.h = Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; CAM.yaw = 0; CAM.pitch = 0.16; CAM.dist = 2.2; CAM.idle = 9;
   camera.near = 0.03; camera.fov = abdFov(); camera.updateProjectionMatrix(); sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; hudEl.classList.add("aboard"); abdTags.hidden = false; hatchTag.hidden = true; for (const k in keys) keys[k] = false; ABD.clock = 0;
-  document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; setHint(COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag"); spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime);
+  document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; setHint(COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag · bump into what's loose"); spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime); windowsLight(0, true);
 }
 // out again. quick: something else is taking over (the campus, the lab), so just put things back
 function leaveCabin(quick) {
-  if (!ABD.on) return; ABD.on = false; closeSheet(true); STI.g.visible = false; STM.room.visible = true; STM.tunnel.visible = true; ABD.swap.forEach(([o, m]) => { o.material = m; }); ABD_OUT().forEach(o => { o.visible = true; }); SPX.bot.scale.setScalar(1);
+  if (!ABD.on) return; ABD.on = false; ABD.shown = null; ABD.sk = 0; camera.clearViewOffset(); SPX.bot.visible = true; closeSheet(true); STI.g.visible = false; STN.body.visible = true; STM.room.visible = true; STM.tunnel.visible = true; ABD.swap.forEach(([o, m]) => { o.material = m; }); ABD_OUT().forEach(o => { o.visible = true; }); SPX.bot.scale.setScalar(1);
   sun.shadow.autoUpdate = true; hudEl.classList.remove("aboard"); abdTags.hidden = true; CAM.dist = ABD.back.dist; CAM.pitch = ABD.back.pitch; CAM.yaw = 0; ABD.cool = 4; if (quick) return;
   camera.near = 0.1; camera.fov = 58; camera.updateProjectionMatrix(); SP.p.set(0, 0.2, 19.5).add(STN.at); SP.v.set(0, 0, 5); SP.h = -Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; setSpaceHud(true); spaceHudSync(); setHint(spaceHint()); spaceLight(0, true); chaseSpace(0, true);
 }
@@ -129,12 +146,12 @@ function updateAboard(dt, time) {
   orbMove(dt); SPU.uTime.value = time; spaceLight(dt); hemi.intensity = fill.intensity = 0; cabinLight(dt); SPX.tick.forEach(f => f(dt, time)); SPX.trail.visible = SPGATE.beads.visible = false; SPX.clear = 0; STI.tick.forEach(f => f(dt, time, room));
   sun.target.position.copy(STN.at); sun.position.copy(STN.at).addScaledVector(ORB.sun, 130); if ((ABD.shade = (ABD.shade || 0) - dt) <= 0) { ABD.shade = 0.5; sun.shadow.needsUpdate = true; }
   if (camera.fov !== abdFov()) { camera.fov = abdFov(); camera.updateProjectionMatrix(); }
-  chaseCabin(dt, false); abdSee(); abdPlaceTags();
+  chaseCabin(dt, false); abdSee(); windowsLight(dt); abdPlaceTags();
   spaceClock -= dt; if (spaceClock <= 0) { spaceClock = 0.5; const over = overName(ORB.lat, ORB.lon); hudAltEl.textContent = `${ORB.speed.toFixed(1)} km/s · ${Math.round(ORB.H * ORB.KM)} km up`; SP.over = over ? over[0].toUpperCase() + over.slice(1) : ""; spaceHudSync(); }
   adaptResolution();
 }
-// rooms you can't see into aren't drawn: from a lab, only that one, the hub and the one across it
-function abdSee() { const c = _q.copy(camera.position).sub(STN.at), r = Math.max(Math.abs(c.x), Math.abs(c.z)), at = r < 3.5 ? "" : Math.abs(c.x) > Math.abs(c.z) ? "x" : "z", key = at + (SP.p.y - STN.at.y < -1.6 && c.y < -1.3 && r < 2.5 ? "down" : ""); if (key === ABD.vis) return; ABD.vis = key; STI.mods.forEach(m => { m.g.visible = key === "down" ? false : at === "" || (at === "x") === (m.dir[0] !== 0); }); }
+// rooms you can't see into aren't drawn: from a lab, only that one, the hub and the one across it. The hull round them is only drawn for the cupola, whose windows it can be seen from
+function abdSee() { const c = _q.copy(camera.position).sub(STN.at), r = Math.max(Math.abs(c.x), Math.abs(c.z)), at = r < 3.5 ? "" : Math.abs(c.x) > Math.abs(c.z) ? "x" : "z", key = at + (SP.p.y - STN.at.y < -1.6 && c.y < -1.3 && r < 2.5 ? "down" : ""); if (key === ABD.vis) return; ABD.vis = key; STN.body.visible = key === "down"; STI.mods.forEach(m => { m.g.visible = key === "down" ? false : at === "" || (at === "x") === (m.dir[0] !== 0); }); }
 // the camera: close behind, never through a wall; over your shoulder, looking down, in the cupola
 function chaseCabin(dt, snap) {
   const p = _spu.copy(SP.p).sub(STN.at), yaw = SP.h + CAM.yaw, cp = Math.cos(CAM.pitch), dist = Math.min(3.2, CAM.dist * 0.82), r = Math.max(Math.abs(p.x), Math.abs(p.z)), goal = THREE.MathUtils.smoothstep(-p.y, 0.75, 1.9) * (r < 1 ? 1 : 0); ABD.c += (goal - ABD.c) * (snap ? 1 : 1 - Math.exp(-dt * 3)); const c = ABD.c;
@@ -143,15 +160,26 @@ function chaseCabin(dt, snap) {
   const look = _t.set(Math.cos(SP.h) * 1.3, 0.10, -Math.sin(SP.h) * 1.3).lerp(_aq.set(Math.cos(yaw) * 0.25, -1.4, -Math.sin(yaw) * 0.25), c).add(SP.p);
   camera.position.lerp(want, snap ? 1 : 1 - Math.exp(-dt * 6)); const at = _aq.copy(camera.position).sub(STN.at); if (abdKeep(at, ABD.cam)) camera.position.copy(at).add(STN.at); CAM.look.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 7)); if (camShake > 0) { camShake -= dt; camera.position.y += (Math.random() - 0.5) * camShake * 0.1; } camera.lookAt(CAM.look);
   if (!CAM.drag) { CAM.idle += dt; if (CAM.idle > 1.4) CAM.yaw *= Math.exp(-dt * 1.6); }
+  abdShow(dt, snap);
+}
+// with an exhibit's panel open the camera goes and stands in front of it, and the picture shifts so that the panel doesn't cover it. Dragging still looks round it a little
+const _ap = new THREE.Vector3(), _al = new THREE.Vector3();
+function abdShow(dt, snap) {
+  const open = ABD.shown && !sheet.classList.contains("closed") && !worldBusy; ABD.sk = snap ? 0 : (ABD.sk || 0) + ((open ? 1 : 0) - (ABD.sk || 0)) * (1 - Math.exp(-dt * 3.2)); if (!open && ABD.sk < 0.004) { if (ABD.sk) { ABD.sk = 0; camera.clearViewOffset(); SPX.bot.visible = true; } ABD.shown = null; return; }
+  if (ABD.shown.moves) ABD.shown.view.B.makeTranslation(ABD.shown.at.x, ABD.shown.at.y, ABD.shown.at.z);
+  const v = ABD.shown.view, k = ABD.sk * ABD.sk * (3 - 2 * ABD.sk), w = innerWidth, h = innerHeight, low = HUD_SMALL.matches && w < h, side = low ? 0 : Math.min(ABD.sheet[0] + 24, w * 0.6), top = low ? 58 : 0, up = low ? Math.min(h * 0.62, ABD.sheet[1] + 14) : 0, wide = Math.tan(camera.fov * Math.PI / 360) * 2, far = Math.min(v.most || 2.15, Math.max(v.w / (wide * (w - side) / h), v.h / (wide * (h - up - top) / h)) * 1.26), a = CAM.yaw * 0.55;
+  _ap.set(v.x + Math.sin(a) * far * 0.8, v.y + (CAM.pitch - 0.16) * 0.7, v.z + far * (0.55 + 0.45 * Math.cos(a))).applyMatrix4(v.B); abdKeep(_ap, ABD.cam); _ap.add(STN.at); _al.set(v.x, v.y, v.z).applyMatrix4(v.B).add(STN.at); camera.position.lerp(_ap, k); _al.lerp(CAM.look, 1 - k); camera.lookAt(_al); camera.setViewOffset(w, h, side / 2 * k, (up - top) / 2 * k, w, h);
+  // the robot waits out of the picture
+  SPX.bot.visible = k < 0.5;
 }
 
 /* ---------- the tags, and the panel ---------- */
 const abdTags = document.getElementById("stnTags");
 function abdTag(tag) { const b = document.createElement("button"); b.type = "button"; b.className = "hot"; b.hidden = true; const t = document.createElement("span"); t.className = "lbl"; t.textContent = tag.label; b.appendChild(t); b.addEventListener("click", () => abdOpen(tag)); abdTags.appendChild(b); tag.el = b; tag.w = tag.at.clone().add(STN.at); }
-function abdOpen(tag) { if (worldBusy) return; ABD.seen.add(tag.key); tag.el.classList.add("seen"); for (const k in keys) keys[k] = false; openSection(tag.key, false); spaceHudSync(); }
+function abdOpen(tag) { if (worldBusy) return; ABD.seen.add(tag.key); tag.el.classList.add("seen"); for (const k in keys) keys[k] = false; openSection(tag.key, false); stiWork(tag.key); if (tag.view) { ABD.shown = tag; const r = sheet.getBoundingClientRect(); ABD.sheet = [r.width, r.height]; } spaceHudSync(); }
 function abdPlaceTags() {
   const w = innerWidth, h = innerHeight, kept = []; let over = ABD.over; if (!over || (ABD.overT = (ABD.overT || 0) + 1) > 30) { ABD.overT = 0; over = ABD.over = [hudEl, toolsEl].map(e => e.getBoundingClientRect()).filter(r => r.width); } const open = !sheet.classList.contains("closed"); let best = null, bd = 1e9; const room = ABD.room === "cupola" || ABD.room === "dock" ? "" : ABD.room;
-  STI.tags.forEach(tag => { tag.d = tag.w.distanceTo(SP.p); }); STI.tags.sort((a, b) => a.d - b.d).forEach(tag => { const d = tag.d, see = !open && !worldBusy && d < tag.near && (tag.room === room || (room === "hub" && d < 6.5)); if (see) _q.copy(tag.w).project(camera); const beside = d < 2.7, on = see && (beside || (_q.z < 1 && Math.abs(_q.x) < 0.97 && Math.abs(_q.y) < 0.95)); if (tag.el.hidden === on) tag.el.hidden = !on; if (!on) return; if (_q.z >= 1) { _q.x = _q.x > 0 ? -1 : 1; _q.y = 0.1; }   // (right beside you, or just behind: its tag waits at the edge of the screen)
+  STI.tags.forEach(tag => { if (tag.moves) tag.w.copy(tag.at).add(STN.at); tag.d = tag.w.distanceTo(SP.p); }); STI.tags.sort((a, b) => a.d - b.d).forEach(tag => { const d = tag.d, see = !open && !worldBusy && d < tag.near && (tag.room === room || (room === "hub" && d < 6.5)); if (see) _q.copy(tag.w).project(camera); const beside = d < 2.7, on = see && (beside || (_q.z < 1 && Math.abs(_q.x) < 0.97 && Math.abs(_q.y) < 0.95)); if (tag.el.hidden === on) tag.el.hidden = !on; if (!on) return; if (_q.z >= 1) { _q.x = _q.x > 0 ? -1 : 1; _q.y = 0.1; }   // (right beside you, or just behind: its tag waits at the edge of the screen)
     const m = (tag.hw || 50) + 10, x = Math.round(Math.max(m, Math.min(w - m, (_q.x * 0.5 + 0.5) * w))), y0 = Math.round(Math.max(90, Math.min(h - 110, (-_q.y * 0.5 + 0.5) * h))); tag.el.style.opacity = Math.min(1, (tag.near - d) * 0.8).toFixed(2); if (!tag.hw) { tag.hw = tag.el.offsetWidth / 2; tag.hh = tag.el.offsetHeight / 2; }
     // one that would land under the panel or the toolbar slides down clear of it; the nearest keep their names, and one that would land on another waits
     let y = y0; over.forEach(r => { if (x + tag.hw > r.left && x - tag.hw < r.right && y + tag.hh > r.top && y - tag.hh < r.bottom) y = Math.round(r.bottom + tag.hh + 8); }); const s = `translate(${x}px, ${y}px) translate(-50%, -50%)`; if (s !== tag.s) tag.el.style.transform = tag.s = s;

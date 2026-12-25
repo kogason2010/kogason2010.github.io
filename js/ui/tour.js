@@ -31,7 +31,7 @@ const TOUR_STOPS = [
   { place: "math", key: "mathLattice", title: "Mathematics",
     text: "The Yang–Mills existence and mass gap problem, one of the seven Millennium Prize Problems, still open. The glowing lattice is a real SU(2) lattice gauge simulation, running in your browser." },
   { place: "station", shot: "home", title: "KOGASON-1, the lab in orbit",
-    text: "Made up, but it borrows from the real space station. Three labs open off the hub ahead, and the seven windows underneath it face the Earth. Float up to anything with a tag." },
+    text: "Made up, but it borrows from the real space station. Three labs open off the hub ahead, and the seven windows underneath it face the Earth. Sunlight comes in by the round ones and crosses the walls as the station goes round. Float up to anything with a tag." },
 ];
 const TOUR_PLACE = { lab: "Kogason Lab", basement: "Basement SFC suite", campus: "Campus", chem: "NCA", library: "Library", math: "Mathematics", station: "Space station" };
 const TOUR = { on: false, i: 0, phase: "", t: 0, dwell: 8, paused: false, tries: 0, waitT: 0, drift: 1 };

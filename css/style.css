@@ -471,7 +471,7 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .lib-notes { display: grid; gap: 10px; }
 .lib-note { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .lib-note > i { width: 34px; height: 46px; border-radius: 3px 6px 6px 3px; background: linear-gradient(90deg, rgba(0,0,0,.25) 0 4px, transparent 4px), var(--cover); box-shadow: inset 0 0 0 2px rgba(217,180,90,.55); }
-.lib-note h4 { margin: 0; font: 700 15px/1.25 var(--display); }
+.lib-note :is(h3, h4) { margin: 0; font: 700 15px/1.25 var(--display); }
 .lib-note p { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); }
 .lib-note .lib-sub { color: var(--ink); font-weight: 600; }
 .lib-note .lib-src { font: 400 11px/1.4 var(--mono); }
@@ -712,3 +712,17 @@ body.touring #stnTags, body.touring #outTags, body.touring .joy, body.touring .b
 .no-3d-card > div { max-width: 640px; margin: 0 auto; }
 .no-3d-card h1 { margin: 0 0 12px; font: 800 36px/1 var(--display); letter-spacing: -.02em; }
 .no-3d-card a { color: #6aa6f0; }
+
+/* with a panel open aboard, the camera is looking at the exhibit: the other panel gets out of its way */
+.hud { transition: opacity .25s, visibility 0s; }
+body.sheet-open .hud.aboard { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+
+/* the working exhibits aboard the station (js/space/play.js) */
+.sti-work { display: grid; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.sti-work .m-slider { margin: 0; }
+.sti-seg { flex-wrap: wrap; width: auto; }
+.sti-seg button { flex: 1 1 auto; }
+.sti-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 26%, var(--sheet)); box-shadow: inset 0 0 0 1px var(--accent); }
+.sti-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sti-work .btn:disabled { opacity: .6; cursor: default; }
+.sheet .body .sti-say { font-size: 14px; min-height: 3.1em; }
