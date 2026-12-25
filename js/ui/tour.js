@@ -8,7 +8,7 @@
 "use strict";
 
 const TOUR_STOPS = [
-  { place: "lab", shot: "home", title: "Welcome to the Kogason lab",
+  { place: "lab", shot: "home", title: "Welcome to Kogason Lab",
     text: "Everything here is drawn in code with Three.js, with no model files. Each glowing tag opens a short explainer. This tour visits the highlights, from the benches to the campus." },
   { place: "lab", key: "hplc", title: "HPLC",
     text: "High-performance liquid chromatography pumps a sample through a packed column at high pressure. Compounds move at different speeds, so they reach the detector one after another." },
@@ -31,7 +31,7 @@ const TOUR_STOPS = [
   { place: "math", key: "mathLattice", title: "Mathematics",
     text: "The Yang–Mills existence and mass gap problem, one of the seven Millennium Prize Problems, still open. The glowing lattice is a real SU(2) lattice gauge simulation, running in your browser." },
 ];
-const TOUR_PLACE = { lab: "Kogason lab", basement: "Basement SFC suite", campus: "Campus", chem: "NCA", library: "Library", math: "Mathematics" };
+const TOUR_PLACE = { lab: "Kogason Lab", basement: "Basement SFC suite", campus: "Campus", chem: "NCA", library: "Library", math: "Mathematics" };
 const TOUR = { on: false, i: 0, phase: "", t: 0, dwell: 8, paused: false, tries: 0, waitT: 0, drift: 1 };
 
 const tourEl = document.createElement("div");
@@ -96,7 +96,7 @@ function tourGo(i) {
   TOUR.phase = "travel";   // (even when already here: it waits for anything still closing or moving)
   if (herePlace() !== s.place) {
     tq("tourTitle").textContent = "On the way";
-    tq("tourText").textContent = `Heading to ${s.place === "basement" ? "the basement" : s.place === "campus" ? "the campus" : TOUR_PLACE[s.place]}…`;
+    tq("tourText").textContent = `Heading to ${{ basement: "the basement", campus: "the campus", library: "the library", math: "the mathematics building" }[s.place] || TOUR_PLACE[s.place]}…`;
     travelTo(s.place);
   }
 }

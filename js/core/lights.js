@@ -15,11 +15,11 @@ scene.add(sun);
 const screenGlow = new THREE.PointLight(0x6aa6f0, 0.0, 3, 2); screenGlow.position.set(1.3, 1.75, -3.5); scene.add(screenGlow);
 // The small lamps belong to the lab and the basement, so anywhere else they're off: each one that's on is worked out again
 // for every pixel. The ground floor and the basement keep the same number of them, so that going downstairs doesn't
-// need a second version of every shader. (The three by the hood, the bench and the window are only for browsers without
-// WebGL 2, where the lab can't work out its own light: js/lab/light.js.)
+// need a second version of every shader. (The three by the hood, the bench and the window, and the basement's, are only for browsers without
+// WebGL 2, where the rooms can't work out their own light: js/core/room-light.js.)
 function roomLamps() {
   const here = (lab.visible || basement.visible) && !worldOn && !spaceOn; winGlow.visible = benchLight.visible = hoodLight.visible = here && !LAB_ON; screenGlow.visible = bLight.visible = here;
-  bLight.intensity = !basement.visible ? 0 : night ? 1.25 : 0.55;
+  bLight.intensity = !basement.visible || LAB_ON ? 0 : night ? 1.25 : 0.55;
 }
 
 let night = false;
@@ -36,4 +36,4 @@ function setNight(on) {
   lightsBtn.setAttribute("aria-pressed", String(on));
 }
 lightsBtn.addEventListener("click", () => setNight(!night));
-labLightStart();   // (js/lab/light.js: everything in the room is built by now)
+labLightStart(); basementLight();   // (js/lab/light.js, js/basement/light.js: everything in both rooms is built by now)

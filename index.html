@@ -58,7 +58,7 @@
 
 <div class="tools">
   <button class="btn places-btn" id="placesBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="placesMenu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c-2.5 0-4.5 2-4.5 4.4 0 3.3 4.5 8.6 4.5 8.6s4.5-5.3 4.5-8.6C12.5 3.5 10.5 1.5 8 1.5z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.7" fill="currentColor"/></svg>Places</button>
-  <button class="btn places-btn" id="catalogBtn" type="button" aria-controls="sheet" title="Search the library (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Library</button>
+  <button class="btn places-btn" id="catalogBtn" type="button" aria-controls="sheet" title="Search the library (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span class="lbl">Library</span></button>
   <a class="btn places-btn compact" id="projectsBtn" href="https://kogason2010.github.io/projects/" target="_blank" rel="noopener" data-same><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5" height="5" rx="1.2" fill="currentColor"/></svg><span class="lbl">Projects</span></a>
   <button class="btn compact" id="gfxBtn" type="button" aria-expanded="false" aria-controls="gfx"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.7 3.2L6.9 1.4L9.1 1.4L9.3 3.2L10.5 3.7L11.9 2.5L13.5 4.1L12.3 5.5L12.8 6.7L14.6 6.9L14.6 9.1L12.8 9.3L12.3 10.5L13.5 11.9L11.9 13.5L10.5 12.3L9.3 12.8L9.1 14.6L6.9 14.6L6.7 12.8L5.5 12.3L4.1 13.5L2.5 11.9L3.7 10.5L3.2 9.3L1.4 9.1L1.4 6.9L3.2 6.7L3.7 5.5L2.5 4.1L4.1 2.5L5.5 3.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="lbl">Settings</span></button>
   <button class="btn compact" id="particleBtn" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4.5" r="1.6" fill="currentColor"/><circle cx="11.5" cy="3.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8.5" r="1.9" fill="currentColor"/><circle cx="3.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12.5" cy="11.5" r="1.5" fill="currentColor"/></svg><span class="lbl">Particles</span></button>
@@ -134,8 +134,8 @@
       <h2 class="ws-title" id="wsTitle">IC Workstation</h2>
       <nav class="ws-tabs" role="tablist" aria-label="Workstation tools">
         <button type="button" role="tab" id="wsTab-columns" data-tab="columns" aria-selected="true">Columns</button>
-        <button type="button" role="tab" id="wsTab-scale" data-tab="scale" aria-selected="false">Scale a method</button>
-        <button type="button" role="tab" id="wsTab-run" data-tab="run" aria-selected="false">Typical separation</button>
+        <button type="button" role="tab" id="wsTab-scale" data-tab="scale" aria-selected="false">Scale<span class="wide"> a method</span></button>
+        <button type="button" role="tab" id="wsTab-run" data-tab="run" aria-selected="false"><span class="wide">Typical separation</span><span class="slim">Separation</span></button>
       </nav>
       <button type="button" class="ws-close" id="wsClose">← Back to lab</button>
     </div>
@@ -286,7 +286,6 @@
 </div>
 
 <div class="desk" id="desk" hidden role="region" aria-label="Desktop portfolio">
-  <div class="dicons" id="dicons" hidden></div>
   <div class="launch" id="launch">
     <span class="k">Desktop portfolio</span>
     <b>KogasonOS</b>
@@ -294,10 +293,8 @@
     <a class="cta" id="launchLink" href="https://kogason2010.github.io/os/" target="_blank" rel="noopener">Open KogasonOS</a>
     <span class="addr">kogason2010.github.io/os/</span>
   </div>
-  <div id="wins"></div>
   <div class="taskbar">
     <div class="tb-left"><button class="tb-back" id="deskBack" type="button">← Back to lab</button></div>
-    <div class="tb-apps" id="tbApps" hidden></div>
     <div class="tb-clock" id="tbClock"></div>
   </div>
 </div>
@@ -309,6 +306,7 @@
 <script defer src="js/content.js"></script>
 <script defer src="js/core/scene.js"></script>
 <script defer src="js/core/helpers.js"></script>
+<script defer src="js/core/room-light.js"></script>
 <script defer src="js/lab/light.js"></script>
 <script defer src="js/lab/room.js"></script>
 <script defer src="instruments/lab-fume-hood/model.js"></script>
@@ -330,6 +328,7 @@
 <script defer src="instruments/basement-sfc/model.js"></script>
 <script defer src="instruments/basement-sfc-pc/model.js"></script>
 <script defer src="instruments/basement-co2/model.js"></script>
+<script defer src="js/basement/light.js"></script>
 <script defer src="js/core/background.js"></script>
 <script defer src="js/lab/os-monitor.js"></script>
 <script defer src="js/core/shadows.js"></script>
@@ -352,6 +351,7 @@
 <script defer src="js/core/room-assets.js"></script>
 <script defer src="js/core/places.js"></script>
 <script defer src="js/chemistry/room.js"></script>
+<script defer src="js/chemistry/light.js"></script>
 <script defer src="js/chemistry/lc.js"></script>
 <script defer src="js/chemistry/visit.js"></script>
 <script defer src="js/library/catalog.js"></script>

@@ -35,7 +35,7 @@ function mergeLab() {
 function mergeBasement() {
   const keep = new Set([SFC_PARTS.injKnob, strobe, ...clocks.flatMap(c => [c.s, c.m, c.h])]);
   hotspots.forEach(h => { if (h.focusObj) keep.add(h.focusObj); });
-  basement.traverse(o => { if ((o.isMesh && (o.material.transparent || Array.isArray(o.material) || o.material === fixMat || o.material === SFC_PARTS.cell)) || o.isPoints || o.isLine || o.isSprite || o.isLight) keep.add(o); });
+  basement.traverse(o => { if ((o.isMesh && (o.material.transparent || Array.isArray(o.material) || o.material === fixMat || o.material === baseKickMat || o.material === SFC_PARTS.cell)) || o.isPoints || o.isLine || o.isSprite || o.isLight) keep.add(o); });
   const hot = hotspots.filter(h => { for (let p = h.group; p; p = p.parent) if (p === basement) return true; return false; });
   hot.forEach(h => mergeStatic(h.group, keep));
   mergeStatic(basement, new Set([...keep, ...hot.map(h => h.group)]));

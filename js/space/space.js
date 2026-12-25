@@ -79,7 +79,7 @@ function arriveSpace() {
   SP.p.set(0, 1.5, 0); SP.v.set(0, 0, 0); SP.h = Math.PI / 2; SP.w = 0; SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; SP.rings = 0; SPX.near.forEach(n => { n.told = false; }); if (SPX.gatesReset) SPX.gatesReset();
   CAM.yaw = 0; CAM.pitch = 0.2; CAM.dist = 4.6;
   hudNearEl().hidden = true; hudAltEl.hidden = false; setSpaceHud(true); spaceHudSync();
-  hint.textContent = spaceHint();
+  setHint(spaceHint());
   spaceLight(0, true); updateSpace(0, 0); chaseSpace(0, true);
 }
 // back down to the campus, arriving high over the plaza and gliding in

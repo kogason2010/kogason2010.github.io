@@ -13,7 +13,7 @@ function addHotButton(h) {
   b.addEventListener("pointerenter", () => setHover(h.key));
   b.addEventListener("pointerleave", () => setHover(null));
   labelsEl.appendChild(b); h.el = b;
-  h.group.traverse(o => { if (o.isMesh && o.material.emissive && o.material !== glass && o.material !== smoked) o.userData.baseEmissive = o.material.emissive.clone(); });
+  h.group.traverse(o => { if (o.isMesh && o.material.emissive && !o.material.userData.noHover) o.userData.baseEmissive = o.material.emissive.clone(); });
 }
 hotspots.forEach(addHotButton);
 
@@ -75,9 +75,20 @@ cv.addEventListener("pointerup", ev => {
 /* ---------- Sheet ---------- */
 const sheet = document.getElementById("sheet");
 const hint = document.getElementById("hint");
+// The hint says how to get about, in a touch screen's words on one. Once you've got going it fades, until there's a new one
+const TOUCH = window.matchMedia("(hover: none)").matches; let hintTimer = 0;
+function setHint(text) {
+  if (TOUCH) text = text.replace("scroll or pinch to zoom", "pinch to zoom").replace("select a glowing", "tap a glowing");
+  hint.textContent = text.split(" · ").map(s => s.length < 24 ? s.replace(/ /g, "\u00a0") : s).join(" · ");   // (the short parts stay whole when it takes two lines)
+  clearTimeout(hintTimer); hintTimer = 0; hint.classList.remove("read");
+}
+function hintDone() { if (!hintTimer && !hint.hidden) hintTimer = setTimeout(() => hint.classList.add("read"), 8000); }
+setHint(hint.textContent);
+cv.addEventListener("pointerdown", hintDone); cv.addEventListener("wheel", hintDone, { passive: true });
+window.addEventListener("keydown", e => { if (/^(Key[WASD]|Arrow|Space)/.test(e.code)) hintDone(); });
 const sheetBody = document.getElementById("sheetBody");
 function openSection(key, focusScene = true) {
-  if (worldBusy || travel) return;
+  if (worldBusy || travel || deskOpen) return;   // (deskOpen: a workstation is open, or the camera is still on its way back from one, which must finish)
   if (key === "desktop") { openDesktop(); return; }
   if (key === "icpc") { openWorkstation(); return; }
   if (key === "stairs") { goLevel("down"); return; }
@@ -112,7 +123,7 @@ function closeSheet(keepHint) {
   if (!keepHint && !pMode) hint.hidden = false;
   unfocus();
 }
-sheetBody.addEventListener("click", e => { if (e.target.closest("[data-particles]")) setParticleMode(true); if (e.target.closest("[data-sfcapp]")) openSfcApp(); if (e.target.closest("[data-lcapp]")) openLcApp(); });
+sheetBody.addEventListener("click", e => { const to = e.target.closest("[data-section]"); if (to) { openSection(to.dataset.section, false); return; } if (e.target.closest("[data-particles]")) setParticleMode(true); if (e.target.closest("[data-sfcapp]")) openSfcApp(); if (e.target.closest("[data-lcapp]")) openLcApp(); });
 document.getElementById("closeBtn").addEventListener("click", () => { closeSheet(); returnFocus(); });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;

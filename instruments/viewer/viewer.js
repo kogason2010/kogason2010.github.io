@@ -219,9 +219,9 @@
     pick.innerHTML = `<h3><span class="sw" style="background:#${m && m.color ? m.color.getHexString() : "ccc"}"></span>${esc(shape)}
         <button class="x" type="button" title="Close (Esc)">×</button></h3>
       <dl><dt>Size</dt><dd>${dims}${scaled}</dd><dt>Position</dt><dd>x ${n3(o.position.x)}, y ${n3(o.position.y)}, z ${n3(o.position.z)}</dd>
-      <dt>Colour</dt><dd>${col}</dd><dt>Material</dt><dd>${esc(kind)}${extra.length ? "<br>" + extra.join("<br>") : ""}</dd>
+      <dt>Color</dt><dd>${col}</dd><dt>Material</dt><dd>${esc(kind)}${extra.length ? "<br>" + extra.join("<br>") : ""}</dd>
       <dt>model.js</dt><dd>line ${lineHtml}</dd></dl>
-      <div class="note">Size and position are the numbers you'd see in the code (metres, in the part's own group).</div>`;
+      <div class="note">Size and position are the numbers you'd see in the code (meters, in the part's own group).</div>`;
     pick.querySelector(".x").addEventListener("click", clearPick);
     pick.hidden = false;
   }

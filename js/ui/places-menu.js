@@ -4,7 +4,7 @@
 "use strict";
 
 const PLACE_LIST = [
-  { id: "lab", name: "Kogason Lab", note: "Instruments, the robot, your projects" },
+  { id: "lab", name: "Kogason Lab", note: "Instruments, the robot, the projects" },
   { id: "basement", name: "Basement SFC suite", note: "Supercritical fluid chromatography" },
   { id: "campus", name: "Campus", note: "Drive the robot outside" },
   { id: "chem", name: "NCA", note: "The LC lab, with a live LC run" },
@@ -16,7 +16,7 @@ const placesBtn = document.getElementById("placesBtn"), placesMenu = document.ge
 const herePlace = () => spaceOn ? "space" : worldOn ? "campus" : level === "up" ? "lab" : level === "down" ? "basement" : level;
 function renderPlaces() {
   const here = herePlace();
-  placesMenu.innerHTML = `<button type="button" role="menuitem" class="pm-tour" data-tour><b>Take the tour</b><span>The highlights of every room, a few minutes</span></button>` + PLACE_LIST.filter(p => !p.secret || spaceUnlocked).map(p =>
+  placesMenu.innerHTML = `<button type="button" role="menuitem" class="pm-tour" data-tour><b>Take the tour</b><span>Every room, in a few minutes</span></button>` + PLACE_LIST.filter(p => !p.secret || spaceUnlocked).map(p =>
     `<button type="button" role="menuitem" data-place="${p.id}"${p.id === here ? ' aria-current="true"' : ""}><b>${p.name}</b><span>${p.id === here ? "You're here" : p.note}</span></button>`).join("") +
     `<button type="button" role="menuitem" class="pm-gfx" data-graphics><b>Graphics settings</b><span>Resolution and detail</span></button>`;
 }

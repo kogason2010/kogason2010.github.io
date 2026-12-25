@@ -215,7 +215,7 @@ function frame() {
     const want = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.05, 0.6);
     if (Math.abs(want - camera.near) > 0.005) { camera.near = want; camera.updateProjectionMatrix(); }
   }
-  roomLamps(); labShadows(); labLight(dt, time);
+  roomLamps(); labShadows(); roomLightFrames(dt, time);
   if (!osFull) { drawView(); if (cssRenderer && lab.visible && !worldOn) cssRenderer.render(cssScene, camera); }   // (the live desktop is only on screen in the lab)
 
   if (!pMode && !labelsEl.hidden && !worldOn) {   // (nothing to lay out while the tags are hidden: outside, zoomed in, moving)
@@ -234,6 +234,9 @@ function frame() {
       const ax = (v.x * 0.5 + 0.5) * w;
       placed.push({ hs, hw, hh: hs._h || 26, ax, lx: Math.min(w - hw - 6, Math.max(hw + 6, ax)), ly: (-v.y * 0.5 + 0.5) * h });
     });
+    // a tag that would land on the hint along the bottom stops just above it
+    const foot = hint.hidden || hint.classList.contains("read") ? null : hint.getBoundingClientRect();
+    if (foot) placed.forEach(p => { if (p.ly + p.hh / 2 > foot.top - 5 && p.lx + p.hw > foot.left && p.lx - p.hw < foot.right) p.ly = foot.top - 6 - p.hh / 2; });
     // tags that would land on top of each other slide down out of the way, top to bottom; one that would have to slide
     // far from its thing (a crowded bench) shrinks to its glowing dot right where the thing is instead. The name shows
     // again on hover or focus, or once you zoom in and there's room (a dot needs a little more room to grow back, so tags
@@ -291,6 +294,6 @@ if (arriving()) starting = false;
 else { stage.classList.add("unlit"); nextFrame().then(() => readyLab()).finally(() => { starting = false; stage.classList.remove("unlit"); setTimeout(readyNext, 2500); }); }
 // then, with nothing else going on: the basement, so the way down is smooth, and the campus's files, so they're here already
 async function readyNext() {
-  if (worldOn || worldBusy || lvl || travel || level !== "up" || document.hidden) return; await warmUp(null, basement); prefetchRoom("campus");
+  if (worldOn || worldBusy || lvl || travel || level !== "up" || document.hidden) return; roomBake(BASE_LIGHT); await warmUp(null, basement); prefetchRoom("campus");
 }
 frame();

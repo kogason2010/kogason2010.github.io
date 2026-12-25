@@ -1,5 +1,5 @@
 /* js/math/room.js — The Mathematics building's hall, given over to one open problem: Yang–Mills existence and the mass gap.
-   A dark gallery with a live lattice gauge field glowing in the middle, a blackboard of the equations, a confining flux
+   A gallery of deep blue panelling and walnut, with a live lattice gauge field glowing in the middle, a blackboard of the equations, a confining flux
    tube between two colour charges, a Hopf fibration (SU(2) is a 3-sphere), the lattice glueball spectrum with its gap,
    and a wall of the seven Millennium Prize Problems beside the prize rules.
    Coordinates: centre of the floor at the origin; entrance on the right wall (+x); blackboard on the back wall (−z).
@@ -7,7 +7,7 @@
 "use strict";
 
 const MR = { X: 15, Z: 12, H: 9 };
-const MFX = { lattice: null, links: null, plaqs: null, nodes: null, flux: null, fluxCore: null, charges: [], halos: [], hopf: null, glow: [], t: 0, frame: 0 };
+const MFX = { floor: null, panel: null, wash: null, lattice: null, links: null, plaqs: null, nodes: null, flux: null, fluxCore: null, charges: [], halos: [], hopf: null, glow: [], t: 0, frame: 0 };
 
 /* ---------- canvas helpers ---------- */
 function chalkTex(w, h, draw) {
@@ -20,29 +20,71 @@ function chalkTex(w, h, draw) {
 const chalk = (g, txt, x, y, size, opts) => { g.font = `${(opts && opts.style) || "italic"} ${size}px Georgia, 'Times New Roman', serif`; g.fillStyle = (opts && opts.color) || "rgba(236,242,235,0.94)"; g.textAlign = (opts && opts.align) || "left"; g.fillText(txt, x, y); };
 
 /* ---------- the hall ---------- */
+// walnut laid in chevrons, 2.4 m of it to a picture. Drawn twice over from the same random numbers: once for the colour, and once
+// for how polished each spot is
+function parquetArt(shine) {
+  let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  return (g, w) => {
+    const k = w / 1024, cols = 4, cw = w / cols, n = 16, ph = w / n, tone = Array.from({ length: cols * n }, () => rnd());
+    g.fillStyle = shine ? "rgb(255,200,255)" : "#1c120c"; g.fillRect(0, 0, w, w);
+    for (let c = 0; c < cols; c++) {
+      g.save(); g.beginPath(); g.rect(c * cw + 1.1 * k, 0, cw - 2.2 * k, w); g.clip(); const s = c % 2 ? 1 : -1, x0 = c * cw, x1 = x0 + cw;
+      for (let i = -5; i < n + 5; i++) {   // (each plank slopes across its column; the ones past the edges are the same planks again, so the picture tiles)
+        const v = tone[c * n + ((i % n) + n) % n], y0 = i * ph + (s < 0 ? cw : 0), y1 = i * ph + (s < 0 ? 0 : cw), q = 1.1 * k;
+        g.beginPath(); g.moveTo(x0, y0 + q); g.lineTo(x1, y1 + q); g.lineTo(x1, y1 + ph - q); g.lineTo(x0, y0 + ph - q); g.closePath();
+        if (shine) { g.fillStyle = `rgb(255,${(78 + v * 34) | 0},255)`; g.fill(); continue; }
+        g.fillStyle = `rgb(${(88 + v * 34) | 0},${(60 + v * 24) | 0},${(42 + v * 17) | 0})`; g.fill(); g.save(); g.clip();
+        let gs = 1 + ((c * n + ((i % n) + n) % n) * 7919) % 2147483646; const gr = () => (gs = (gs * 16807) % 2147483647) / 2147483647;   // (the grain, from the plank's own number)
+        for (let m = 0; m < (LIGHT ? 5 : 13); m++) { const o = gr() * ph, wob = (gr() - 0.5) * 5 * k; g.strokeStyle = gr() < 0.65 ? `rgba(38,20,10,${0.10 + gr() * 0.20})` : `rgba(214,160,110,${0.05 + gr() * 0.09})`; g.lineWidth = (0.6 + gr() * 1.9) * k; g.beginPath(); g.moveTo(x0, y0 + o); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + o + wob, x1, y1 + o); g.stroke(); }
+        g.restore();
+      }
+      g.restore();
+    }
+  };
+}
 function buildMathRoom() {
-  const X = MR.X, Z = MR.Z, H = MR.H;
-  // floor: dark walnut with a faint inlaid grid, the lattice motif
-  const floorT = ctex(1024, 1024, (g, w, h) => {
-    g.fillStyle = "#2a1f18"; g.fillRect(0, 0, w, h); const rnd = seeded(14);
-    for (let i = 0; i < 64; i++) { const y = i * h / 64; g.fillStyle = `rgba(${80 + rnd() * 40},${55 + rnd() * 25},${35 + rnd() * 15},${0.25 + rnd() * 0.2})`; g.fillRect(0, y, w, h / 64 - 2); }
-    g.strokeStyle = "rgba(201,161,74,0.35)"; g.lineWidth = 2; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 8); g.lineTo(w, i * h / 8); g.stroke(); }
-  });
-  floorT.repeat.set(X * 2 / 8, Z * 2 / 8);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.35, metalness: 0.05 }));
+  const X = MR.X, Z = MR.Z, H = MR.H, own = (c, o) => { const m = mat(c, o); m.userData.trueColor = true; return m; };
+  // floor: walnut chevrons, with brass let into it round the lattice and along the walls
+  const art = [false, true].map(s => { const t = tex(parquetArt(s), FLOOR_PX, FLOOR_PX); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(X * 2 / 2.4, Z * 2 / 2.4); t.anisotropy = LIGHT ? 4 : 16; return t; }); art[1].encoding = THREE.LinearEncoding;
+  const fm = new THREE.MeshStandardMaterial({ map: art[0], roughnessMap: art[1], roughness: 0.82, metalness: 0 }); fm.userData.trueColor = true;
+  const floor = MFX.floor = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2), mathLit(fm, { map: 1 })); floor.userData.keep = floor.userData.shell = true;
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; mathRoom.add(floor);
-  // walls: deep navy panelling with brass rails; ceiling with a glowing grid of light panels
-  const wallT = ctex(512, 512, (g, w, h) => { g.fillStyle = "#1a2134"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,0.05)"; g.lineWidth = 6; g.strokeRect(20, 20, w - 40, h - 40); g.strokeStyle = "rgba(0,0,0,0.25)"; g.strokeRect(34, 34, w - 68, h - 68); });
-  const wallM = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.8 }), brass = mat(0xc9a14a, { metalness: 0.75, roughness: 0.32 });
-  const wall = (w, x, z, ry) => { wallT.repeat.set(1, 1); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallM.clone()); m.material.map = wallT.clone(); m.material.map.needsUpdate = true; m.material.map.repeat.set(w / 3, H / 3); m.position.set(x, H / 2, z); m.rotation.y = ry; m.receiveShadow = true; mathRoom.add(m); return m; };
-  wall(X * 2, 0, -Z, 0); wall(X * 2, 0, Z, Math.PI); wall(Z * 2, -X, 0, Math.PI / 2); wall(Z * 2, X, 0, -Math.PI / 2);
-  [[X * 2, 0, -Z + 0.04, 0], [X * 2, 0, Z - 0.04, Math.PI], [Z * 2, -X + 0.04, 0, Math.PI / 2], [Z * 2, X - 0.04, 0, -Math.PI / 2]].forEach(([w, x, z, ry]) => {
-    [1.1, H - 0.5].forEach(y => { const r = box(w, 0.08, 0.06, brass, x, y, z, mathRoom); r.rotation.y = ry; r.castShadow = false; });
-    const sk = box(w, 0.3, 0.08, mat(0x10141f, { roughness: 0.6 }), x, 0.15, z, mathRoom); sk.rotation.y = ry;
+  const brass = own(0xc9a14a, { metalness: 0.85, roughness: 0.28 }), inlay = own(0xb8903e, { metalness: 0.7, roughness: 0.35 });
+  const flush = (geo, x, z) => { const m = new THREE.Mesh(geo, inlay); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.003, z); m.receiveShadow = true; mathRoom.add(m); };
+  [3.0, 3.12].forEach((r, i) => flush(new THREE.RingGeometry(r, r + (i ? 0.02 : 0.06), 96), 0, 1));
+  [[X * 2 - 2.4, 0.05, 0, -Z + 1.2], [X * 2 - 2.4, 0.05, 0, Z - 1.2], [0.05, Z * 2 - 2.4, -X + 1.2, 0], [0.05, Z * 2 - 2.4, X - 1.2, 0]].forEach(([w, d, x, z]) => flush(new THREE.PlaneGeometry(w, d), x, z));
+  // walls: deep blue panelling, a frame of moulding in every bay, brass rails, a crown at the top
+  const wallM = own(0x1b2a4e, { roughness: 0.86, metalness: 0 }), panelM = own(0x24365f, { roughness: 0.70, metalness: 0 }), darkM = own(0x10182e, { roughness: 0.55, metalness: 0 }); wallM.userData.aged = "wall"; mathLit(wallM, { map: 2 });
+  const side = (w, x, z, ry) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; mathRoom.add(g);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallM); m.position.y = H / 2; m.receiveShadow = m.userData.shell = true; g.add(m);
+    const bar = (bw, bh, bd, mm, bx, by) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mm); b.position.set(bx, by, bd / 2); b.receiveShadow = true; g.add(b); };
+    bar(w, 0.26, 0.09, darkM, 0, 0.13); bar(w, 0.05, 0.075, brass, 0, 0.285); bar(w, 0.09, 0.08, panelM, 0, 1.12); bar(w, 0.03, 0.10, brass, 0, 1.175);   // skirting and dado rail
+    bar(w, 0.34, 0.16, panelM, 0, H - 0.17); bar(w, 0.10, 0.24, panelM, 0, H - 0.05); bar(w, 0.03, 0.19, brass, 0, H - 0.36);                              // the crown
+    const n = Math.round(w / 3), bay = w / n, frame = (cx, y0, y1, fw) => { [[fw, 0.045, cx, y0], [fw, 0.045, cx, y1]].forEach(([a, b, c, d]) => bar(a, b, 0.035, panelM, c, d)); [-1, 1].forEach(s => bar(0.045, y1 - y0, 0.035, panelM, cx + s * fw / 2, (y0 + y1) / 2)); };
+    for (let i = 0; i < n; i++) { const cx = -w / 2 + (i + 0.5) * bay; frame(cx, 0.44, 0.96, bay - 0.5); frame(cx, 1.42, H - 0.62, bay - 0.5); }
+  };
+  side(X * 2, 0, -Z, 0); side(X * 2, 0, Z, Math.PI); side(Z * 2, -X, 0, Math.PI / 2); side(Z * 2, X, 0, -Math.PI / 2);
+  // ceiling: beams with a panel of light in each coffer
+  const ceilM = own(0x17213c, { roughness: 0.92 }), beamM = own(0x213055, { roughness: 0.8 }), L = MATH_CEIL;
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; ceil.userData.shell = true; mathRoom.add(ceil);
+  const hang = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.userData.shell = true; mathRoom.add(b); };
+  for (let i = -L.nx; i <= L.nx + 1; i++) { const x = (i - 0.5) * L.dx; hang(0.34, 0.30, Z * 2, beamM, x, H - 0.15, 0); hang(0.12, 0.02, Z * 2, brass, x, H - 0.305, 0); }
+  for (let j = -L.nz; j <= L.nz + 1; j++) { const z = (j - 0.5) * L.dz; hang(X * 2, 0.30, 0.34, beamM, 0, H - 0.152, z); hang(X * 2, 0.02, 0.12, brass, 0, H - 0.309, z); }
+  const panelLight = MFX.panel = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
+  for (let i = -L.nx; i <= L.nx; i++) for (let j = -L.nz; j <= L.nz; j++) {
+    const x = i * L.dx, z = j * L.dz, p = new THREE.Mesh(new THREE.PlaneGeometry(L.hl * 2, L.hw * 2), panelLight); p.rotation.x = Math.PI / 2; p.position.set(x, H - 0.07, z); mathRoom.add(p);
+    [[L.hl * 2 + 0.16, 0.08, 0, L.hw + 0.04], [L.hl * 2 + 0.16, 0.08, 0, -L.hw - 0.04], [0.08, L.hw * 2, L.hl + 0.04, 0], [0.08, L.hw * 2, -L.hl - 0.04, 0]].forEach(([w, d, dx, dz]) => hang(w, 0.10, d, darkM, x + dx, H - 0.05, z + dz));
+  }
+  // slim picture lights over the board, the prize wall and the chart
+  MFX.wash = new THREE.MeshBasicMaterial({ color: 0xffe9c4 });
+  MATH_WASH.forEach(([x, y, z, len, nx, nz]) => { const a = nx ? [0.10, 0.09, len] : [len, 0.09, 0.10], b = nx ? [0.05, 0.012, len - 0.06] : [len - 0.06, 0.012, 0.05]; const arm = new THREE.Mesh(new THREE.BoxGeometry(...a), brass), tube = new THREE.Mesh(new THREE.BoxGeometry(...b), MFX.wash); arm.position.set(x, y, z); tube.position.set(x, y - 0.05, z); arm.userData.shell = true; mathRoom.add(arm, tube);
+    const n = Math.max(2, Math.round(len / 3)); for (let i = 0; i < n; i++) { const v = (i + 0.5) / n * len - len / 2, s = new THREE.Mesh(new THREE.BoxGeometry(nx ? 0.62 : 0.04, 0.04, nx ? 0.04 : 0.62), brass); s.position.set(x - nx * 0.31 + (nx ? 0 : v), y + 0.02, z - nz * 0.31 + (nx ? v : 0)); s.userData.shell = true; mathRoom.add(s); } });
+  // two leather benches facing the board
+  [-3.6, 3.6].forEach(x => {
+    const leather = own(0x46241a, { roughness: 0.5 }), z = -5.2; box(2.3, 0.13, 0.62, leather, x, 0.45, z, mathRoom); for (let i = 1; i < 4; i++) box(0.012, 0.004, 0.60, own(0x32180e, { roughness: 0.6 }), x - 1.15 + i * 0.575, 0.516, z, mathRoom);
+    box(2.2, 0.05, 0.52, darkM, x, 0.36, z, mathRoom); [-0.92, 0.92].forEach(dx => { box(0.05, 0.34, 0.5, brass, x + dx, 0.17, z, mathRoom); });
   });
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2), new THREE.MeshStandardMaterial({ color: 0x121726, roughness: 0.9 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; mathRoom.add(ceil);
-  const panelM = new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false });
-  for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), panelM); p.rotation.x = Math.PI / 2; p.position.set(i * 5.6, H - 0.01, j * 6.6); mathRoom.add(p); }
 
   buildMathBoard(); buildMathLattice(); buildMathFlux(); buildMathHopf(); buildMathGlueballs(); buildMathPrizeWall(); buildMathDoor();
 }
@@ -50,7 +92,7 @@ function buildMathRoom() {
 /* ---------- the blackboard: the problem in equations ---------- */
 function buildMathBoard() {
   const W = 13, Hh = 4.7, y0 = 1.6, z = -MR.Z + 0.06;
-  const g = hotGroup("mathProblem", "The problem", new THREE.Vector3(0, y0 + Hh + 0.35, z + 0.2), mathRoom, "math");
+  const g = hotGroup("mathProblem", "The problem", new THREE.Vector3(0, y0 + Hh + 0.75, z + 0.2), mathRoom, "math");
   const t = chalkTex(3072, 1104, (c, w, h) => {
     chalk(c, "Yang–Mills existence and mass gap", 90, 120, 92, { style: "700" });
     chalk(c, "Prove: for every compact simple gauge group G, a non-trivial quantum Yang–Mills theory", 90, 210, 54, { style: "" });
@@ -73,20 +115,20 @@ function buildMathBoard() {
   });
   t.anisotropy = 8;
   const frame = box(W + 0.36, Hh + 0.36, 0.12, mat(0x5a3d26, { roughness: 0.6 }), 0, y0 + Hh / 2, z, g); frame.castShadow = false;
-  const board = plane(W, Hh, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.18 }), 0, y0 + Hh / 2, z + 0.07, 0, g);
+  const board = plane(W, Hh, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28 }), 0, y0 + Hh / 2, z + 0.07, 0, g);
   box(W, 0.08, 0.22, mat(0x6b4a30), 0, y0 - 0.02, z + 0.14, g);
   hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(0, y0 + Hh / 2, z), size: new THREE.Vector3(W + 0.6, Hh + 0.8, 1) }; hotspots[hotspots.length - 1].front = [0, 0, 1];
-  // a picture light over the board
-  const bl = new THREE.SpotLight(0xfff0d8, 1.4, 16, 0.75, 0.6, 1.2); bl.position.set(0, MR.H - 0.4, -MR.Z + 5); bl.target.position.set(0, y0 + Hh / 2, z); mathRoom.add(bl, bl.target);
+  // a picture light over the board (js/math/light.js lights it properly where it can)
+  if (LAB_ON) return; const bl = new THREE.SpotLight(0xfff0d8, 1.4, 16, 0.75, 0.6, 1.2); bl.position.set(0, MR.H - 0.4, -MR.Z + 5); bl.target.position.set(0, y0 + Hh / 2, z); mathRoom.add(bl, bl.target);
 }
 
 /* ---------- the lattice: a live SU(2) gauge field hovering over a glowing plinth ---------- */
 function buildMathLattice() {
   const L = LAT.L, a = 0.5, off = -(L - 1) * a / 2;
-  const g = hotGroup("mathLattice", "Live lattice gauge field", new THREE.Vector3(0, 5.3, 1), mathRoom, "math"); g.position.z = 1;
+  const g = hotGroup("mathLattice", "Live lattice gauge field", new THREE.Vector3(0.9, 0.42, 3.05), mathRoom, "math"); g.position.z = 1;
   const holo = new THREE.Group(); holo.position.y = 3.2; g.add(holo); MFX.lattice = holo;
   // plinth with a ring of light
-  cyl(1.9, 2.15, 0.5, mat(0x1b2236, { roughness: 0.4, metalness: 0.3 }), 0, 0.25, 0, g, 64);
+  cyl(1.9, 2.15, 0.5, mat(0x232d49, { roughness: 0.34, metalness: 0.25 }), 0, 0.25, 0, g, 64);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.035, 8, 96), new THREE.MeshBasicMaterial({ color: 0x5ff0dc, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.52; g.add(ring);
   const beamT = ctex(32, 256, (c, w, h) => { const l = c.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "rgba(95,240,220,0)"); l.addColorStop(1, "rgba(95,240,220,0.32)"); c.fillStyle = l; c.fillRect(0, 0, w, h); });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 1.86, 2.2, 64, 1, true), new THREE.MeshBasicMaterial({ map: beamT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
@@ -111,7 +153,7 @@ function buildMathLattice() {
   for (let s = 0; s < LAT.N; s++) pl.forEach(([e, o], p) => { q.setFromEuler(e); m4.compose(pos(s).add(new THREE.Vector3(o[0] * a, o[1] * a, o[2] * a)), q, new THREE.Vector3(1, 1, 1)); plaqs.setMatrixAt(s * 3 + p, m4); plaqs.setColorAt(s * 3 + p, new THREE.Color(0)); });
   holo.add(plaqs); MFX.plaqs = plaqs;
   // a soft halo behind it all
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: mathGlowTex(), color: 0x3fb8c8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.scale.set(6.5, 6.5, 1); holo.add(halo);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: mathGlowTex(), color: 0x3fb8c8, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.scale.set(6.5, 6.5, 1); holo.add(halo);
   hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(0, 3.0, 1), size: new THREE.Vector3(3.6, 4.2, 3.6) }; hotspots[hotspots.length - 1].front = [0.35, 0, 1];
 }
 function mathGlowTex() { return mathGlowTex.t || (mathGlowTex.t = ctex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, "rgba(255,255,255,0.9)"); r.addColorStop(0.3, "rgba(255,255,255,0.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); })); }
@@ -119,15 +161,15 @@ function mathGlowTex() { return mathGlowTex.t || (mathGlowTex.t = ctex(128, 128,
 const _lc = new THREE.Color(), _la = new THREE.Color(0x3fe0d0), _lb = new THREE.Color(0xff5fd2), _pa = new THREE.Color(0x38c8ff), _pb = new THREE.Color(0xffc861);
 function mathLatticeColors() {
   for (let l = 0; l < LAT.N * 3; l++) { const th = Math.acos(Math.max(-1, Math.min(1, LAT.U[l * 4]))) / Math.PI; MFX.links.setColorAt(l, _lc.copy(_la).lerp(_lb, Math.min(1, th * 1.8)).multiplyScalar(0.45 + th * 0.55)); }
-  for (let p = 0; p < LAT.N * 3; p++) { const e = Math.max(0, Math.min(1, (LAT.E[p] - 0.25) / 1.1)); MFX.plaqs.setColorAt(p, _lc.copy(_pa).lerp(_pb, e).multiplyScalar(e * e * 0.22)); }
+  for (let p = 0; p < LAT.N * 3; p++) { const e = Math.max(0, Math.min(1, (LAT.E[p] - 0.25) / 1.1)); MFX.plaqs.setColorAt(p, _lc.copy(_pa).lerp(_pb, e).multiplyScalar(e * e * (night ? 0.15 : 0.08))); }
   MFX.links.instanceColor.needsUpdate = true; MFX.plaqs.instanceColor.needsUpdate = true;
 }
 
 /* ---------- confinement: the colour field between a quark and an antiquark squeezes into a tube ---------- */
 function buildMathFlux() {
   const cx = 9.4, cz = 3.2;
-  const g = hotGroup("mathFlux", "Confinement", new THREE.Vector3(cx, 4.2, cz), mathRoom, "math");
-  box(6.4, 0.9, 1.6, mat(0x1b2236, { roughness: 0.4, metalness: 0.3 }), cx, 0.45, cz, g);
+  const g = hotGroup("mathFlux", "Confinement", new THREE.Vector3(cx, 1.12, cz + 0.85), mathRoom, "math");
+  box(6.4, 0.9, 1.6, mat(0x232d49, { roughness: 0.34, metalness: 0.25 }), cx, 0.45, cz, g);
   const strip = box(6.0, 0.02, 0.06, new THREE.MeshBasicMaterial({ color: 0x5ff0dc, toneMapped: false }), cx, 0.91, cz + 0.79, g); strip.castShadow = false;
   const rig = new THREE.Group(); rig.position.set(cx, 2.35, cz); g.add(rig); MFX.fluxRig = rig;
   // the bundle of field lines, built once in unit length along x and stretched to the separation
@@ -156,7 +198,7 @@ function buildMathFlux() {
     const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: mathGlowTex(), color: c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); h.scale.set(1.3, 1.3, 1); rig.add(h); MFX.halos.push(h);
   });
   // a little engraved label on the plinth
-  const lab = ctex(1024, 128, (c, w, h) => { c.fillStyle = "#1b2236"; c.fillRect(0, 0, w, h); c.fillStyle = "#d9c08a"; c.font = "600 46px Georgia, serif"; c.textAlign = "center"; c.fillText("V(r) ≈ σ r   ·   the energy grows with distance", w / 2, h * 0.64); });
+  const lab = ctex(1024, 128, (c, w, h) => { c.fillStyle = "#232d49"; c.fillRect(0, 0, w, h); c.fillStyle = "#d9c08a"; c.font = "600 46px Georgia, serif"; c.textAlign = "center"; c.fillText("V(r) ≈ σ r   ·   the energy grows with distance", w / 2, h * 0.64); });
   plane(4.8, 0.6, new THREE.MeshBasicMaterial({ map: lab }), cx, 0.45, cz + 0.81, 0, g);
   hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(cx, 1.8, cz), size: new THREE.Vector3(6.6, 3.2, 1.8) }; hotspots[hotspots.length - 1].front = [-0.25, 0, 1];
 }
@@ -169,8 +211,8 @@ function mathFluxUpdate(t) {
 /* ---------- the Hopf fibration: SU(2) is the 3-sphere, and every point of a 2-sphere pulls back to a circle ---------- */
 function buildMathHopf() {
   const cx = -9.4, cz = 3.2;
-  const g = hotGroup("mathHopf", "SU(2) and bundles", new THREE.Vector3(cx, 5.5, cz), mathRoom, "math");
-  cyl(1.4, 1.6, 0.9, mat(0x1b2236, { roughness: 0.4, metalness: 0.3 }), cx, 0.45, cz, g, 48);
+  const g = hotGroup("mathHopf", "SU(2) and bundles", new THREE.Vector3(cx + 0.5, 0.5, cz + 1.5), mathRoom, "math");
+  cyl(1.4, 1.6, 0.9, mat(0x232d49, { roughness: 0.34, metalness: 0.25 }), cx, 0.45, cz, g, 48);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffc861, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.set(cx, 0.92, cz); g.add(ring);
   const sculpt = new THREE.Group(); sculpt.position.set(cx, 3.0, cz); g.add(sculpt); MFX.hopf = sculpt;
   // fibre over the base point (θ, φ) of S²: { (cos(θ/2) e^{iψ}, sin(θ/2) e^{i(ψ+φ)}) }, stereographically projected to ℝ³
@@ -201,7 +243,7 @@ function buildMathHopf() {
 const GLUEBALLS = [["0++", 1730, 50, 80], ["2++", 2400, 25, 120], ["0−+", 2590, 40, 130], ["0*++", 2670, 180, 130], ["1+−", 2940, 30, 140], ["2−+", 3100, 30, 150], ["3+−", 3550, 40, 170], ["0*−+", 3640, 60, 180], ["3++", 3690, 40, 180], ["1−−", 3850, 50, 190], ["2*−+", 3890, 40, 190], ["2−−", 3930, 40, 190]];   // every state below 4 GeV; 0*++ and 2*−+ are marked tentative in the paper
 function buildMathGlueballs() {
   const x = MR.X - 0.06, cz = -4.4, W = 8.4, Hh = 4.6, y0 = 1.6;
-  const g = hotGroup("mathGlue", "The evidence", new THREE.Vector3(x - 0.2, y0 + Hh + 0.35, cz), mathRoom, "math");
+  const g = hotGroup("mathGlue", "The evidence", new THREE.Vector3(x - 0.2, y0 + Hh + 0.75, cz), mathRoom, "math");
   const t = ctex(1680, 920, (c, w, h) => {
     c.fillStyle = "#0b1020"; c.fillRect(0, 0, w, h);
     c.fillStyle = "#e8eefc"; c.font = "700 46px 'Bricolage Grotesque', 'Segoe UI', sans-serif"; c.textAlign = "left"; c.fillText("Glueball masses from lattice simulations", 60, 80);
@@ -248,7 +290,7 @@ const MILLENNIUM = [
 ];
 function buildMathPrizeWall() {
   const x = -MR.X + 0.06;
-  const g = hotGroup("mathSeven", "The seven problems", new THREE.Vector3(x + 0.3, 6.65, -2.2), mathRoom, "math");
+  const g = hotGroup("mathSeven", "The seven problems", new THREE.Vector3(x + 0.3, 7.15, -2.2), mathRoom, "math");
   const fw = 1.9, fh = 2.3, gap = 0.36, z0 = -2.2 - (MILLENNIUM.length - 1) * (fw + gap) / 2;
   MILLENNIUM.forEach(([name, status, line], i) => {
     const solved = status === "Solved", z = z0 + i * (fw + gap), y = 4.9;
@@ -266,7 +308,7 @@ function buildMathPrizeWall() {
       c.fillStyle = "rgba(201,161,74,0.7)"; c.font = "500 26px 'IBM Plex Mono', monospace"; c.fillText("$1,000,000", w / 2, h - 60);
     });
     const fr = box(0.08, fh + 0.16, fw + 0.16, solved ? mat(0xd9b45a, { metalness: 0.8, roughness: 0.25 }) : mat(0x6b4a30, { roughness: 0.5 }), x, y, z, g); fr.castShadow = false;
-    plane(fw, fh, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 }), x + 0.05, y, z, Math.PI / 2, g);
+    plane(fw, fh, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.32 }), x + 0.05, y, z, Math.PI / 2, g);
   });
   const title = ctex(1024, 96, (c, w, h) => { c.fillStyle = "#e9d6a8"; c.font = "600 44px Georgia, serif"; c.textAlign = "center"; c.fillText("THE MILLENNIUM PRIZE PROBLEMS · 2000", w / 2, h * 0.7); });
   plane(7.6, 0.72, new THREE.MeshBasicMaterial({ map: title, transparent: true }), x + 0.05, 6.4, -2.2, Math.PI / 2, g);

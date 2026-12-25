@@ -12,7 +12,7 @@ const stnFact = (k, v, url, who) => `<div class="row"><span class="k">${k}</span
 Object.assign(SECTIONS, {
   stn_about: { kicker: "KOGASON-1 · about", title: "A lab in orbit", get html() { return `
       <p>KOGASON-1 is made up, but it borrows from the real thing: racks on every wall, a cupola facing the Earth, and instruments that check the air and the water.</p>
-      ${SECTIONS.about.html.replace(/ data-launch="[^"]*"/g, "")}`; } },
+      ${SECTIONS.about.html.replace(/ data-launch="[^"]*"/g, "").replace(/<p class="also">[^]*?<\/p>/, "")}`; } },
   stn_tools: { kicker: "KOGASON-1 · on the laptop", title: "HPLC Tools", get html() { return `<p>The sums an LC chemist does all day, in the browser. They work in any gravity.</p>${stnNotes("tools")}`; } },
   stn_toc: { kicker: "KOGASON-1 · water", title: "TOC analyzer", html: `
       <p>Water is heavy, so a station's crew drinks the same water again and again. One number says a lot about how clean it is: total organic carbon, the carbon in everything that isn't meant to be there.</p>
@@ -36,11 +36,11 @@ Object.assign(SECTIONS, {
       <p>Ion chromatography separates charged things, such as the chloride, nitrate and sulfate in drinking water. Here the eluent comes in bags, because a half-empty bottle wouldn't keep its liquid at the bottom.</p>
       ${stnFact("On the real station", "Drinking water is recovered from the crew's urine and the damp in the cabin air. Samples have been flown home to NASA's Johnson Space Center, where ion chromatography was the method for fluoride and for inorganic anions and cations.", "https://ntrs.nasa.gov/citations/20110012745", "NASA, 2011")}${stnNotes("ic")}`; } },
   stn_gc: { kicker: "KOGASON-1 · GC and spectroscopy", title: "GC oven", get html() { return `
-      <p>The column is a glass tube 30 m long and a quarter of a millimetre wide inside, wound into a coil you could hold in your hands. The oven warms it step by step, so each compound lets go in its turn.</p>
+      <p>The column is a glass tube 30 m long and a quarter of a millimeter wide inside, wound into a coil you could hold in your hands. The oven warms it step by step, so each compound lets go in its turn.</p>
       ${stnFact("On the real station", "A GC-MS called S.A.M., from NASA's Jet Propulsion Laboratory, watched the space station's air from August 2019 to July 2021.", "https://ttu-ir.tdl.org/items/3f552151-e393-414b-acf9-e6877a33d6c8", "ICES")}${stnNotes("gc")}`; } },
   stn_spec: { kicker: "KOGASON-1 · GC and spectroscopy", title: "Spectrometer", get html() { return `
-      <p>White light goes through a cell of beer, then meets a grating, which sends each colour off at its own angle. Beer soaks up the violet and blue, so that end of the rainbow arrives dimmer. How much dimmer is how its colour is measured, at 430 nm.</p>
-      <p>The angles are the real ones for 1200 lines a millimetre. This one spreads every colour onto a row of sensors at once. The UV-1900i in the project below picks out one at a time.</p>${stnNotes("spec")}`; } },
+      <p>White light goes through a cell of beer, then meets a grating, which sends each color off at its own angle. Beer soaks up the violet and blue, so that end of the rainbow arrives dimmer. How much dimmer is how its color is measured, at 430 nm.</p>
+      <p>The angles are the real ones for 1200 lines a millimeter. This one spreads every color onto a row of sensors at once. The UV-1900i in the project below picks out one at a time.</p>${stnNotes("spec")}`; } },
   stn_cupola: { kicker: "KOGASON-1 · hub", title: "The cupola", html: `
       <p>Seven windows, facing straight down. Sink into it (hold Shift, or Down) and wait: the Earth goes by underneath, day and night.</p>
       ${stnFact("The real one", "The space station's cupola has six side windows round a circular one 80 cm across. It was built in Italy for the European Space Agency and reached the station in 2010.", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Node-3_Cupola/Cupola", "ESA")}` },
@@ -63,7 +63,7 @@ const abdIn = (p, boxes) => boxes.some(([a, b]) => p.x >= a.x - 1e-4 && p.x <= b
 const abdStep = (n, f) => async at => { if (ABD.stage !== n) return; await f(at); ABD.stage = n + 1; };
 const abdSteps = () => [
   ["Matching speeds", abdStep(0, () => loadRoomScripts("station")), 1],
-  ["Pressurising", abdStep(1, () => { buildInside(spaceWorld); ABD.boxes = abdBoxes(0.86, 0.40, 1.60, 0.84, 0.36, 0.60); ABD.cam = abdBoxes(1.06, 0.60, 1.95, 1.06, 0.16, 0.86); abdRobot(); STI.tags.forEach(abdTag); }), 3],
+  ["Pressurizing", abdStep(1, () => { buildInside(spaceWorld); ABD.boxes = abdBoxes(0.86, 0.40, 1.60, 0.84, 0.36, 0.60); ABD.cam = abdBoxes(1.06, 0.60, 1.95, 1.06, 0.16, 0.86); abdRobot(); STI.tags.forEach(abdTag); }), 3],
   ["Opening the hatch", at => { if (ABD.stage < 2) return; enterCabin(); return warmUp(at); }, 3],
 ];
 function goAboard() {
@@ -82,13 +82,13 @@ function enterCabin() {
   ABD.on = true; ABD.vis = ""; STI.g.visible = true; STI.mods.forEach(m => { m.g.visible = true; }); STM.room.visible = false; STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
   Object.assign(ABD, { back: { dist: CAM.dist, pitch: CAM.pitch }, c: 0 }); SP.p.set(0, 0.05, 12.1).add(STN.at); SP.v.set(0, 0, -1.5); SP.h = Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; CAM.yaw = 0; CAM.pitch = 0.16; CAM.dist = 2.2; CAM.idle = 9;
   camera.near = 0.03; camera.fov = abdFov(); camera.updateProjectionMatrix(); sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; hudEl.classList.add("aboard"); abdTags.hidden = false; for (const k in keys) keys[k] = false; ABD.clock = 0;
-  document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; hint.textContent = COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag"; spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime);
+  document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; setHint(COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag"); spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime);
 }
 // out again. quick: something else is taking over (the campus, the lab), so just put things back
 function leaveCabin(quick) {
   if (!ABD.on) return; ABD.on = false; closeSheet(true); STI.g.visible = false; STM.room.visible = true; STM.tunnel.visible = true; ABD.swap.forEach(([o, m]) => { o.material = m; }); ABD_OUT().forEach(o => { o.visible = true; }); SPX.bot.scale.setScalar(1);
   sun.shadow.autoUpdate = true; hudEl.classList.remove("aboard"); abdTags.hidden = true; CAM.dist = ABD.back.dist; CAM.pitch = ABD.back.pitch; CAM.yaw = 0; ABD.cool = 4; if (quick) return;
-  camera.near = 0.1; camera.fov = 58; camera.updateProjectionMatrix(); SP.p.set(0, 0.2, 19.5).add(STN.at); SP.v.set(0, 0, 5); SP.h = -Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; setSpaceHud(true); spaceHudSync(); hint.textContent = spaceHint(); spaceLight(0, true); chaseSpace(0, true);
+  camera.near = 0.1; camera.fov = 58; camera.updateProjectionMatrix(); SP.p.set(0, 0.2, 19.5).add(STN.at); SP.v.set(0, 0, 5); SP.h = -Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; setSpaceHud(true); spaceHudSync(); setHint(spaceHint()); spaceLight(0, true); chaseSpace(0, true);
 }
 function goOutside() { if (!ABD.on || worldBusy) return; worldBusy = true; fade(true, 340, () => { leaveCabin(); fade(false, 600, () => { worldBusy = false; }); }, "#000000"); }
 // flying into the hatch (js/space/space.js asks, each frame)

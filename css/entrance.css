@@ -34,7 +34,7 @@
   border-radius: 13px;
 }
 .lab-mark svg { width: 25px; }
-.lab-top .tag .eyebrow { display: block; font: 500 10px/1.4 var(--mono); color: var(--muted); }
+.lab-top .tag .eyebrow { display: block; font: 500 10px/1.4 var(--mono); color: var(--muted); white-space: nowrap; }
 .lab-top .tag h1 { margin-top: 2px; font-size: 29px; letter-spacing: -.035em; }
 .lab-top .tag-toggle { color: var(--muted); border-color: var(--rim); background: #ffffff05; margin: 0; }
 .lab-top .tag-toggle:hover { color: var(--phosphor); border-color: currentColor; }
@@ -150,12 +150,19 @@ body.world-mode #catalogBtn, body:has(#particleBtn[aria-pressed=true]) #catalogB
   .lab-top .tag:not(.collapsed) { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
   body:has(.tag:not(.collapsed)):not(.world-mode) .lab-main .hint { display: none; }
 }
+@media (max-width: 430px) {
+  .lab-top .tools #catalogBtn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (so the last button isn't cut off) */
+  .lab-top .tools #catalogBtn { min-width: 34px; }
+}
 @media (max-width: 370px) {
   .lab-top .tools .btn.compact:not(#projectsBtn), .lab-top .tools .sound-btn, .lab-top .tools #projectsBtn {
     min-width: 30px; padding: 5px;
   }
-  .lab-top .tools .places-btn:not(.compact) svg { display: none; }
+  .lab-top .tools #placesBtn svg { display: none; }
   .lab-top .tools .btn { font-size: 12px; }
+}
+@media (max-width: 330px) {
+  .lab-top .tools .btn.compact:not(#projectsBtn), .lab-top .tools .sound-btn, .lab-top .tools :is(#projectsBtn, #catalogBtn) { min-width: 28px; padding: 5px 4px; }
 }
 @media (max-height: 400px) {
   .lab-top .tag { max-height: calc(100dvh - 80px); overflow-y: auto; }
@@ -178,7 +185,7 @@ body.world-mode #catalogBtn, body:has(#particleBtn[aria-pressed=true]) #catalogB
 .sheet:has(.lib-filters) .lib-shelf { margin-top: 12px; }
 @media (max-width: 640px) {
   .sheet:has(.lib-filters) {
-    height: min(760px, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    height: min(760px, calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));   /* (under the toolbar) */
     max-height: none; width: auto;
   }
   .sheet:has(.lib-filters) header { padding: 14px 16px 9px; }

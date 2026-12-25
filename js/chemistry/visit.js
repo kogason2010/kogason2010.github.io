@@ -9,11 +9,13 @@ function buildChem() {
   chemBuilt = true;
   const before = hotspots.length;
   buildChemRoom(); buildChemInstruments(); buildAssembly(); setupLcLive();
+  if (LAB_ON) { roomBake(CHEM_LIGHT); }
   // fewer draw calls: merge static meshes inside each clickable group, then the rest of the room
-  const keep = new Set([FX_CHEM.carriage, FX_CHEM.fArm, FX_CHEM.plume, FX_CHEM.ripple, FX_CHEM.doorPivot, FX_CHEM.lcScreenMesh, FX_CHEM.clock, ASM.dyn, ASM.belt]);
+  const keep = new Set([FX_CHEM.carriage, FX_CHEM.fArm, FX_CHEM.plume, FX_CHEM.ripple, FX_CHEM.doorPivot, FX_CHEM.lcScreenMesh, FX_CHEM.clock, ASM.dyn, ASM.belt, FX_CHEM.floor]);
   const chemHot = hotspots.slice(before);
   chemHot.forEach(h => mergeStatic(h.group, keep));
   mergeStatic(chem, new Set([...keep, ...chemHot.map(h => h.group)]));
+  if (LAB_ON) { roomLitAll(CHEM_LIGHT); roomShaft(CHEM_LIGHT); }
   chemHot.forEach(addHotButton);
 }
 // the hall is about twice the Kogason lab's width, so the view stands further back and aims at its middle
@@ -29,7 +31,7 @@ function chemHomeView() {
 }
 PLACES.chem = {
   title: "NCA", building: "Setting up the LC lab", built: () => chemBuilt,
-  group: chem, build: buildChem, home: chemHomeView, minD: 8, spawn: CHEM_SPAWN, door: CHEM_DOOR, hint: HINT_CHEM, eyebrow: "Portfolio · NCA · LC lab",
+  group: chem, build: buildChem, settle: ["Letting the light in", at => roomSettle(CHEM_LIGHT, at)], home: chemHomeView, minD: 8, spawn: CHEM_SPAWN, door: CHEM_DOOR, hint: HINT_CHEM, eyebrow: "NCA · LC lab",
   enter() {
     controls.maxDistance = 46; chemHomeView();
     // light and shadow the whole hall, not just the Kogason-sized corner

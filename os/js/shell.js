@@ -795,7 +795,7 @@
   } else runStartup();
   setTimeout(() => OS.toast({
     title: 'Welcome to ' + sysName,
-    body: 'Every project runs as an app here. Start with Showcase, or double-click any icon.',
+    body: 'Every project runs as an app here. Start with Showcase, or ' + (matchMedia('(hover: none)').matches ? 'tap' : 'double-click') + ' any icon.',
     iconName: 'showcase',
   }), 700);
   OS.enrichFromGitHub();

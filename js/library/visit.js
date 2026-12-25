@@ -45,7 +45,7 @@ function libHomeView() {
 }
 PLACES.library = {
   title: "Library", building: "Shelving the application notes", built: () => libraryBuilt,
-  group: library, build: buildLibrary, settle: ["Letting the light in", at => libSettle(at)], home: libHomeView, minD: LIB_VIEW.minD, spawn: LIB_SPAWN, door: LIB_DOOR, eyebrow: "Portfolio · library · app notes",
+  group: library, build: buildLibrary, settle: ["Letting the light in", at => libSettle(at)], home: libHomeView, minD: LIB_VIEW.minD, spawn: LIB_SPAWN, door: LIB_DOOR, eyebrow: "Library · every project",
   hint: "Drag to look around · scroll or pinch to zoom · tap an alcove or the central desk to browse the projects",
   enter() {
     libSaved = { minA: controls.minAzimuthAngle, maxA: controls.maxAzimuthAngle, minP: controls.minPolarAngle, maxP: controls.maxPolarAngle, maxD: controls.maxDistance };

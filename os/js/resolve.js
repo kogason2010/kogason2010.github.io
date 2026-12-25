@@ -304,7 +304,7 @@
       function showHelp() {
         card(
           el('h2', {}, 'How to play'),
-          el('p', {}, 'Each level is a sample whose peaks overlap with the lab\'s generic method. Change the gradient, inject, and read the chromatogram. You pass when every neighbouring pair of peaks has a resolution (Rs) of at least 1.5, the run fits the time limit, and the first peak is retained past the void.'),
+          el('p', {}, 'Each level is a sample whose peaks overlap with the lab\'s generic method. Change the gradient, inject, and read the chromatogram. You pass when every neighboring pair of peaks has a resolution (Rs) of at least 1.5, the run fits the time limit, and the first peak is retained past the void.'),
           el('ul', { class: 'rv-tips' },
             el('li', {}, el('b', {}, 'Gradient time: '), 'longer is shallower. Peaks spread out and resolution goes up, but the run gets longer.'),
             el('li', {}, el('b', {}, 'Start %B: '), 'raising it makes everything elute sooner. Too high and the first peak lands in the void.'),

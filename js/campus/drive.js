@@ -265,7 +265,7 @@ function setupWorld(spawn) {
   Object.assign(DRV, { x: spawn.x, z: spawn.z, h: spawn.h, v: 0, w: 0, y: spawn.y || 0, vy: 0, ground: 0, holdT: 0, launch: -1 }); flyHeld = false; spaceBtnSync(); CAM.yaw = 0; CAM.idle = 9; chase(0, true);
   hudFold(hudFoldWant ?? HUD_SMALL.matches);
   document.body.classList.add("world-mode"); hudEl.hidden = false; mmEl.hidden = false; joyEl.hidden = !COARSE; boostEl.hidden = !COARSE; flyEl.hidden = !COARSE;
-  hint.textContent = COARSE ? "Drag the stick to drive · hold Boost or Fly · drag elsewhere to look around" : "W A S D or arrow keys to drive · Shift to boost · hold Space to fly · drag to look · scroll to zoom";
+  setHint(COARSE ? "Drag the stick to drive · hold Boost or Fly · drag elsewhere to look around" : "W A S D or arrow keys to drive · Shift to boost · hold Space to fly · drag to look · scroll to zoom");
   hint.hidden = false; levelBtn.hidden = true; particleBtn.hidden = true;
   if (osFrame) osFrame.style.visibility = "hidden";
   hudSync(); toast(spawn.msg || "Clean up the campus and find what went missing");
@@ -285,7 +285,7 @@ function exitWorld() {
   worldBusy = true;
   fade(true, 420, async () => {
     teardownWorld(); lab.visible = true; await firstLab();
-    hint.textContent = HINT_UP; levelBtn.hidden = false; particleBtn.hidden = false;
+    setHint(HINT_UP); levelBtn.hidden = false; particleBtn.hidden = false;
     camera.position.copy(DOOR_POSE.pos); controls.target.copy(DOOR_POSE.tgt); camera.lookAt(DOOR_POSE.tgt); doorOpen = 1; doorGoal = 1;
     if (osFrame) { osFrame.style.visibility = ""; placeOsFrame(); }
     fade(false, 600, () => {
