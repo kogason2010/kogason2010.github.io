@@ -255,9 +255,9 @@ function lcResults() {
   }).join("");
   const s = run.s, m = run.m, last = order[order.length - 1].p;
   let msg = "";
-  if (s === LC_SAMPLES.pain) msg = m.pH > 5 ? "At pH 6.8 aspirin and salicylic acid (pKa about 3.5 and 3.0) are ionised. Charged, they barely stick to C18, so they now come off first, ahead of acetaminophen." : "At pH 2.7 the two acids are mostly un-ionised, so they hold on to the C18 longest. Switch to pH 6.8 and watch them jump to the front.";
+  if (s === LC_SAMPLES.pain) msg = m.pH > 5 ? "At pH 6.8 aspirin and salicylic acid (pKa about 3.5 and 3.0) are ionized. Charged, they barely stick to C18, so they now come off first, ahead of acetaminophen." : "At pH 2.7 the two acids are mostly un-ionized, so they hold on to the C18 longest. Switch to pH 6.8 and watch them jump to the front.";
   else if (s === LC_SAMPLES.parabens) msg = "Each extra CH₂ adds about the same amount of retention, so the four come off evenly spaced. A steeper gradient (shorter time or higher end %B) squeezes them closer together and shortens the run.";
-  else msg = m.pH > 5 ? "At pH 6.8 benzoic acid (pKa 4.2) is ionised and moves up front, leaving aspartame on its own." : "Aspartame and benzoic acid respond differently to temperature, so warming or cooling the column changes their spacing. Raising the pH moves benzoic acid instead.";
+  else msg = m.pH > 5 ? "At pH 6.8 benzoic acid (pKa 4.2) is ionized and moves up front, leaving aspartame on its own." : "Aspartame and benzoic acid respond differently to temperature, so warming or cooling the column changes their spacing. Raising the pH moves benzoic acid instead.";
   const rsTxt = worst ? `<div class="sfc-kv"><span>Closest pair: ${worst.a.name} / ${worst.b.name}</span><b>Rs ${worst.rs.toFixed(2)}</b></div>` : "";
   const verdict = !worst ? "" : worst.rs >= 1.5 ? "All peaks baseline-resolved" : worst.rs >= 1 ? "Nearly resolved" : "Peaks overlapping";
   el.innerHTML = `<ol class="sfc-peaks">${rows}</ol><div class="sfc-callout"><b>${verdict}${last.tR <= run.W ? ` · last peak at ${last.tR.toFixed(3)} min` : ""}</b>${rsTxt}

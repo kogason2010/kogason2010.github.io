@@ -15,7 +15,7 @@ ASM.slotX = i => ASM.X0 + i * ASM.PITCH;
 // put the arm's next part on its feeder lift, rising into place unless instant
 function refillFeeder(r, instant) {
   const kind = r.picks[r.step % r.picks.length];
-  const m = makeModule(kind); m.position.copy(r.feeder); m.position.y += 0.02; ASM.dyn.add(m); r.stock = m;
+  const m = chemPart(makeModule(kind)); m.position.copy(r.feeder); m.position.y += 0.02; ASM.dyn.add(m); r.stock = m;
   m.userData.rise = instant ? 1 : 0; if (!instant) m.scale.set(1, 0.01, 1);
 }
 /* ---------- the line ---------- */
@@ -25,7 +25,7 @@ function newPallet(slot, upTo) {
   const plate = armMesh(b => { b(0.96, 0.05, 0.7, 0, 0.025, 0, 0x4a545a); [-0.35, 0.35].forEach(z => b(0.98, 0.02, 0.04, 0, 0.05, z, 0x2f6fb5)); }); p.g.add(plate);
   // pallets further down the line arrive already carrying what earlier stations added
   const order = [...STACK, "oven"];
-  order.slice(0, upTo || 0).forEach(k => addToPallet(p, makeModule(k)));
+  order.slice(0, upTo || 0).forEach(k => addToPallet(p, chemPart(makeModule(k))));
   ASM.pallets.push(p); return p;
 }
 const STACK_X = -0.13, OVEN_X = STACK_X + MOD.W / 2 + 0.013 * MOD.W / NexeraModules.width + MOD_KINDS.oven.w / 2;
@@ -58,6 +58,7 @@ function buildAssembly() {
   ASM.scan.rotation.y = Math.PI / 2; ASM.scan.position.set(qx, T + 0.4, Z); ASM.dyn.add(ASM.scan);
   ASM.qcLight = new THREE.MeshBasicMaterial({ color: 0x334047, toneMapped: false });
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), ASM.qcLight); lamp.position.set(qx, T + 1.75, Z); ASM.dyn.add(lamp);
+  { const [a, b, y, z] = CHEM_LINE, s = box(b - a, 0.012, 0.012, FX_CHEM.kick, (a + b) / 2, y, z, g); s.castShadow = s.receiveShadow = false; }   // a slim strip of light under its front edge
   // outfeed: the finished system waits on rollers, then ships
   box(0.9, 0.04, 0.8, C.steel, ASM.slotX(6), T - 0.04, Z, g, { metalness: 0.6, roughness: 0.35 });
   // a low safety fence along the front, with yellow posts

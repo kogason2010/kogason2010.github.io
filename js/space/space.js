@@ -1,5 +1,5 @@
-/* js/space/space.js — Low Earth orbit: the secret place above the campus. Hold Space (or Fly) for ten seconds outside to
-   break orbit, or use the Space button once it's unlocked. Up here the robot flies freely round KOGASON-1, a laboratory in
+/* js/space/space.js — Low Earth orbit, above the campus. Use the Space button or the Places menu, or hold Space (or Fly) for
+   ten seconds outside to break orbit the hard way. Up here the robot flies freely round KOGASON-1, a laboratory in
    orbit, through eight gates, and out to a small asteroid brought back for study, with the real Earth turning below.
    This file is the way there and back, the flying and the panel. What there is to see is in the other files in this
    folder, which are fetched the first time you go up (js/core/room-assets.js).
@@ -8,9 +8,6 @@
 
 const spaceWorld = new THREE.Group(); spaceWorld.visible = false; scene.add(spaceWorld);
 let spaceBuilt = false, spaceOn = false;
-const SPACE_KEY = "kogason-space-unlocked";
-let spaceUnlocked = false;
-try { spaceUnlocked = localStorage.getItem(SPACE_KEY) === "1"; } catch (e) { /* storage blocked: stays locked this visit */ }
 const EARTH = { c: new THREE.Vector3(0, -1085, 0), R: 1000 };   // (js/space/orbit.js says why)
 const SP = { p: new THREE.Vector3(), v: new THREE.Vector3(), h: Math.PI / 2, w: 0, roll: 0, pitch: 0, rings: 0, warnT: 0, night: false, over: "" };
 // what the other files put here. tick: called every frame; solid: things to bump into, { a, b, r }: a rod from a to b, r thick
@@ -38,7 +35,7 @@ async function spaceData() {
 let spaceStage = 0;
 const spaceStep = (n, f) => async at => { if (spaceStage !== n) return; await f(at); spaceStage = n + 1; };
 const spaceSteps = () => [
-  ["Fuelling up", spaceStep(0, async () => { await loadRoomScripts("space"); await spaceData(); }), 2],
+  ["Fueling up", spaceStep(0, async () => { await loadRoomScripts("space"); await spaceData(); }), 2],
   ["Lighting 8,874 stars", spaceStep(1, () => { if (!LIB_NOISE.value) LIB_NOISE.value = lkNoiseTex(); SPU.uNoise.value = LIB_NOISE.value; orbStart(); const t = spTexture(SPACE_FILES.milky, { wrapS: THREE.RepeatWrapping }); SPU.uMilky.value = milkyWay(t); buildSpaceSky(spaceWorld, SPACE_FILES.stars); })],
   ["Hanging the Earth", spaceStep(2, () => buildEarth(spaceWorld)), 2],
   ["Assembling the station", spaceStep(3, () => { buildStation(spaceWorld); })],
@@ -53,21 +50,17 @@ function setSpaceHud(on) {
   spaceBtnSync();
 }
 function spaceBtnSync() {
-  const b = document.getElementById("goSpace");
-  b.classList.toggle("locked", !spaceUnlocked); b.hidden = spaceOn;
-  b.setAttribute("aria-label", spaceUnlocked ? "Go to space" : "Space (locked: hold Space for 10 seconds to unlock)");
-  b.title = spaceUnlocked ? "" : "Locked: hold Space (or Fly) for 10 seconds outside";
-  document.getElementById("goCampus").hidden = document.getElementById("goAboard").hidden = !spaceOn; document.getElementById("goAboard").textContent = spaceOn && ABD.on ? "Outside" : "Go aboard";
+  document.getElementById("goSpace").hidden = spaceOn;
+  document.getElementById("goCampus").hidden = document.getElementById("goAboard").hidden = !spaceOn; document.getElementById("goAboard").textContent = spaceOn && ABD.on ? "Outside" : "Go aboard the station";
 }
-function unlockSpace() { spaceUnlocked = true; try { localStorage.setItem(SPACE_KEY, "1"); } catch (e) { /* fine: unlocked for this visit */ } spaceBtnSync(); }
 function enterSpace() {
   if (!worldOn || worldBusy || spaceOn) return;
   worldBusy = true;
   fade(true, 550, async () => {
     if (!spaceBuilt) await runWithLoader("Orbit", "Lifting off", spaceSteps()); else { arriveSpace(); await warmUp(); }
-    if (!spaceBuilt) { worldBusy = false; if (spaceOn) closeSpace(); setupWorld(SPACE_RETURN); fade(false, 700); toast("Couldn't reach orbit. Check your connection and try again"); return; }   // (something didn't load)
+    if (!spaceBuilt) { cancelTravel(); worldBusy = false; if (spaceOn) closeSpace(); await showCampus(SPACE_RETURN); fade(false, 700); toast("Couldn't reach orbit. Check your connection and try again"); return; }   // (something didn't load)
     SP.p.set(0, -13, 22); SP.v.set(0, 9.5, -7); chaseSpace(0, true);
-    fade(false, 900, () => { worldBusy = false; toast("Welcome to orbit. Fly through the gates, or into the lit hatch to go aboard"); }, "#000000");
+    fade(false, 900, () => { worldBusy = false; if (!travel) toast("Welcome to orbit. Fly through the gates, or into the lit hatch to go aboard"); }, "#000000");
   }, "#000000");
 }
 const spaceHint = () => COARSE ? "Stick to fly · hold Up or Down · drag elsewhere to look around" : "W A S D to fly · Space to rise · Shift to sink · drag to look · scroll to zoom";
@@ -79,7 +72,7 @@ function arriveSpace() {
   SP.p.set(0, 1.5, 0); SP.v.set(0, 0, 0); SP.h = Math.PI / 2; SP.w = 0; SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; SP.rings = 0; SPX.near.forEach(n => { n.told = false; }); if (SPX.gatesReset) SPX.gatesReset();
   CAM.yaw = 0; CAM.pitch = 0.2; CAM.dist = 4.6;
   hudNearEl().hidden = true; hudAltEl.hidden = false; setSpaceHud(true); spaceHudSync();
-  hint.textContent = spaceHint();
+  setHint(spaceHint());
   spaceLight(0, true); updateSpace(0, 0); chaseSpace(0, true);
 }
 // back down to the campus, arriving high over the plaza and gliding in
@@ -87,12 +80,12 @@ const SPACE_RETURN = { x: 0, z: -14, h: -Math.PI / 2, y: 26, msg: "Back from orb
 function leaveSpace() {
   if (!spaceOn || worldBusy) return;
   worldBusy = true;
-  fade(true, 550, () => { closeSpace(); setupWorld(SPACE_RETURN); fade(false, 700, () => { worldBusy = false; }); }, "#000000");
+  fade(true, 550, async () => { closeSpace(); await showCampus(SPACE_RETURN); fade(false, 700, () => { worldBusy = false; }); }, "#000000");
 }
 // tidy space away without changing what comes next (the campus, the lab or another building sets itself up)
 function closeSpace() {
   if (!spaceOn) return;
-  leaveCabin(true); spaceOn = false; spaceWorld.visible = false; setSpaceHud(false);
+  leaveCabin(true); hatchTag.hidden = true; spaceOn = false; spaceWorld.visible = false; setSpaceHud(false);
 }
 const hudNearEl = () => document.getElementById("hudNear");
 function spaceHudSync() { const over = SP.over; if (ABD.on) { document.getElementById("hudRoom").textContent = ABD_ROOMS[ABD.room]; document.getElementById("hudSeen").textContent = `${ABD.seen.size} / ${STI.tags.length}`; } document.getElementById("hudRings").textContent = `${SP.rings} / ${SPX.rings.length}`; document.getElementById("hudSum").textContent = ABD.on ? `${ABD_ROOMS[ABD.room]} · ${ABD.seen.size}/${STI.tags.length} seen` : `${SP.rings}/${SPX.rings.length} gates${over ? " · " + over : ""}`; const o = document.getElementById("hudOver"); o.textContent = over; o.parentElement.hidden = !over; }
@@ -110,7 +103,7 @@ function sunBehind() {
 const _f = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Vector3(), _spu = new THREE.Vector3();
 let spaceClock = 0;
 function updateSpace(dt, time) {
-  if (ABD.on) { updateAboard(dt, time); return; } dockCheck(dt); spaceTime = time;
+  if (ABD.on) { updateAboard(dt, time); return; } dockCheck(dt); hatchSee(dt); spaceTime = time;
   let thr = 0, str = 0;
   if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
   if (keys.KeyA || keys.ArrowLeft) str += 1; if (keys.KeyD || keys.ArrowRight) str -= 1;
@@ -175,7 +168,5 @@ function chaseSpace(dt, snap) {
   camera.lookAt(CAM.look);
   if (!CAM.drag) { CAM.idle += dt; if (CAM.idle > 1.4) CAM.yaw *= Math.exp(-dt * 1.6); }
 }
-document.getElementById("goSpace").addEventListener("click", () => {
-  if (spaceUnlocked) enterSpace(); else toast("Locked. Hold Space (or Fly) for 10 seconds to break orbit");
-});
+document.getElementById("goSpace").addEventListener("click", () => enterSpace());
 document.getElementById("goCampus").addEventListener("click", () => leaveSpace());

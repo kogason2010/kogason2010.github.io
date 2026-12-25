@@ -18,12 +18,13 @@ const C = {
 function mat(color, opts) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0.05 }, opts || {})); }
 const glass = new THREE.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false });
 const smoked = new THREE.MeshStandardMaterial({ color: 0x1c2a36, roughness: 0.1, transparent: true, opacity: 0.75 });
+glass.userData.noHover = smoked.userData.noHover = true;   // (shared by everything, so nothing lights them up when it's pointed at: js/ui/labels.js)
 // Nothing real has a perfectly sharp edge: boxes and cylinders get a slim rounded one (up to 6 mm) that catches the light,
 // and cylinders more sides. Light graphics keeps the plain shapes.
 const PLAIN_SHAPES = typeof LIGHT !== "undefined" && LIGHT;
 let boxLinks = null;   // the triangles that join a box's six faces along its edges and corners (the same for every box)
 function boxGeo(w, h, d, edge) {
-  const g = new THREE.BoxGeometry(w, h, d), least = Math.min(w, h, d); if (!edge && (PLAIN_SHAPES || least < 0.012)) return g;
+  const g = new THREE.BoxGeometry(w, h, d), least = Math.min(w, h, d); if (!edge && (PLAIN_SHAPES || least < 0.012 || Math.max(w, h, d) > 4)) return g;   // (nor on walls and long rails: from across the room their edge would be thinner than a pixel, and break up into dots)
   const b = edge || Math.min(0.006, least * 0.14), P = g.attributes.position, N = g.attributes.normal, S = [];
   for (let i = 0; i < 24; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], n = [N.getX(i), N.getY(i), N.getZ(i)], a = n.findIndex(v => v !== 0); S.push([p.map(Math.sign), a]); P.setXYZ(i, ...p.map((v, k) => k === a ? v : v - Math.sign(v) * b)); }
   if (!boxLinks) {

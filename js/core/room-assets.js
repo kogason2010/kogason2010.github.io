@@ -89,6 +89,7 @@ const ROOM_SCRIPTS = {
   math: [
     [
       "js/math/lattice.js",
+      "js/math/light.js",
       "js/math/room.js",
     ],
     [

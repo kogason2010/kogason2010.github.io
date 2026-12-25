@@ -50,7 +50,7 @@ const SAMPLES = {
   },
   dyes: {
     name: "Dye mix", short: "Dyes", cap: "#e8892c",
-    about: "Four coloured dyes, so you can watch the bands with your own eyes. An illustrative mix: the retention values are made up for the demo.",
+    about: "Four colored dyes, so you can watch the bands with your own eyes. An illustrative mix: the retention values are made up for the demo.",
     column: "2-Ethylpyridine column · visible, 450 nm", flow: 3.0, nm: 450, t0: 0.4, N: 5000, window: 3.2, ref: { mod: 15, P: 150, T: 40 },
     comps: [
       { name: "Yellow", k: 0.8, S: 1.0, h: 0.8, color: "#f2c230" }, { name: "Orange", k: 1.9, S: 1.2, h: 0.65, color: "#f08a24" },
@@ -452,6 +452,6 @@ function updateSfc(dt, time) {
     if (sfcAppOpen) sfcDrawChart();
   }
   if (sfcAppOpen) updateLiveCaption();
-  fixMat.color.set(night ? 0xffffff : 0xf2f8ff);
+  if (!LAB_ON) fixMat.color.set(night ? 0xffffff : 0xf2f8ff);
   strobe.material.emissive.setHex(Math.sin(time * 2) > 0.92 ? 0x661010 : 0x000000);
 }

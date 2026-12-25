@@ -158,7 +158,7 @@ test("a link to a place waits for every deferred script before it sets off", () 
   const ctx = vm.createContext({
     URL, URLSearchParams, location: { search: "?go=campus", hash: "", href: "https://example.test/?go=campus" },
     document: { title: "Lab", documentElement: { classList: { contains: () => false } }, addEventListener: (type, fn) => { later[type] = fn; } },
-    PLACE_LIST: [{ id: "campus", name: "Campus" }], spaceUnlocked: false, TOUR: { on: false }, travel: null,
+    PLACE_LIST: [{ id: "campus", name: "Campus" }], TOUR: { on: false }, travel: null,
     requestAnimationFrame: fn => frames.push(fn), setInterval() {}, travelTo: place => trips.push(place),
   });
   run("js/ui/links.js", ctx);

@@ -36,7 +36,8 @@ async function runWithLoader(title, eyebrow, steps) {
   document.getElementById("loaderTitle").textContent = title;
   document.getElementById("loaderEyebrow").textContent = eyebrow;
   // the first tip fits where you're going: the campus explains its game, the library its tags
-  const first = { Campus: LOAD_TIPS[2], Library: LOAD_TIPS[4] }[title] || "Select <b>Library</b> indoors to search the app notes and tools.";
+  const first = { Campus: LOAD_TIPS[2], Library: LOAD_TIPS[4], Orbit: "Fly through all eight gates, or into the station's lit hatch to go aboard.", "KOGASON-1": "Float up to anything with a tag, and look in on the cupola: its windows face the Earth.",
+    NCA: "Press <b>Inject</b> at the LC workstation and watch the chromatogram build.", Mathematics: "The glowing lattice is a real simulation. Its panel has a slider that changes the physics." }[title] || "Select <b>Library</b> indoors to search the app notes and tools.";
   const tip = loaderTips === 0 ? first
     : loaderTips % 3 === 2 ? REFRESH_TIP : LOAD_TIPS[(loaderTips * 2 + Math.floor(Math.random() * 2)) % LOAD_TIPS.length];
   document.getElementById("loaderTip").innerHTML = tip; loaderTips++;

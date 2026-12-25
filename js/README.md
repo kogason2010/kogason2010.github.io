@@ -19,7 +19,8 @@
 | Floating molecules behind the dioramas | `core/background.js` |
 | Going up and down stairs | `core/levels.js` |
 | **Kogason lab** room, floor, window, the name on the wall, exit door; stools and cabinet fronts | `lab/room.js` |
-| How light behaves in the lab: ceiling, window, wall strips and lamps, sunbeam, reflections (day and night colours in `LAB_DAY`, `LAB_NIGHT`) | `lab/light.js`, worked out in a worker by `lab/bake.js` |
+| How light behaves indoors: ceiling panels, windows, strips and lamps, sunbeam, soft shadows, reflections. A room describes itself once with `roomLight({…})` | `core/room-light.js`, worked out in a worker by `core/bake.js` |
+| Each room's own description, with its day and night colours | `lab/light.js`, `basement/light.js`, `chemistry/light.js`, `math/light.js` |
 | Back bench, stool, shelf | `lab/workstation.js` |
 | Island bench, glassware, stools | `lab/island.js` |
 | Lab coat and waste bin | `lab/wall-items.js` |
@@ -50,14 +51,14 @@
 | Day/night outside, the sun's shadow patch, adaptive resolution | `campus/atmosphere.js` |
 | Drawing only what's in view, and simpler shapes further off | `campus/cull.js` (the lawn's part is in `campus/grass.js`) |
 | Driving and flying, camera, HUD, minimap, going in and out | `campus/drive.js` |
-| **Space** (hold Space for 10 s outside): arriving, flying, the camera, the panel, the way back | `space/space.js` |
+| **Space** (in the Places menu, or hold Space for 10 s outside): arriving, flying, the camera, the panel, the way back | `space/space.js` |
 | Its orbit (real height, speed and tilt, ten times too fast), where the Sun and Moon are today, and what's underneath | `space/orbit.js` |
 | Its stars, Milky Way, Sun and Moon | `space/sky.js` |
 | The Earth: land, sea, clouds, city lights, air, airglow, northern lights | `space/earth.js` |
 | The orbital lab, its solar wings and arm | `space/station.js` |
 | The eight gates, the lights between them, and meteors | `space/gates.js` |
 | The asteroid (made like Bennu) and the robot on a spacewalk | `space/rocks.js` |
-| Going aboard the station: the hatch, floating about, the camera, the tags and what they say | `space/aboard.js` |
+| Going aboard the station: the hatch and its **Go aboard** tag, floating about, the camera, the tags and what they say | `space/aboard.js` |
 | The rooms inside: racks, hatches, the hub and the cupola | `space/inside.js` |
 | The exhibits: instruments, the quadrupole, the GC oven, the spectrometer, what's floating about | `space/exhibits.js` |
 | What the inside is made of, and its lamps | `space/cabin.js` |

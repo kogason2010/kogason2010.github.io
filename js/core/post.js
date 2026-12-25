@@ -209,10 +209,10 @@ if (POST.ok) {
       blurMat.uniforms.tSrc.value = b8a.texture; blurMat.uniforms.uDir.value.set(0, 1 / h8); draw(blurMat, b8b);
     }
     // 4. on screen
-    compMat.uniforms.uAO.value = POST.ao ? POST.aoStrength * (LU.uLab.value ? 0.5 : 1) : 0;   // (the ground-floor lab's own light already has the broad shadows: js/lab/light.js)
+    compMat.uniforms.uAO.value = POST.ao ? POST.aoStrength * (roomLit() ? 0.5 : 1) : 0;   // (a room lit by js/core/room-light.js already has the broad shadows)
     // glow shows most in the dark: by day, in a bright room, a screen barely haloes
     compMat.uniforms.uBloom.value = POST.bloom ? POST.bloomStrength * (darkScene ? 1 : 0.4) : 0;
-    compMat.uniforms.uGrade.value = LU.uLab.value * (night ? 0.10 : 0.28);
+    compMat.uniforms.uGrade.value = roomLit() * (night ? 0.10 : 0.28);
     compMat.uniforms.uDebug.value = POST.debug || 0;   // (1: the shadows alone, 2: the glow alone; for tuning)
     draw(compMat, null);
     renderer.info.autoReset = true;

@@ -18,7 +18,7 @@ function goLevel(to) {
   focusHome = null; tween = null; setHover(null); botHover = false;
   const dy = to === "down" ? BY : -BY;
   labelsEl.hidden = true; hint.hidden = true; controls.enabled = false;
-  basement.visible = true; lab.visible = true;
+  basement.visible = true; lab.visible = true; if (to === "down") roomBake(BASE_LIGHT);
   if (osFrame) osFrame.style.visibility = "hidden";
   lvl = { to, t: 0, dur: reduce ? 0.001 : 2.3 };
   levelBtn.disabled = true; particleBtn.disabled = true;
@@ -36,10 +36,10 @@ function updateLevel(dt) {
   level = lvl.to; lvl = null;
   lab.visible = level === "up"; basement.visible = level === "down";
   controls.enabled = true; controls.minDistance = 8;
-  labelsEl.hidden = false; hint.hidden = false; hint.textContent = level === "up" ? HINT_UP : HINT_DOWN;
+  labelsEl.hidden = false; hint.hidden = false; setHint(level === "up" ? HINT_UP : HINT_DOWN);
   levelBtn.disabled = false; particleBtn.disabled = level === "down";
   levelBtn.querySelector(".lbl").textContent = level === "up" ? "Go downstairs" : "Go upstairs"; levelBtn.classList.toggle("going-up", level === "down");
-  document.getElementById("eyebrow").textContent = level === "up" ? "kogason2010 · lab 01" : "Portfolio · basement · SFC suite";
+  document.getElementById("eyebrow").textContent = level === "up" ? "kogason2010 · lab 01" : "Basement · SFC suite";
   levelBtn.setAttribute("aria-label", level === "up" ? "Go downstairs to the SFC suite" : "Go upstairs to the lab");   // (keeps the visible words in the name)
   if (osFrame && level === "up") { osFrame.style.visibility = ""; placeOsFrame(); }
 }

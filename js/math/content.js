@@ -39,7 +39,7 @@ Object.assign(SECTIONS, {
       <h3 class="m-h">What a proof would have to do</h3>
       <ol class="m-steps">
         <li><b>Start on a lattice.</b> Wilson's lattice version is finite, gauge invariant and reflection positive, so every quantity is a well-defined integral.</li>
-        <li><b>Take away the lattice.</b> Show a limit exists as the spacing shrinks to zero. Balaban's renormalisation-group work went a long way on a finite box, but the four-dimensional construction is not complete.</li>
+        <li><b>Take away the lattice.</b> Show a limit exists as the spacing shrinks to zero. Balaban's renormalization-group work went a long way on a finite box, but the four-dimensional construction is not complete.</li>
         <li><b>Take away the box.</b> Reach infinite volume while keeping a gap that doesn't shrink with the box. No method yet does this.</li>
         <li><b>Check the axioms.</b> Rebuild the Hilbert space and Hamiltonian from the limit and show the spectrum is {0} ∪ [Δ, ∞).</li>
       </ol>
@@ -49,7 +49,7 @@ Object.assign(SECTIONS, {
   mathLattice: {
     kicker: "Mathematics · live simulation", title: "A lattice gauge field",
     html: `<p>This is a real Monte Carlo simulation of SU(2) lattice gauge theory, running in your browser: 6 × 6 × 6 sites with periodic edges, in three dimensions. The Clay problem is in four.</p>
-      <p>Each link carries a 2 × 2 SU(2) matrix, stored as a unit quaternion; its colour shows how far it is from the identity. Each small square, a <i>plaquette</i>, glows with its share of Wilson's action, S = β Σ (1 − ½ Tr U<sub>p</sub>). Every few frames the computer offers each link a small random rotation and keeps it with probability min(1, e<sup>−ΔS</sup>).</p>
+      <p>Each link carries a 2 × 2 SU(2) matrix, stored as a unit quaternion; its color shows how far it is from the identity. Each small square, a <i>plaquette</i>, glows with its share of Wilson's action, S = β Σ (1 − ½ Tr U<sub>p</sub>). Every few frames the computer offers each link a small random rotation and keeps it with probability min(1, e<sup>−ΔS</sup>).</p>
       <label class="m-slider"><span>Coupling β <b id="latBetaV">${LAT.beta.toFixed(1)}</b></span><input id="latBeta" type="range" min="0.5" max="8" step="0.1" value="${LAT.beta}"></label>
       <div class="m-read"><div><span>Average plaquette ½ Tr U<sub>p</sub></span><b id="latPlaq">–</b></div><div><span>Sweeps</span><b id="latSweeps">–</b></div><div><span>Acceptance</span><b id="latAcc">–</b></div></div>
       <button class="btn" type="button" data-lat="hot">Scramble the field</button>
@@ -58,15 +58,15 @@ Object.assign(SECTIONS, {
   },
   mathFlux: {
     kicker: "Mathematics · confinement", title: "Why quarks never come alone",
-    html: `<p>Between two electric charges the field lines spread out, and the force weakens with distance. In Yang–Mills theory with SU(3), physicists expect the colour field between a quark and an antiquark to squeeze into a narrow tube instead.</p>
-      <p>A tube of fixed width holds a fixed energy per metre, so the energy grows roughly in proportion to the separation, V(r) ≈ σ r. Pulling the pair apart never gets easier, which is why no free quark has ever been seen.</p>
-      <p>Confinement and the mass gap are closely tied together in physics, but the Clay problem asks only for existence and a gap. Jaffe and Witten list confinement as a further property one would hope to prove. The display here is a stylised picture, not a simulation.</p>
+    html: `<p>Between two electric charges the field lines spread out, and the force weakens with distance. In Yang–Mills theory with SU(3), physicists expect the color field between a quark and an antiquark to squeeze into a narrow tube instead.</p>
+      <p>A tube of fixed width holds a fixed energy per meter, so the energy grows roughly in proportion to the separation, V(r) ≈ σ r. Pulling the pair apart never gets easier, which is why no free quark has ever been seen.</p>
+      <p>Confinement and the mass gap are closely tied together in physics, but the Clay problem asks only for existence and a gap. Jaffe and Witten list confinement as a further property one would hope to prove. The display here is a stylized picture, not a simulation.</p>
       ${mathSources("jw")}`,
   },
   mathHopf: {
     kicker: "Mathematics · geometry", title: "SU(2), the 3-sphere and bundles",
     html: `<p>SU(2), the group on every link of the lattice, is a 3-sphere: the unit quaternions with a₀² + a₁² + a₂² + a₃² = 1.</p>
-      <p>The Hopf map sends each point of that 3-sphere to a point of an ordinary 2-sphere. All the points that land on the same spot form a circle, and every one of these circles is linked with every other. The sculpture shows a family of them, projected into three dimensions and coloured by where they land.</p>
+      <p>The Hopf map sends each point of that 3-sphere to a point of an ordinary 2-sphere. All the points that land on the same spot form a circle, and every one of these circles is linked with every other. The sculpture shows a family of them, projected into three dimensions and colored by where they land.</p>
       <p>Gauge fields live on structures like this, called <i>bundles</i>. A gauge field is a <i>connection</i>: a rule for comparing the circle, or the group, over one point with the one over a nearby point. Its curvature is F = dA + A ∧ A. That last term is what makes Yang–Mills theory nonlinear, unlike Maxwell's electromagnetism: the gluons that carry the force also feel it.</p>
       ${mathSources("jw")}`,
   },
@@ -85,7 +85,7 @@ Object.assign(SECTIONS, {
       <ul class="m-seven">
         ${MILLENNIUM.map(([n, st, l]) => `<li class="${st === "Solved" ? "solved" : ""}"><b>${n}</b><span class="m-tag">${st}</span><br>${l}</li>`).join("")}
       </ul>
-      <p>Grigori Perelman proved the Poincaré conjecture. The Institute announced his prize on 18 March 2010; he declined it, saying it should have been shared with Richard Hamilton, whose Ricci-flow programme his proof completed. He had also declined the Fields Medal in 2006.</p>
+      <p>Grigori Perelman proved the Poincaré conjecture. The Institute announced his prize on 18 March 2010; he declined it, saying it should have been shared with Richard Hamilton, whose Ricci-flow program his proof completed. He had also declined the Fields Medal in 2006.</p>
       ${mathSources("clay")}`,
   },
   mathRules: {

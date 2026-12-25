@@ -48,7 +48,7 @@ const WS_TOPICS = [
     ],
     choose: "Start short when the peaks are well apart. Go longer only when a critical pair needs more resolution." },
   { id: "capacity", name: "Standard vs high capacity", hint: "Ion-exchange sites on the resin",
-    lede: "Capacity is how many ion-exchange sites the column has. More sites means more room before a big peak swamps its neighbours.",
+    lede: "Capacity is how many ion-exchange sites the column has. More sites means more room before a big peak swamps its neighbors.",
     cols: ["Standard capacity", "High capacity"],
     rows: [
       ["Sample tolerance", "Can overload with high-ionic-strength samples", "Handles salty samples and larger injections"],
@@ -62,7 +62,7 @@ const WS_TOPICS = [
     cols: ["Guard column", "Analytical column"],
     rows: [
       ["Job", "Traps particles and strongly retained contaminants", "Does the separation"],
-      ["Length", "Short, a few centimetres", "Typically 100 to 250 mm"],
+      ["Length", "Short, a few centimeters", "Typically 100 to 250 mm"],
       ["Packing", "Usually the same chemistry as its analytical column", "The resin chosen for the separation"],
       ["Replaced", "Often, when pressure rises or peaks degrade", "Rarely, when it is well protected"],
     ],
@@ -106,21 +106,18 @@ function wsChart() {
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cs = getComputedStyle(document.body), ink = cs.getPropertyValue("--ink").trim(), soft = cs.getPropertyValue("--ink-soft").trim(), line = cs.getPropertyValue("--line").trim(), acc = cs.getPropertyValue("--accent").trim();
-  const run = RUNS[wsMode], T = 14, pl = 44, pr = 16, pt = 18, pb = 34, cw = W - pl - pr, ch = H - pt - pb;
+  const run = RUNS[wsMode], T = 14, pl = 44, pr = 16, pt = 24, pb = 38, cw = W - pl - pr, ch = H - pt - pb;
   g.clearRect(0, 0, W, H);
   g.strokeStyle = line; g.lineWidth = 1; g.font = "11px " + cs.getPropertyValue("--mono"); g.fillStyle = soft;
-  for (let m = 0; m <= T; m += 2) { const x = pl + (m / T) * cw; g.beginPath(); g.moveTo(x, pt); g.lineTo(x, pt + ch); g.stroke(); g.textAlign = "center"; g.fillText(String(m), x, H - 14); }
-  g.textAlign = "left"; g.fillText("min", W - pr - 22, H - 2); g.fillText(run.unit, 6, pt + 4);
+  for (let m = 0; m <= T; m += 2) { const x = pl + (m / T) * cw; g.beginPath(); g.moveTo(x, pt); g.lineTo(x, pt + ch); g.stroke(); g.textAlign = "center"; g.fillText(String(m), x, H - 18); }
+  g.textAlign = "left"; g.fillText(run.unit, 8, 15); g.textAlign = "right"; g.fillText("Time (min)", pl + cw, H - 2);
   g.beginPath(); g.moveTo(pl, pt + ch); g.lineTo(pl + cw, pt + ch); g.strokeStyle = soft; g.stroke();
   g.strokeStyle = acc; g.lineWidth = 2; g.beginPath();
-  for (let i = 0; i <= cw; i++) {
-    const t = (i / cw) * T; let y = 0.02 + 0.01 * Math.sin(t * 1.7);
-    run.ions.forEach(([, rt, h]) => { const s = 0.09 + rt * 0.012; y += h * Math.exp(-Math.pow(t - rt, 2) / (2 * s * s)); });
-    const py = pt + ch - Math.min(1, y) * ch * 0.92; i ? g.lineTo(pl + i, py) : g.moveTo(pl + i, py);
-  }
+  const at = t => { let y = 0.02 + 0.01 * Math.sin(t * 1.7); run.ions.forEach(([, rt, h]) => { const s = 0.09 + rt * 0.012; y += h * Math.exp(-Math.pow(t - rt, 2) / (2 * s * s)); }); return pt + ch - Math.min(1, y) * ch * 0.90; };
+  for (let i = 0; i <= cw; i++) { const py = at((i / cw) * T); i ? g.lineTo(pl + i, py) : g.moveTo(pl + i, py); }
   g.stroke();
   g.fillStyle = ink; g.textAlign = "center"; g.font = "600 12px " + cs.getPropertyValue("--body");
-  run.ions.forEach(([n, rt, h]) => g.fillText(n, pl + (rt / T) * cw, pt + ch - h * ch * 0.92 - 8));
+  run.ions.forEach(([n, rt]) => g.fillText(n, pl + (rt / T) * cw, at(rt) - 9));
   document.getElementById("wsRunMeta").innerHTML = `<span>${esc(run.eluent)}</span><span>Elution order: ${esc(run.ions.map((x) => x[0]).join(", "))}</span>`;
 }
 wsEl.querySelector(".ws-seg").addEventListener("click", (e) => {
@@ -132,6 +129,12 @@ wsEl.querySelector(".ws-tabs").addEventListener("click", (e) => {
   wsEl.querySelectorAll(".ws-tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
   wsEl.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.tab; });
   if (b.dataset.tab === "run") requestAnimationFrame(wsChart);
+});
+// the arrow keys move along the tabs, as in any row of tabs
+wsEl.querySelector(".ws-tabs").addEventListener("keydown", (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+  const tabs = [...wsEl.querySelectorAll(".ws-tabs [data-tab]")], next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+  e.preventDefault(); next.focus(); next.click();
 });
 window.addEventListener("resize", () => { if (wsOpen) wsChart(); });
 wsRenderTopics(); wsScale();

@@ -64,31 +64,45 @@ const gStairs = hotGroup("stairs", "Downstairs", new THREE.Vector3(STAIR.x, 1.5,
 /* ---------- Basement: SFC suite (hidden until you take the stairs) ---------- */
 const basement = new THREE.Group(); basement.visible = false; scene.add(basement);
 const WTOP = -0.31, WH = WTOP - (BY - 0.3);
-const concreteTex = tex((g, w, h) => {
-  g.fillStyle = "#8d9497"; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 70; i++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r), d = Math.random() < 0.5; gr.addColorStop(0, d ? "rgba(70,78,82,0.07)" : "rgba(200,206,208,0.07)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  for (let i = 0; i < 3000; i++) { const k = Math.random(); g.fillStyle = k < 0.5 ? "rgba(255,255,255,0.2)" : "rgba(40,48,52,0.22)"; g.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4); }
-  g.fillStyle = "rgba(48,56,60,0.55)"; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);           // saw-cut joints
-}, 512, 512);
-concreteTex.wrapS = concreteTex.wrapT = THREE.RepeatWrapping; concreteTex.repeat.set(4 * ROOMSZ / 8.4, 4 * ROOMSZ / 8.4); concreteTex.anisotropy = 8;
-box(ROOMSZ, 0.3, ROOMSZ, 0x5d666b, ROOMMID, BY - 0.15, ROOMMID, basement);
+// Ground and sealed concrete, 4.8 m of it to a picture, with saw-cut joints 2.4 m apart. Drawn twice over from the same
+// random numbers: once for the colour, and once for how polished each spot is (js/lab/room.js does the same for its tiles)
+function concreteArt(shine) {
+  let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  return (g, w) => {
+    const k = w / 1024; g.fillStyle = shine ? "rgb(255,112,255)" : "#a6acab"; g.fillRect(0, 0, w, w);
+    const blot = (x, y, r, a, b) => { for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) { if (x + dx + r < 0 || x + dx - r > w || y + dy + r < 0 || y + dy - r > w) continue; const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } };   // (wrapped round the edges, so the picture tiles)
+    for (let i = 0; i < 150; i++) { const d = rnd(), r = (24 + rnd() * 130) * k, al = 0.03 + rnd() * 0.06; blot(rnd() * w, rnd() * w, r, shine ? `rgba(255,${d < 0.5 ? 70 : 160},255,${al * 2.4})` : d < 0.45 ? `rgba(66,74,78,${al})` : d < 0.85 ? `rgba(214,218,217,${al})` : `rgba(150,136,116,${al})`, shine ? "rgba(255,112,255,0)" : "rgba(150,156,158,0)"); }
+    // the sand and small stones the grinding brought up
+    const N = LIGHT ? 2600 : 11000; for (let i = 0; i < N; i++) { const big = rnd() < 0.05, r = (big ? 1.6 + rnd() * 2.2 : 0.5 + rnd() * 0.9) * k, x = rnd() * w, y = rnd() * w, d = rnd(), al = 0.12 + rnd() * 0.25; g.fillStyle = shine ? `rgba(255,${80 + d * 60 | 0},255,0.4)` : d < 0.5 ? `rgba(222,224,220,${al})` : d < 0.85 ? `rgba(70,78,82,${al})` : `rgba(142,120,96,${al})`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, 7); g.fill(); }
+    if (!LIGHT) for (let i = 0; i < 5; i++) { let x = rnd() * w, y = rnd() * w, a = rnd() * 6.3; g.strokeStyle = shine ? "rgba(255,190,255,0.5)" : "rgba(58,64,68,0.32)"; g.lineWidth = 0.9 * k; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 26; s++) { a += (rnd() - 0.5) * 0.8; x += Math.cos(a) * 9 * k; y += Math.sin(a) * 9 * k; g.lineTo(x, y); } g.stroke(); }   // hairline cracks
+    // the joints: a dark cut with a worn, lighter edge
+    [0, 0.5].forEach(f => { const c = f * w; [[c - 3 * k, 7 * k, shine ? "rgba(255,150,255,0.5)" : "rgba(222,226,225,0.35)"], [c - 1.4 * k, 2.8 * k, shine ? "rgb(255,235,255)" : "rgba(40,46,50,0.9)"]].forEach(([at, th, col]) => { g.fillStyle = col; g.fillRect(at, 0, th, w); g.fillRect(0, at, w, th); if (!f) { g.fillRect(at + w, 0, th, w); g.fillRect(0, at + w, w, th); } }); });
+  };
+}
+const concreteTex = tex(concreteArt(false), FLOOR_PX, FLOOR_PX), concreteShine = tex(concreteArt(true), FLOOR_PX, FLOOR_PX); concreteShine.encoding = THREE.LinearEncoding;
+[concreteTex, concreteShine].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ROOMSZ / 4.8, ROOMSZ / 4.8); t.anisotropy = LIGHT ? 4 : 16; });
+box(ROOMSZ, 0.3, ROOMSZ, 0x5d666b, ROOMMID, BY - 0.15, ROOMMID, basement).userData.shell = true;
 dropShadow(basement, BY - 0.7);
-const bFloor = new THREE.Mesh(new THREE.PlaneGeometry(ROOMSZ, ROOMSZ), new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.8, metalness: 0.02 }));
-bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(ROOMMID, BY + 0.002, ROOMMID); bFloor.receiveShadow = true; basement.add(bFloor);
+const bFloor = new THREE.Mesh(new THREE.PlaneGeometry(ROOMSZ, ROOMSZ), new THREE.MeshStandardMaterial({ map: concreteTex, roughnessMap: concreteShine, roughness: 0.92, metalness: 0 }));
+bFloor.rotation.x = -Math.PI / 2; bFloor.position.set(ROOMMID, BY + 0.002, ROOMMID); bFloor.receiveShadow = true; bFloor.userData.keep = bFloor.userData.shell = true; basement.add(bFloor);
 // painted block walls
 const blockTex = tex((g, w, h) => {
-  g.fillStyle = "#d5dbd8"; g.fillRect(0, 0, w, h);
-  g.strokeStyle = "rgba(120,132,130,0.55)"; g.lineWidth = 2;
-  for (let r = 0; r < 4; r++) { const y = r * h / 4; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let c = 0; c < 3; c++) { const x = (c + (r % 2) * 0.5) * w / 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h / 4); g.stroke(); } }
-  for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.25)" : "rgba(90,100,98,0.12)"; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
-}, 256, 256);
-blockTex.wrapS = blockTex.wrapT = THREE.RepeatWrapping;
+  let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, k = w / 512, bw = w / 2, bh = h / 4, j = 3.2 * k;
+  g.fillStyle = "#aeb6b3"; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+    if (r % 2 === 0 && c < 0) continue; const x = (c + (r % 2) * 0.5) * bw + j, y = r * bh + j, W = bw - j * 2, H2 = bh - j * 2, v = ((r * 5 + (((c % 2) + 2) % 2) * 3) % 4) * 2 - 3;   // (the block cut by the picture's edge is the same one on both sides)
+    g.fillStyle = `rgb(${214 + v},${220 + v},${217 + v})`; g.fillRect(x, y, W, H2);
+    g.fillStyle = "rgba(255,255,255,0.55)"; g.fillRect(x, y, W, 1.6 * k); g.fillStyle = "rgba(84,96,94,0.35)"; g.fillRect(x, y + H2 - 1.6 * k, W, 1.8 * k); g.fillStyle = "rgba(84,96,94,0.16)"; g.fillRect(x + W - 1.4 * k, y, 1.4 * k, H2);
+  }
+  for (let i = 0; i < 5200; i++) { const d = rnd(), s = (0.7 + rnd() * 1.5) * k; g.fillStyle = d < 0.5 ? "rgba(255,255,255,0.22)" : "rgba(92,104,102,0.13)"; g.fillRect(rnd() * w, rnd() * h, s, s); }   // the open grain of the blocks, under the paint
+}, LIGHT ? 256 : 512, LIGHT ? 256 : 512);
+blockTex.wrapS = blockTex.wrapT = THREE.RepeatWrapping; blockTex.anisotropy = 8;
+const baseWalls = [];
 function blockWall(len, x, z, ry) {
   const t = blockTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.8, WH / 0.8);
-  const m = plane(len, WH, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }), x, BY - 0.3 + WH / 2, z, ry, basement); m.receiveShadow = true;
+  const m = plane(len, WH, new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0 }), x, BY - 0.3 + WH / 2, z, ry, basement); m.receiveShadow = m.userData.keep = m.userData.shell = true; baseWalls.push(m);
 }
-box(0.3, WH, ROOMSZ, 0xc9d0cd, -4.35, BY - 0.3 + WH / 2, ROOMMID, basement);
-box(ROOMSZ, WH, 0.3, 0xc9d0cd, ROOMMID, BY - 0.3 + WH / 2, -4.35, basement);
+[box(0.3, WH, ROOMSZ, 0xc9d0cd, -4.35, BY - 0.3 + WH / 2, ROOMMID, basement), box(ROOMSZ, WH, 0.3, 0xc9d0cd, ROOMMID, BY - 0.3 + WH / 2, -4.35, basement)].forEach(m => { m.userData.shell = true; });
 blockWall(ROOMSZ, -4.199, ROOMMID, Math.PI / 2);
 blockWall(ROOMSZ, ROOMMID, -4.199, 0);
 box(0.34, 0.05, ROOMSZ + 0.04, 0xeef1ef, -4.35, WTOP + 0.025, ROOMMID, basement);
@@ -103,9 +117,10 @@ box(ROOMSZ, 0.9, 0.05, 0x7d8f96, ROOMMID, BY + 0.45, -4.17, basement, { roughnes
 for (let s = -3.6; s <= 4.9; s += 1.7) { box(0.03, 0.36, 0.06, 0x6b767c, s, BY + 2.88, -4.17, basement); box(0.06, 0.36, 0.03, 0x6b767c, -4.17, BY + 2.88, s, basement); }
 // wall-mounted light fittings
 const fixMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
-[[-1.6, -4.13, 0], [1.4, -4.13, 0], [-4.13, -0.6, 1], [-4.13, 1.9, 1]].forEach(([x, z, side]) => {
+const BASE_FITTINGS = [[-1.6, -4.13, 0], [1.4, -4.13, 0], [-4.13, -0.6, 1], [-4.13, 1.9, 1]];   // x, z, and 1 on the left wall
+BASE_FITTINGS.forEach(([x, z, side]) => {
   const g = new THREE.Group(); g.position.set(x, BY + 2.55, z); if (side) g.rotation.y = Math.PI / 2; basement.add(g);
-  box(1.2, 0.09, 0.12, 0xdfe5e8, 0, 0, 0.02, g); box(1.1, 0.04, 0.02, fixMat, 0, -0.01, 0.085, g);
+  box(1.2, 0.09, 0.12, 0xdfe5e8, 0, 0, 0.02, g).userData.shell = true; box(1.1, 0.04, 0.02, fixMat, 0, -0.01, 0.085, g).castShadow = false;
 });
 const bLight = new THREE.PointLight(0xeef6ff, 0.55, 9, 2); bLight.position.set(-0.4, BY + 2.7, -1.2); scene.add(bLight);
 // floor drain and safety striping in front of the gas cylinders
@@ -125,6 +140,9 @@ cyl(0.16, 0.16, 0.04, stairSteel, STAIR.x, BY + 0.02, STAIR.z, gUp, 20);
 box(4.8, 1.22, 0.78, C.cab, 0.1, BY + 0.61, -3.81, basement);
 for (let x = -2.1; x <= 2.3; x += 0.8) { box(0.76, 1.0, 0.014, C.cab, x + 0.4, BY + 0.6, -3.415, basement, { roughness: 0.55 }); box(0.12, 0.014, 0.03, C.steel, x + 0.4, BY + 1.02, -3.395, basement, { metalness: 0.6 }); }
 box(4.9, 0.06, 0.82, C.epoxy, 0.1, BY + 1.31 - 0.03, -3.8, basement);
+// a slim strip of light along the foot of the bench
+const baseKickMat = new THREE.MeshBasicMaterial({ color: 0xf2f8ff });
+{ const k = box(4.62, 0.012, 0.012, baseKickMat, 0.1, BY + 0.055, -3.408, basement); k.castShadow = k.receiveShadow = false; }
 // flammables cabinet
 box(0.9, 1.1, 0.55, C.yellow, 3.45, BY + 0.55, -3.86, basement, { roughness: 0.5 });
 box(0.012, 0.9, 0.01, 0xb08a1c, 3.45, BY + 0.58, -3.58, basement);

@@ -418,7 +418,7 @@
     ww = Math.max(360, Math.min(ww, A.width - 24));
     hh = Math.max(240, Math.min(hh, A.height - 24));
     const off = (WM.wins.length % 6) * 30;
-    let x = Math.max(8, Math.round((A.width - ww) / 2 - 70 + off));
+    let x = Math.max(A.width - ww > 120 ? 108 : 8, Math.round((A.width - ww) / 2 - 70 + off));   // (clear of the first column of icons, where there's room)
     let y = Math.max(8, Math.round((A.height - hh) / 2 - 30 + off));
     if (saved && Number.isFinite(saved.x)) {
       x = Math.max(0, Math.min(saved.x, A.width - ww));

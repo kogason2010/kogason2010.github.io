@@ -13,7 +13,7 @@ Object.assign(SECTIONS, {
       <div class="row"><span class="k">Gradient</span><span class="v">The pump blends A and B and raises the share of B during the run, so strongly retained compounds still elute in good time</span></div>
       <div class="row"><span class="k">PDA detector</span><span class="v">A photodiode array records a whole UV–visible spectrum at every moment, not just one wavelength</span></div>
       <button class="cta" type="button" data-lcapp>Open the LC workstation</button>
-      <p class="also">Related projects: <a href="https://kogason2010.github.io/HPLC-tools/" target="_blank" rel="noopener" data-launch="hplc-tools">HPLC Tools</a> · <a href="https://kogason2010.github.io/hplc-detectors/" target="_blank" rel="noopener" data-launch="hplc-detectors">HPLC detectors</a></p>`
+      <p class="also">Related projects: <a href="https://kogason2010.github.io/HPLC-tools/" target="_blank" rel="noopener" data-launch="hplc-tools">HPLC Tools</a> · <a href="https://kogason2010.github.io/hplc-detectors/" target="_blank" rel="noopener" data-launch="hplc-detectors">Inside the HPLC Detector</a></p>`
   },
   ilc: {
     kicker: "NCA · back bench · integrated LC",
@@ -29,15 +29,15 @@ Object.assign(SECTIONS, {
       <p>Here the LC feeds a triple-quadrupole mass spectrometer. The ion source turns molecules in the column effluent into gas-phase ions, commonly by electrospray. The first quadrupole picks one precursor ion, the collision cell breaks it apart, and the third quadrupole picks one fragment.</p>
       <p>Watching chosen precursor-to-fragment pairs, called multiple reaction monitoring (MRM), makes LC-MS/MS very selective and sensitive. It is a workhorse for drugs in plasma, pesticide residues in food, and contaminants in water.</p>
       <div class="row"><span class="k">Nitrogen generator</span><span class="v">Makes nitrogen from compressed air for the nebulizing and drying gas at the ion source</span></div>
-      <div class="row"><span class="k">Backing pump</span><span class="v">Rough pump on the shelf below; it backs the turbomolecular pumps that keep the analyser under high vacuum</span></div>
-      <div class="row"><span class="k">Snorkel</span><span class="v">Extracts solvent vapour from the ion source exhaust</span></div>
-      <p class="also">Related project: <a href="https://kogason2010.github.io/lcms-2050-oligos/" target="_blank" rel="noopener" data-launch="lcms-2050-oligos">LCMS-2050 oligonucleotides</a></p>`
+      <div class="row"><span class="k">Backing pump</span><span class="v">Rough pump on the shelf below; it backs the turbomolecular pumps that keep the analyzer under high vacuum</span></div>
+      <div class="row"><span class="k">Snorkel</span><span class="v">Extracts solvent vapor from the ion source exhaust</span></div>
+      <p class="also">Related project: <a href="https://kogason2010.github.io/lcms-2050-oligos/" target="_blank" rel="noopener" data-launch="lcms-2050-oligos">Strand by Strand</a>, confirming synthetic oligonucleotides on the LCMS-2050</p>`
   },
   prep: {
     kicker: "NCA · left bench · preparative LC",
     title: "Collect, don't just measure",
     html: `
-      <p>Preparative LC purifies material instead of only measuring it. Columns are much wider (often around 20 mm across or more), flows run to tens of millilitres per minute, and a fraction collector moves to a fresh tube as each peak reaches the detector.</p>
+      <p>Preparative LC purifies material instead of only measuring it. Columns are much wider (often around 20 mm across or more), flows run to tens of milliliters per minute, and a fraction collector moves to a fresh tube as each peak reaches the detector.</p>
       <div class="row"><span class="k">Injection</span><span class="v">A manual valve with a large sample loop loads milligrams to grams of material</span></div>
       <div class="row"><span class="k">Triggering</span><span class="v">The collector switches tubes on the UV signal, by threshold or slope, so each compound lands in its own tubes</span></div>
       <div class="row"><span class="k">Scale-up</span><span class="v">Methods are usually developed on an analytical column, then flow and load are scaled by the ratio of column cross-sections</span></div>`
@@ -49,7 +49,7 @@ Object.assign(SECTIONS, {
       <p>Acetonitrile and methanol are flammable, so bulk bottles live in a vented flammable-storage cabinet rather than on the bench.</p>
       <div class="row"><span class="k">Grade</span><span class="v">HPLC-grade or LC-MS-grade solvents and water keep the baseline clean and the ion source free of residue</span></div>
       <div class="row"><span class="k">Additives</span><span class="v">For LC-MS, volatile additives such as formic acid or ammonium acetate; non-volatile phosphate buffers would foul the ion source</span></div>
-      <div class="row"><span class="k">Waste</span><span class="v">Used solvent drains to a capped carboy with a vapour-tight lid, then goes for proper disposal</span></div>`
+      <div class="row"><span class="k">Waste</span><span class="v">Used solvent drains to a capped carboy with a vapor-tight lid, then goes for proper disposal</span></div>`
   },
   columns: {
     kicker: "NCA · column storage",
@@ -78,7 +78,7 @@ Object.assign(SECTIONS, {
     html: `
       <p>Four robot arms put together a modular HPLC as each pallet moves along the line. The first arm sets down the autosampler, the second the pump and detector, the third the degasser and system controller, and the last the solvent tray, with the column oven alongside. A QC arch scans the finished system before it ships.</p>
       <p>A modular HPLC is a stack of separate instruments, each with one job. The order here is one common arrangement; labs stack them to suit their bench.</p>
-      <div class="row"><span class="k">Autosampler</span><span class="v">At the bottom. Holds the sample vials and injects a set volume of each into the flowing solvent</span></div>
+      <div class="row"><span class="k">Autosampler</span><span class="v">At the bottom of the stack: holds the sample vials and injects a set volume of each into the flowing solvent</span></div>
       <div class="row"><span class="k">Pump</span><span class="v">Pushes the mobile phase through the column at high pressure</span></div>
       <div class="row"><span class="k">Detector</span><span class="v">Measures compounds as they leave the column, for example by UV absorbance</span></div>
       <div class="row"><span class="k">Degasser</span><span class="v">Pulls dissolved air out of the solvents so bubbles don't form in the pump or the detector cell</span></div>
