@@ -167,7 +167,7 @@ function frame() {
   updateLevel(dt);
   updateClocks();
   updateDoor(dt);
-  if (loading || WARM.busy || starting || arriving()) { requestAnimationFrame(frame); return; }   // (nothing to see behind the loading card, and what's being got ready must be left alone)
+  if (loading || WARM.busy || starting || arriving() || (passing() && fadeEl.classList.contains("on"))) { requestAnimationFrame(frame); return; }   // (nothing to see behind the loading card, and what's being got ready must be left alone)
   watchPerformance();
   if (worldOn) updateWorld(dt, time);
   if (basement.visible && !reduce) updateSfc(dt, time);

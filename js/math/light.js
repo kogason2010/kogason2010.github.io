@@ -6,7 +6,7 @@
 const MATH_CEIL = { dx: 6, dz: 6, nx: 2, nz: 1, hl: 1.25, hw: 0.75 };   // the grid of panels: how far apart, how many either side of the middle, half length and width
 const MATH_WASH = [[0, 7.05, -11.38, 12.6, 0, 1], [-14.38, 7.35, -2.2, 15.4, 1, 0], [14.38, 7.05, -4.4, 8.2, -1, 0]];   // the picture lights: x, y, z, length, and the way they stand off the wall
 const MATH_LIGHT = roomLight({
-  key: "math", root: mathRoom, y: () => 0, x0: -15, x1: 15, z0: -12, z1: 12, h: 9, block: 0.15, step: 0.40, px: 5, closed: true, polish: FLOOR_MIRROR.on ? 1.8 : 1.1, ceil: MATH_CEIL,
+  key: "math", root: mathRoom, y: () => 0, x0: -15, x1: 15, z0: -12, z1: 12, h: 9, block: 0.15, step: 0.40, px: 5, closed: true, polish: 1.8, dry: 0.8, ceil: MATH_CEIL,
   // (kinds: 0 the ceiling, 1 the lattice's and the flux tube's glow, 2 the picture lights, 3 the gold round the Hopf fibration)
   day: { ceil: [0.98, 0.91, 0.80], sky: [0.42, 1.15, 1.10], cove: [2.6, 2.15, 1.55], lamp: [1.3, 0.95, 0.55], void: [0, 0, 0], direct: 0.22 },
   night: { ceil: [0.12, 0.155, 0.26], sky: [0.50, 1.55, 1.50], cove: [3.3, 2.6, 1.7], lamp: [1.6, 1.15, 0.65], void: [0, 0, 0], direct: 0.10 },

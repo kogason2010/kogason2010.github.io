@@ -9,7 +9,7 @@ const CHEM_FITTINGS = [[-2.4, -4.13, 0], [0.6, -4.13, 0], [2.9, -4.13, 0], [6.6,
 const CHEM_KICKS = [[-3.95, -3.40, 0.78, -3.40, 0, 1], [-3.40, 0.72, -3.40, 4.02, 1, 0]];   // along the foot of the benches: x, z from and to, and the way they face
 const CHEM_LINE = [4.55, 15.35, 0.80, 1.52];   // the strip under the front edge of the assembly line: x from and to, height, and z
 const CHEM_LIGHT = roomLight({
-  key: "chem", root: chem, y: () => 0, x0: CHR.x0, x1: CHR.x1, z0: CHR.z0, z1: CHR.z1, h: 5, block: 0.10, polish: 2.2,
+  key: "chem", root: chem, y: () => 0, x0: CHR.x0, x1: CHR.x1, z0: CHR.z0, z1: CHR.z1, h: 5, block: 0.10, polish: 2.2, dry: 1.8,
   win: CHEM_WIN, beam: BEAM_DIR, panels: [[0.9, -1.4, 4.0, 0.17], [10.5, -1.4, 4.0, 0.17], [0.9, 3.2, 4.0, 0.17], [10.5, 3.2, 4.0, 0.17]],
   fittings: CHEM_FITTINGS.map(([x, z, left]) => [x, 4.35, z, 0.6, left]),
   day: { ceil: [0.75, 0.75, 0.735], sky: [1.05, 1.32, 1.68], cove: [1.55, 1.52, 1.42], lamp: [0.40, 0.42, 0.44], void: [0.46, 0.49, 0.53], sun: [5.2, 3.6, 1.8], direct: 0.42 },

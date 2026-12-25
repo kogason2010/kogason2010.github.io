@@ -5,7 +5,7 @@
 
 const BASE_KICK = [-2.24, 2.44, -3.41];   // the strip along the foot of the SFC bench: x from and to, and z
 const BASE_LIGHT = roomLight({
-  key: "basement", root: basement, y: () => BY, x0: ROOM0, x1: ROOM1, z0: ROOM0, z1: ROOM1, h: 4, polish: 1.9,
+  key: "basement", root: basement, y: () => BY, x0: ROOM0, x1: ROOM1, z0: ROOM0, z1: ROOM1, h: 4, polish: 1.9, dry: 1.5,
   panels: [[0.6, -1.7, 3.6, 0.16], [0.6, 1.9, 3.6, 0.16]],
   fittings: BASE_FITTINGS.map(([x, z, left]) => [x, 2.55, z, 0.55, left]),
   day: { ceil: [0.86, 0.865, 0.86], sky: [0, 0, 0], cove: [1.95, 1.90, 1.74], lamp: [0.45, 0.50, 0.56], void: [0.42, 0.46, 0.51], direct: 0.40 },

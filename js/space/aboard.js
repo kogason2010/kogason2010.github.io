@@ -1,5 +1,5 @@
 /* js/space/aboard.js — Going aboard KOGASON-1: the way in and out, floating about inside, the tags, and what they say.
-   Fly into the lit hatch at the near end of the station, or press Go aboard. Inside, the robot is kept to a set of boxes
+   Fly into the lit hatch at the near end of the station, or press Go aboard (in the panel, or on the hatch itself), or pick the station in the Places menu. Inside, the robot is kept to a set of boxes
    that fill the hub, the hatches, the labs and the cupola, and the camera to slightly bigger ones. What there is to see is
    in js/space/inside.js and js/space/exhibits.js, fetched and built the first time.
    The facts, and where they were checked, are in the project's notes; each panel links to its source.
@@ -70,7 +70,7 @@ function goAboard() {
   if (!spaceOn || worldBusy || ABD.on) return; worldBusy = true;
   fade(true, 380, async () => {
     if (ABD.stage < 2) await runWithLoader("KOGASON-1", "Docking", abdSteps()); else enterCabin();
-    if (!ABD.on) { worldBusy = false; ABD.cool = 6; fade(false, 500); toast("The hatch won't open. Check your connection and try again"); return; }
+    if (!ABD.on) { cancelTravel(); worldBusy = false; ABD.cool = 6; fade(false, 500); toast("The hatch won't open. Check your connection and try again"); return; }
     chaseCabin(0, true); fade(false, 700, () => { worldBusy = false; toast("Welcome aboard. Float up to anything with a tag, and look in on the cupola"); }, "#000000");
   }, "#000000");
 }
@@ -81,7 +81,7 @@ const abdFov = () => innerWidth < innerHeight ? 84 : 68;   // (a tall screen see
 function enterCabin() {
   ABD.on = true; ABD.vis = ""; STI.g.visible = true; STI.mods.forEach(m => { m.g.visible = true; }); STM.room.visible = false; STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
   Object.assign(ABD, { back: { dist: CAM.dist, pitch: CAM.pitch }, c: 0 }); SP.p.set(0, 0.05, 12.1).add(STN.at); SP.v.set(0, 0, -1.5); SP.h = Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; CAM.yaw = 0; CAM.pitch = 0.16; CAM.dist = 2.2; CAM.idle = 9;
-  camera.near = 0.03; camera.fov = abdFov(); camera.updateProjectionMatrix(); sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; hudEl.classList.add("aboard"); abdTags.hidden = false; for (const k in keys) keys[k] = false; ABD.clock = 0;
+  camera.near = 0.03; camera.fov = abdFov(); camera.updateProjectionMatrix(); sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; hudEl.classList.add("aboard"); abdTags.hidden = false; hatchTag.hidden = true; for (const k in keys) keys[k] = false; ABD.clock = 0;
   document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; setHint(COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag"); spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime);
 }
 // out again. quick: something else is taking over (the campus, the lab), so just put things back
@@ -93,6 +93,19 @@ function leaveCabin(quick) {
 function goOutside() { if (!ABD.on || worldBusy) return; worldBusy = true; fade(true, 340, () => { leaveCabin(); fade(false, 600, () => { worldBusy = false; }); }, "#000000"); }
 // flying into the hatch (js/space/space.js asks, each frame)
 function dockCheck(dt) { ABD.cool -= dt; const x = SP.p.x - STN.at.x, y = SP.p.y - STN.at.y, z = SP.p.z - STN.at.z; if (ABD.cool <= 0 && !worldBusy && z > 14 && z < 17.2 && x * x + y * y < 1.3 && SP.v.z < 0.6) goAboard(); }
+
+// outside, a tag on the hatch says where it is and how far, and takes you in. Off the screen, it waits at the edge nearest to it
+const hatchTag = document.createElement("button"), hatchAt = new THREE.Vector3(0, 0.95, 16.3); let hatchT = 0;
+hatchTag.type = "button"; hatchTag.id = "hatchTag"; hatchTag.className = "hot"; hatchTag.hidden = true; hatchTag.innerHTML = '<span class="lbl">Go aboard</span><small></small>'; document.getElementById("outTags").appendChild(hatchTag);
+hatchTag.addEventListener("click", goAboard);
+function hatchSee(dt) {
+  const see = !worldBusy && !TOUR.on; if (hatchTag.hidden === see) hatchTag.hidden = !see; if (!see) return;
+  const w = innerWidth, h = innerHeight; _q.copy(hatchAt).add(STN.at); const far = _q.distanceTo(SP.p); _q.project(camera); if (_q.z >= 1) { _q.x *= -1; _q.y *= -1; const k = 1.2 / Math.max(0.01, Math.abs(_q.x), Math.abs(_q.y)); _q.x *= k; _q.y *= k; }
+  if ((hatchT -= dt) <= 0) { hatchT = 0.25; hatchTag.lastChild.textContent = ` · ${Math.round(far)} m`; ABD.hatch = { hw: hatchTag.offsetWidth / 2, hh: hatchTag.offsetHeight / 2, over: [hudEl, toolsEl, joyEl, boostEl, flyEl].map(e => e.getBoundingClientRect()).filter(r => r.width) }; }
+  const T = ABD.hatch; if (!T) return; let x = Math.max(T.hw + 12, Math.min(w - T.hw - 12, (_q.x * 0.5 + 0.5) * w)), y = Math.max(72, Math.min(h - 80, (-_q.y * 0.5 + 0.5) * h - 26));
+  T.over.forEach(r => { if (x + T.hw > r.left && x - T.hw < r.right && y + T.hh > r.top && y - T.hh < r.bottom) y = r.top < h / 2 ? r.bottom + T.hh + 8 : r.top - T.hh - 8; });
+  const s = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`; if (s !== T.s) hatchTag.style.transform = T.s = s;
+}
 
 /* ---------- floating about ---------- */
 let spaceTime = 0;

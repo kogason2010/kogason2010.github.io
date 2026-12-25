@@ -1,5 +1,5 @@
 /* js/ui/tour.js — The guided tour: like a museum audio guide, it takes the camera round the highlights of every room (the
-   lab's instruments, the basement SFC suite, the campus, the NCA hall, the library and the mathematics building), with a
+   lab's instruments, the basement SFC suite, the campus, the NCA hall, the library, the mathematics building and the station), with a
    short caption at each stop. It moves on by itself; Back, Pause, Next and End are on the caption card (and the arrow
    keys, the space bar and Escape). Dragging the view pauses it. Getting from room to room uses the Places menu's
    travelTo(). The words are drawn from the rooms' own panels (js/content.js and the buildings' content files). A link
@@ -9,7 +9,7 @@
 
 const TOUR_STOPS = [
   { place: "lab", shot: "home", title: "Welcome to Kogason Lab",
-    text: "Everything here is drawn in code with Three.js, with no model files. Each glowing tag opens a short explainer. This tour visits the highlights, from the benches to the campus." },
+    text: "Everything here is drawn in code with Three.js, with no model files. Each glowing tag opens a short explainer. This tour visits the highlights, from the benches to orbit." },
   { place: "lab", key: "hplc", title: "HPLC",
     text: "High-performance liquid chromatography pumps a sample through a packed column at high pressure. Compounds move at different speeds, so they reach the detector one after another." },
   { place: "lab", key: "ic", title: "Nexera IC",
@@ -30,8 +30,10 @@ const TOUR_STOPS = [
     text: "Each project has a place on the shelves here, sorted by technique. Tap an alcove to browse, and read a project's site without leaving the room." },
   { place: "math", key: "mathLattice", title: "Mathematics",
     text: "The Yang–Mills existence and mass gap problem, one of the seven Millennium Prize Problems, still open. The glowing lattice is a real SU(2) lattice gauge simulation, running in your browser." },
+  { place: "station", shot: "home", title: "KOGASON-1, the lab in orbit",
+    text: "Made up, but it borrows from the real space station. Three labs open off the hub ahead, and the seven windows underneath it face the Earth. Float up to anything with a tag." },
 ];
-const TOUR_PLACE = { lab: "Kogason Lab", basement: "Basement SFC suite", campus: "Campus", chem: "NCA", library: "Library", math: "Mathematics" };
+const TOUR_PLACE = { lab: "Kogason Lab", basement: "Basement SFC suite", campus: "Campus", chem: "NCA", library: "Library", math: "Mathematics", station: "Space station" };
 const TOUR = { on: false, i: 0, phase: "", t: 0, dwell: 8, paused: false, tries: 0, waitT: 0, drift: 1 };
 
 const tourEl = document.createElement("div");
@@ -72,7 +74,7 @@ function tourEnd() {
   if (location.hash === "#tour") history.replaceState(null, "", location.pathname + location.search);   // (so a reload doesn't start it again)
   TOUR.on = false; TOUR.phase = ""; document.body.classList.remove("touring"); tourEl.classList.remove("on");
   setTimeout(() => { if (!TOUR.on) tourEl.hidden = true; }, reduce ? 0 : 300);
-  CAM.dist = 3.8; CAM.pitch = 0.36; CAM.idle = 0; CAM.drop = 0;   // the campus camera back to its usual distance, wherever the tour ended
+  const up = herePlace() === "station"; CAM.dist = up ? 2.2 : 3.8; CAM.pitch = up ? 0.16 : 0.36; CAM.idle = 0; CAM.drop = 0;   // the campus camera back to its usual distance, wherever the tour ended
   if (!lvl && !worldBusy) controls.minDistance = Math.min(viewMinDist(), camera.position.distanceTo(controls.target));   // (from a close-up, zooming out still works)
 }
 function tourGo(i) {
@@ -96,7 +98,7 @@ function tourGo(i) {
   TOUR.phase = "travel";   // (even when already here: it waits for anything still closing or moving)
   if (herePlace() !== s.place) {
     tq("tourTitle").textContent = "On the way";
-    tq("tourText").textContent = `Heading to ${{ basement: "the basement", campus: "the campus", library: "the library", math: "the mathematics building" }[s.place] || TOUR_PLACE[s.place]}…`;
+    tq("tourText").textContent = `Heading to ${{ basement: "the basement", campus: "the campus", library: "the library", math: "the mathematics building", station: "the space station" }[s.place] || TOUR_PLACE[s.place]}…`;
     travelTo(s.place);
   }
 }
@@ -112,6 +114,7 @@ function tourFrame() {
     return;
   }
   CAM.dist = 3.8; CAM.pitch = 0.36; CAM.drop = 0;
+  if (s.place === "station") { CAM.dist = 2.2; CAM.pitch = 0.16; CAM.yaw = 0; CAM.idle = 0; return; }   // (inside, looking toward the hub: js/space/aboard.js has the camera)
   closeSheet(true);
   const pose = s.key ? tourFocusPose(s.key) : tourHomePose();
   controls.minDistance = s.key ? 1 : viewMinDist();   // (close-ups come nearer than the room's usual zoom limit)

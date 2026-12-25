@@ -26,7 +26,7 @@ const f3 = a => "vec3( " + a.map(v => v.toFixed(4)).join(", ") + " )";
      cove: the height of a strip of light along the top of both walls (or none),
      fittings: [x, y, z, half length, 1 if it's on the left wall] of lights fixed to the walls (or none),
      more(add): any other light, as points: add(kind, x, y, z, the way it faces, size), with kinds 0 ceiling, 1 sky, 2 strips and fittings, 3 lamps,
-     day, night: how bright and what colour each kind is, block, step, px: how fine to work it out (blocks and the air in metres, the walls and floor in points a metre), hide(): what the floor's mirror leaves out, still(o): false for what moves,
+     day, night: how bright and what colour each kind is, block, step, px: how fine to work it out (blocks and the air in metres, the walls and floor in points a metre), polish, dry: how much the floor shines, with the room mirrored in it and without, hide(): what the floor's mirror leaves out, still(o): false for what moves,
      fixture(k): sets the lights' own colours from day, 0, to night, 1 } */
 function roomLight(R) {
   R.U = {   // shared by every material in the room
@@ -102,7 +102,7 @@ if ( uLab > 0.0 ) {
 		vec3 seen = labSee( lp, lr, material.specularRoughness );
 		#if LABMAP == 1
 			if ( uMirror > 0.0 && ln.y > 0.7 ) { vec4 fp = uFloorM * vec4( vLabP, 1.0 ); vec2 fq = fp.xy / fp.w + ( ln.xz ) * 0.35; float fb = 1.9 + 4.5 * smoothstep( 0.24, 0.6, material.specularRoughness ), fr = 0.0026 * ( 1.0 + 2.0 * material.specularRoughness ); vec4 fc = vec4( 0.0 ); for ( int i = 0; i < 9; i ++ ) { float a = float( i ) * 2.4, k = sqrt( ( float( i ) + 0.3 ) / 9.0 ) * fr * 2.2; fc += texture2D( uFloorTex, fq + vec2( cos( a ), sin( a ) * 1.6 ) * k, fb ) / 9.0; } fc.rgb /= max( fc.a, 0.02 ); fc.rgb = pow( fc.rgb, vec3( 2.2 ) ) * 1.35;${R.cove || shut ? "" : " vec2 fe = ( mix( LO.xz, HI.xz, step( 0.0, lr.xz ) ) - lp.xz ) / ( lr.xz + vec2( 1e-4 ) ); fc.a *= 1.0 - smoothstep( HI.y * 0.30, HI.y * 0.85, lr.y * max( 0.0, min( fe.x, fe.y ) ) );"} seen = mix( seen, fc.rgb, clamp( fc.a, 0.0, 1.0 ) * uMirror ); }
-			seen *= ${n(R.polish || 2.4)};   // (sealed and polished: it shines more than bare stone)
+			seen *= mix( ${n(R.dry || R.polish || 2.4)}, ${n(R.polish || 2.4)}, uMirror );   // (sealed and polished: it shines more than bare stone)
 		#endif
 		radiance = mix( radiance, seen * open, uLab );
 	#endif${W ? `

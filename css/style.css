@@ -103,8 +103,11 @@ body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer
 .caption { color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .caption b { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: -.01em; display: block; }
 
-#labels, #stnTags { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#labels, #stnTags, #outTags { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 #stnTags[hidden] { display: none; }
+#hatchTag { background: #84f1c2; border-color: #84f1c2; color: #0c2b2b; font-weight: 600; box-shadow: 0 0 0 4px rgba(132, 241, 194, .22), 0 6px 20px rgba(0, 0, 0, .35); }
+#hatchTag::before { background: #0c6b4c; box-shadow: 0 0 0 3px rgba(12, 107, 76, .28); }
+#hatchTag small { font: inherit; font-weight: 400; opacity: .8; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { body.world-mode.sheet-open :is(.joy, .boost, .minimap) { display: none; } }
 #stnTags .hot.seen::before { background: var(--line); box-shadow: none; }
 .bot-tip { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; padding: 8px 11px 9px; border-radius: 12px;
@@ -513,17 +516,14 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .hud .hud-go .btn { margin-top: 0; padding: 7px 12px; }
 @media (max-width: 640px), (max-height: 500px) { .hud-go { margin-top: 2px; gap: 4px; } .hud-go > span { display: none; } .hud .hud-go .btn { padding: 6px 10px; } }
 
-/* space: the HUD swaps its campus rows for space ones; the Space shortcut shows a lock until it's earned */
+/* space: the HUD swaps its campus rows for space ones */
 .hud:not(.space) .hud-space, .hud.space .hud-campus, .hud:not(.aboard) .hud-in, .hud.aboard .hud-out { display: none; }
-.hud .go-space { display: inline-flex; align-items: center; gap: 5px; }
-.hud .go-space .lock { width: 11px; height: 11px; display: none; }
-.hud .go-space.locked { opacity: 0.62; border-style: dashed; }
-.hud .go-space.locked .lock { display: block; }
 .hud.space { background: color-mix(in srgb, #0b1020 70%, transparent); color: #e8eefc; border-color: rgba(140,170,255,.25); }
 .hud.space .eyebrow, .hud.space .hud-row span { color: #a9b6d6; }
 .hud.space .hud-alt { color: #7fe9da; }
-.hud.space .go-aboard { border-color: #47eb99; color: #c9ffe6; }
 .hud.space .btn { background: rgba(255,255,255,.08); color: #e8eefc; border-color: rgba(160,185,255,.3); }
+.hud.space:not(.aboard) .go-aboard { flex-basis: 100%; margin-bottom: 6px; padding: 11px 12px; background: #84f1c2; border-color: #84f1c2; color: #0c2b2b; font-size: 14px; }   /* (the way in is what most people come up here for) */
+.hud.space:not(.aboard) .go-aboard:hover { background: #acffdb; }
 
 /* phones: the campus panel stops short of the minimap instead of running under it */
 @media (max-width: 640px) { .hud { width: auto; max-width: calc(100% - 152px - env(safe-area-inset-right, 0px)); } .hud-go { gap: 4px; } }
@@ -646,7 +646,7 @@ body.gl-off #labels, body.gl-off .hint { visibility: hidden; }
 .letterbox::after { bottom: 0; transform: translateY(101%); }
 body.touring .letterbox::before, body.touring .letterbox::after { transform: none; }
 body.touring .tag, body.touring .tools, body.touring .hint, body.touring #labels, body.touring .hud, body.touring .minimap,
-body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important;
+body.touring #stnTags, body.touring #outTags, body.touring .joy, body.touring .boost, body.touring .toast, body.touring .bot-tip, body.touring .caption { opacity: 0 !important; pointer-events: none !important;
   visibility: hidden !important; transition: opacity .3s, visibility 0s .3s !important; }   /* (and out of Tab's way: the tour card has its own controls) */
 .tour { position: fixed; z-index: 7; left: 50%; bottom: calc(clamp(26px, 7vh, 70px) + 14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); box-sizing: border-box;
   transform: translate(-50%, 16px); opacity: 0; transition: opacity .35s, transform .35s;

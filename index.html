@@ -81,6 +81,7 @@
 <div id="stage"></div>
 <div id="labels"></div>
 <div id="stnTags" hidden></div>
+<div id="outTags"></div>
 <div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · select a glowing tag</div>
 <div class="caption" id="caption" hidden><b>Caffeine · C₈H₁₀N₄O₂</b><span id="capCount"></span> points · <span id="capHow">move your cursor through it to push them aside</span></div>
 </main>
@@ -199,14 +200,15 @@
   <p class="hud-near hud-campus" id="hudNear" hidden>Something's nearby…</p>
   <p class="hud-alt" id="hudAlt" hidden></p>
   <div class="hud-go" role="group" aria-label="Go to a building">
+    <button class="btn go-aboard" type="button" id="goAboard" hidden>Go aboard the station</button>
     <span>Go to</span>
     <button class="btn" type="button" id="hudBack" aria-label="Back to the lab">Lab</button>
     <button class="btn" type="button" data-go="chem">NCA</button>
     <button class="btn" type="button" data-go="library">Library</button>
     <button class="btn" type="button" data-go="math">Math</button>
-    <button class="btn go-space locked" type="button" id="goSpace"><svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Space</button>
+    <button class="btn" type="button" id="goSpace">Space</button>
     <button class="btn" type="button" id="goCampus" hidden>Campus</button>
-    <button class="btn go-aboard" type="button" id="goAboard" hidden>Go aboard</button>
+    
   </div>
 </aside>
 <section class="drive-ctl" aria-label="Drive controls">
@@ -231,8 +233,8 @@
   // can't start.
   (function () {
     var go = (new URLSearchParams(location.search).get("go") || "").toLowerCase(), out = ["Campus", "Heading outside"];
-    var nca = ["NCA", "Walking in"], lib = ["Library", "Walking in"], math = ["Mathematics", "Walking in"];
-    var to = { campus: out, outside: out, nca: nca, chem: nca, chemistry: nca, library: lib, math: math, maths: math, mathematics: math }[go];
+    var nca = ["NCA", "Walking in"], lib = ["Library", "Walking in"], math = ["Mathematics", "Walking in"], up = ["Campus", "On the way up"];
+    var to = { campus: out, outside: out, nca: nca, chem: nca, chemistry: nca, library: lib, math: math, maths: math, mathematics: math, space: up, orbit: up, station: up }[go];
     if (!to || location.hash === "#tour") return;
     var fade = document.getElementById("fade"), loader = document.getElementById("loader");
     fade.style.transitionDuration = "0ms"; fade.classList.add("on");

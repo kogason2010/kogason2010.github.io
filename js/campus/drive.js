@@ -54,7 +54,7 @@ function driveCampus(dt) {
   const fly = keys.Space || flyHeld;
   // hold it for ten seconds without letting go and the robot breaks orbit
   DRV.holdT = fly ? DRV.holdT + dt : 0;
-  if (DRV.holdT >= 10) { DRV.holdT = 0; DRV.launch = 0; DRV.vy = Math.max(DRV.vy, 6); const first = !spaceUnlocked; unlockSpace(); toast(first ? "Breaking orbit! Space is unlocked in Go to" : "Breaking orbit!"); camShake = 0.3; return false; }
+  if (DRV.holdT >= 10) { DRV.holdT = 0; DRV.launch = 0; DRV.vy = Math.max(DRV.vy, 6); toast("Breaking orbit!"); camShake = 0.3; return false; }
   if (fly && !DRV.flown) { DRV.flown = true; toast("Lift-off! Hold Space to climb, let go to glide down"); }
   DRV.vy += ((fly ? (DRV.y > FLY_CEIL - 2 ? (FLY_CEIL - DRV.y) * 1.5 : 3.4) : DRV.y > DRV.ground + 0.001 ? -2.8 : 0) - DRV.vy) * Math.min(1, dt * (fly ? 3 : 1.8));
   DRV.y += DRV.vy * dt;
@@ -234,7 +234,7 @@ let labView = null;
 const DOOR_POSE = { pos: V(DOOR.x - 0.3, 1.55, -1.1), tgt: V(DOOR.x, 1.2, -4.3) };
 function shadowRes(n) { if (sun.shadow.mapSize.x === n) return;   // Light graphics: smaller shadow maps
   sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-function fade(on, ms, cb, color) { if (on || color) { const bg = color || (night ? "#0b1433" : "#f4fbff"); fadeEl.style.background = bg; fadeEl.classList.toggle("dark", bg !== "#f4fbff"); } if (!on) setTimeout(() => { loaderEl.hidden = true; }, (reduce ? 0 : ms) + 40); fadeEl.style.transitionDuration = (reduce ? 0 : ms) + "ms"; fadeEl.classList.toggle("on", on); setTimeout(cb, reduce ? 0 : ms + 30); }
+function fade(on, ms, cb, color) { if (!on && passing()) { setTimeout(cb, 0); return; } if (on || color) { const bg = color || (night ? "#0b1433" : "#f4fbff"); fadeEl.style.background = bg; fadeEl.classList.toggle("dark", bg !== "#f4fbff"); } if (!on) setTimeout(() => { loaderEl.hidden = true; }, (reduce ? 0 : ms) + 40); fadeEl.style.transitionDuration = (reduce ? 0 : ms) + "ms"; fadeEl.classList.toggle("on", on); setTimeout(cb, reduce ? 0 : ms + 30); }
 function enterWorld() {
   if (worldOn || worldBusy || lvl || deskOpen || pMode || level !== "up") return;
   if (!prepareRoom("campus", enterWorld)) return;
@@ -248,11 +248,12 @@ function enterWorld() {
   else animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, () => fade(true, 420, goOut));
 }
 const CAMPUS_FOG = new THREE.FogExp2(0xd8b498, 0.0042);   // colour and density follow day and night (js/campus/atmosphere.js)
+let worldCold = false;   // built on the way up to the station, but not yet got ready to be seen
 async function showCampus(spawn) {
-  if (worldBuilt) return setupWorld(spawn);
-  await runWithLoader("Campus", "Heading outside", [
-    ...WORLD_STEPS, ["Getting the view ready", at => { setupWorld(spawn); updateWorldFx(0, 0); return warmUp(at); }, 8],
-  ]);
+  if (worldBuilt && !worldCold) return setupWorld(spawn);
+  const up = passing() || (travel && skyward(travel.dest)), look = ["Getting the view ready", at => { setupWorld(spawn); updateWorldFx(0, 0); worldCold = false; return warmUp(at); }, 8];
+  if (worldBuilt) { if (up) setupWorld(spawn); else await runWithLoader("Campus", spawn === SPACE_RETURN ? "Coming down" : "Heading outside", [look]); return; }
+  await runWithLoader("Campus", up ? "On the way up" : "Heading outside", [...WORLD_STEPS, up ? ["Clear for launch", () => { setupWorld(spawn); worldCold = true; }] : look]);
 }
 function setupWorld(spawn) {
   spawn = TOUR.on ? TOUR_SPAWN : spawn || SPAWN;
