@@ -72,6 +72,13 @@ function carHorn() {
   if (!SND.on) return; const ctx = SND.ctx, t0 = ctx.currentTime + 0.02, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1500; g.gain.value = 0; f.connect(g); g.connect(SND.master);
   [370, 466].forEach(q => { const o = tone(ctx, q, "sawtooth"); o.connect(f); o.start(t0); o.stop(t0 + 0.6); }); [0, 0.26].forEach(d => { g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.035, t0 + d + 0.015); g.gain.setValueAtTime(0.035, t0 + d + 0.15); g.gain.linearRampToValueAtTime(0, t0 + d + 0.2); });
 }
+// one of the station's doors: a breath of air as it parts, or a longer one and a soft thump as it meets (js/space/doors.js)
+function doorSound(opening) {
+  if (!SND.on || !SND.ctx) return; const ctx = SND.ctx, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), o = tone(ctx, 84), b = ctx.createGain(), t = ctx.currentTime + 0.01, long = opening ? 0.55 : 0.80, bump = opening ? t : t + long;
+  s.buffer = noiseBuffer(ctx, false); f.type = "bandpass"; f.Q.value = 0.9; f.frequency.setValueAtTime(opening ? 420 : 1250, t); f.frequency.exponentialRampToValueAtTime(opening ? 1500 : 380, t + long);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045, t + 0.07); g.gain.setValueAtTime(0.045, t + long * 0.6); g.gain.exponentialRampToValueAtTime(0.0005, t + long); s.connect(f); f.connect(g); g.connect(SND.master); s.start(t); s.stop(t + long + 0.05);
+  o.frequency.setValueAtTime(84, bump); o.frequency.exponentialRampToValueAtTime(46, bump + 0.13); b.gain.setValueAtTime(0, t); b.gain.setValueAtTime(0, bump); b.gain.linearRampToValueAtTime(opening ? 0.05 : 0.09, bump + 0.008); b.gain.exponentialRampToValueAtTime(0.0005, bump + 0.18); o.connect(b); b.connect(SND.master); o.start(t); o.stop(bump + 0.22);
+}
 // a page turning: a short brush of filtered noise
 function pageTurn() {
   const ctx = SND.ctx, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + 0.02;
