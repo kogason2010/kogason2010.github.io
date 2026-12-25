@@ -108,6 +108,7 @@ function openReader(id) {
     ${n.sources.length ? `<h4>Based on</h4><ul>${n.sources.map(s => `<li>${libEsc(s)}</li>`).join("")}</ul>` : ""}
     ${n.repo ? `<a class="btn" href="https://github.com/${libEsc(n.repo)}" target="_blank" rel="noopener">View source on GitHub ↗</a>` : ""}
     <a class="btn primary" href="${libEsc(n.url)}" target="_blank" rel="noopener">Open the site</a>`;
+  document.getElementById("libReaderClose").textContent = spaceOn ? "← Back to the station" : "← Back to the library";
   readerOpener = document.activeElement;
   const fr = document.getElementById("libReaderFrame"); if (fr.dataset.src !== n.url) { fr.src = n.url; fr.dataset.src = n.url; }
   readerEl.hidden = false; readerOpen = true; document.body.classList.add("os-mode");

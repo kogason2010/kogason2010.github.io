@@ -5,7 +5,7 @@
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
 
-const SPGATE = { r: 3.4, list: [[0, 1.5, -17], [20, 4, -32], [42, -1, -57], [25, -13, -86], [0, -7, -93], [-27, 9, -85], [-44, 1, -52], [-18, -15, -30]], ends: [[0, 1.5, 12], [0, -6, -4]], next: 0, lights: null, beads: null, burst: [] };
+const SPGATE = { r: 3.4, list: [[9, -3.5, -19], [22, 5, -34], [42, -1, -57], [25, -13, -86], [0, -7, -93], [-27, 9, -85], [-44, 1, -52], [-18, -15, -30]], ends: [[0, -2, 14], [0, -6, -4]], next: 0, lights: null, beads: null, burst: [] };
 function buildGates(parent) {
   const v = a => new THREE.Vector3(...a), curve = SPGATE.curve = new THREE.CatmullRomCurve3([v(SPGATE.ends[0]), ...SPGATE.list.map(v), v(SPGATE.ends[1])], false, "catmullrom", 0.5), N = SPGATE.list.length, at = [], r = SPGATE.r;
   SPGATE.list.forEach((p, i) => { const t = (i + 1) / (N + 1), c = v(p), n = curve.getTangent(t).normalize(), g = new THREE.Object3D(); g.position.copy(c); g.lookAt(c.clone().add(n)); g.updateMatrix(); at.push(g.matrix.clone()); SPX.rings.push({ c, n, done: false, side: 0, t: 0 }); });

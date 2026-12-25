@@ -102,7 +102,10 @@ body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer
 .caption { color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .caption b { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: -.01em; display: block; }
 
-#labels { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#labels, #stnTags { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#stnTags[hidden] { display: none; }
+@media (max-width: 760px) { body.world-mode.sheet-open :is(.joy, .boost, .minimap) { display: none; } }
+#stnTags .hot.seen::before { background: var(--line); box-shadow: none; }
 .bot-tip { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; padding: 8px 11px 9px; border-radius: 12px;
   background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 6px 22px rgba(0,0,0,.14);
   font: 400 11px/1.5 var(--mono); color: var(--ink-soft); white-space: nowrap; opacity: 0; transition: opacity .2s; }
@@ -524,7 +527,7 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 @media (max-width: 640px), (max-height: 500px) { .hud-go { margin-top: 2px; gap: 4px; } .hud-go > span { display: none; } .hud .hud-go .btn { padding: 6px 10px; } }
 
 /* space: the HUD swaps its campus rows for space ones; the Space shortcut shows a lock until it's earned */
-.hud:not(.space) .hud-space, .hud.space .hud-campus { display: none; }
+.hud:not(.space) .hud-space, .hud.space .hud-campus, .hud:not(.aboard) .hud-in, .hud.aboard .hud-out { display: none; }
 .hud .go-space { display: inline-flex; align-items: center; gap: 5px; }
 .hud .go-space .lock { width: 11px; height: 11px; display: none; }
 .hud .go-space.locked { opacity: 0.62; border-style: dashed; }
@@ -532,6 +535,7 @@ body.sheet-open .tag { opacity: 0; pointer-events: none; transform: translateY(-
 .hud.space { background: color-mix(in srgb, #0b1020 70%, transparent); color: #e8eefc; border-color: rgba(140,170,255,.25); }
 .hud.space .eyebrow, .hud.space .hud-row span { color: #a9b6d6; }
 .hud.space .hud-alt { color: #7fe9da; }
+.hud.space .go-aboard { border-color: #47eb99; color: #c9ffe6; }
 .hud.space .btn { background: rgba(255,255,255,.08); color: #e8eefc; border-color: rgba(160,185,255,.3); }
 
 /* phones: the campus panel stops short of the minimap instead of running under it */

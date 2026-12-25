@@ -10,6 +10,12 @@ const ROOM_SCRIPTS = {
     ["js/space/earth.js", "js/space/finish.js"],
     ["js/space/light.js"],
     ["js/space/station.js", "js/space/gates.js", "js/space/rocks.js"],
+    ["js/space/aboard.js"],
+  ],
+  // (the inside of the station, the first time you go aboard: js/space/aboard.js)
+  station: [
+    ["js/space/cabin.js"],
+    ["js/space/inside.js", "js/space/exhibits.js"],
   ],
   campus: [
     [
