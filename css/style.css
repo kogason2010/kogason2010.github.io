@@ -164,12 +164,12 @@ body.world-mode .tag, body.world-mode #labels, body.world-mode .bot-tip { displa
 @media (max-width: 640px), (max-height: 500px) {
   .hud-fold { display: block; }
   .hud.folded > :not(.hud-head):not(.hud-sum):not(.hud-near) { display: none !important; }
-  .hud.folded:not(.space) .hud-sum { display: block; }
+  .hud.folded .hud-sum { display: block; }
 }
 .hud .eyebrow { font: 500 11px/1.35 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .hud-title { font: 800 24px/1 var(--display); letter-spacing: -.015em; margin-bottom: 4px; }
 .hud-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-.hud-row b { font: 600 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.hud-row b { font: 600 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 .hud-finds { display: flex; flex-wrap: wrap; gap: 4px; }
 .hud-finds span { font: 400 11px/1 var(--mono); padding: 5px 7px; border-radius: 6px; background: var(--bg-2); color: var(--ink-soft); }
 .hud-finds span.got { background: color-mix(in srgb, #ffd36b 45%, var(--sheet)); color: var(--ink); }

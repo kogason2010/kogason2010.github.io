@@ -3,6 +3,14 @@
 "use strict";
 
 const ROOM_SCRIPTS = {
+  // (from the campus, whose scripts it needs too: js/space/space.js)
+  space: [
+    ["js/library/kit.js", "js/space/orbit.js"],
+    ["js/space/sky.js"],
+    ["js/space/earth.js", "js/space/finish.js"],
+    ["js/space/light.js"],
+    ["js/space/station.js", "js/space/gates.js", "js/space/rocks.js"],
+  ],
   campus: [
     [
       "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js",
