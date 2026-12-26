@@ -76,7 +76,7 @@ Object.assign(SECTIONS, {
     kicker: "NCA · the new hall · automation",
     title: "Robots building an HPLC",
     html: `
-      <p>Four robot arms put together a modular HPLC as each pallet moves along the line. The first arm sets down the autosampler, the second the pump and detector, the third the degasser and system controller, and the last the solvent tray, with the column oven alongside. A QC arch scans the finished system before it ships.</p>
+      <p>Four robot arms put together a modular HPLC as each pallet moves along the line. The first arm sets down the autosampler, the second the pump and detector, the third the degasser and system controller, and the last the solvent tray, with the column oven alongside. A check arch scans the finished system, and a carrier takes it out through the dispatch door and comes back with an empty pallet.</p>
       <p>A modular HPLC is a stack of separate instruments, each with one job. The order here is one common arrangement; labs stack them to suit their bench.</p>
       <div class="row"><span class="k">Autosampler</span><span class="v">At the bottom of the stack: holds the sample vials and injects a set volume of each into the flowing solvent</span></div>
       <div class="row"><span class="k">Pump</span><span class="v">Pushes the mobile phase through the column at high pressure</span></div>
@@ -86,5 +86,17 @@ Object.assign(SECTIONS, {
       <div class="row"><span class="k">Solvent tray</span><span class="v">On top, holding the mobile-phase bottles that feed the pump</span></div>
       <div class="row"><span class="k">Column oven</span><span class="v">Stands alongside and holds the column at a steady temperature, so retention times stay repeatable</span></div>
       <p class="also">A playful illustration, not a picture of how any real instrument is made. The arms solve their joint angles every frame (two-link inverse kinematics), so they really reach for each part.</p>`
+  },
+  chemColumn: {
+    kicker: "NCA · the hall · how a column works",
+    title: "Inside a column",
+    html: `
+      <p>This is the column from the UHPLC, built six meters long in glass. Solvent flows from left to right through a bed of tiny silica beads. Each compound in the sample keeps sticking to the coating on the beads and letting go again. The ones that stick more spend less time moving, so they fall behind, and the sample comes apart into bands.</p>
+      <p>It plays the run on the UHPLC. Start one at the LC workstation and it will follow yours, using the same model: where each band is, how wide it is, and when it comes out.</p>
+      <div class="row"><span class="k">Bands</span><span class="v">Colors added so you can see them. Most of these compounds are colorless, which is why the detector uses ultraviolet light</span></div>
+      <div class="row"><span class="k">Between the beads</span><span class="v">The solvent, blue for water and violet for acetonitrile. More acetonitrile makes everything let go sooner</span></div>
+      <div class="row"><span class="k">Real column</span><span class="v">100 mm long and 2.1 mm wide, packed with 1.9 µm particles</span></div>
+      <div class="row"><span class="k">This one</span><span class="v">62 times as long. The width and the beads are drawn far bigger than that: to scale, the beads would be about a tenth of a millimeter across</span></div>
+      <p class="also">The run is sped up: a few minutes at the bench take half a minute here.</p>`
   },
 });

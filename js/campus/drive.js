@@ -166,24 +166,54 @@ flyEl.addEventListener("pointerdown", ev => { flyHeld = true; flyEl.setPointerCa
 const flyEnd = () => { flyHeld = false; flyEl.classList.remove("on"); };
 flyEl.addEventListener("pointerup", flyEnd); flyEl.addEventListener("pointercancel", flyEnd);
 let mmClock = 0;
+/* the map: the campus from above, painted once for each size of it, with whatever moves drawn over the top */
+const MM = { span: 104, cx: 0, cz: 8, base: null, key: "" };
+const MM_NAMES = { "Kogason Lab": ["Lab", 0, -9.6], NCA: ["NCA", 0, 13.4], Mathematics: ["Math", 0, 12.6], Library: ["Library", 0, 9.6], "Café": ["Café", -1, -6.4] };   // the name, and how far from the middle of the building it goes (metres)
+function paintMinimap(Wc, Hc) {
+  const c = document.createElement("canvas"); c.width = mmEl.width; c.height = mmEl.height; const g = c.getContext("2d"), k = c.width / Wc; g.setTransform(k, 0, 0, k, 0, 0);
+  const s = Math.min(Wc, Hc) / MM.span, X = x => (x - MM.cx + MM.span / 2) * s, Y = z => (z - MM.cz + MM.span / 2) * s, R = seeded(12), blob = (x, z, r) => { g.beginPath(); g.arc(X(x), Y(z), r * s, 0, 7); }, box = (x0, z0, x1, z1) => g.fillRect(X(x0), Y(z0), (x1 - x0) * s, (z1 - z0) * s), shade = on => { g.shadowColor = on ? "rgba(24,38,20,0.45)" : "transparent"; g.shadowBlur = on ? 2.2 * k : 0; g.shadowOffsetX = on ? 1.1 * k : 0; g.shadowOffsetY = on ? 1.4 * k : 0; };
+  // lawn, in soft patches, with a faint stripe where it's mown
+  g.fillStyle = "#8db36c"; g.fillRect(0, 0, Wc, Hc); for (let i = 0; i < 70; i++) { const x = R() * Wc, y = R() * Hc, r = (0.05 + R() * 0.13) * Wc, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, R() < 0.5 ? "rgba(116,158,84,0.35)" : "rgba(170,196,128,0.35)"); q.addColorStop(1, "rgba(140,178,106,0)"); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  g.fillStyle = "rgba(255,255,255,0.045)"; for (let x = -60; x < 60; x += 6) box(x, -60, x + 3, 70);
+  // the road, the car park and its bays
+  g.fillStyle = "#6d7277"; CAMPUS.lots.forEach(l => box(...l)); box(YARD.x1, GATE.z - 1.8, WB + 6, GATE.z + 1.8); g.fillStyle = "rgba(255,255,255,0.55)"; CAMPUS.lots.forEach(l => { for (let x = l[0] + 2.4; x < l[2] - 1; x += 2.7) { box(x, l[1] + 0.8, x + 0.28, l[1] + 5.4); box(x, l[3] - 5.4, x + 0.28, l[3] - 0.8); } });
+  // paths, with an edge to them, and the plaza in rings
+  g.lineCap = "round"; const paths = (c, w) => { g.strokeStyle = c; CAMPUS.paths.forEach(p => { g.lineWidth = Math.max(2, p[4] * s) + w; g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(p[2]), Y(p[3])); g.stroke(); }); }; paths("rgba(92,84,66,0.55)", 1.4); paths("#e6dccb", 0);
+  CAMPUS.plazas.forEach(p => { g.fillStyle = "#b9a184"; blob(p[0], p[1], p[2] + 0.4); g.fill(); g.fillStyle = "#e3d3ba"; blob(p[0], p[1], p[2] - 0.2); g.fill(); g.lineWidth = 0.9; g.strokeStyle = "rgba(150,116,82,0.55)"; [0.42, 0.62, 0.82].forEach(f => { blob(p[0], p[1], p[2] * f); g.stroke(); }); });
+  // water
+  const water = (x, z, r) => { g.fillStyle = "#cdbf9c"; blob(x, z, r + 0.7); g.fill(); const q = g.createRadialGradient(X(x) - r * s * 0.3, Y(z) - r * s * 0.3, 0, X(x), Y(z), r * s); q.addColorStop(0, "#8fd0ea"); q.addColorStop(1, "#3f86b8"); g.fillStyle = q; blob(x, z, r); g.fill(); }; CAMPUS.ponds.forEach(p => water(p[0], p[1], p[2])); water(0, 0, 3.4); g.fillStyle = "#f2ece0"; blob(0, 0, 1.1); g.fill();
+  CAMPUS.gardens.forEach(p => { g.fillStyle = "#dcc9a6"; blob(p[0], p[1], p[2]); g.fill(); g.strokeStyle = "#7aa257"; g.lineWidth = 1.6; blob(p[0], p[1], p[2] * 0.86); g.stroke(); g.strokeStyle = "#cf9a2f"; g.lineWidth = 1.4; blob(p[0], p[1], p[2] * 0.32); g.stroke(); });
+  // flower beds and shrubs, then the buildings' roofs, then the trees over the lot
+  CAMPUS.circles.forEach(c => { if (c[3] === "bed" || c[3] === "shrub") { g.fillStyle = c[3] === "bed" ? "#c9768f" : R() < 0.24 ? "#c77d95" : "#567f41"; blob(c[0], c[1], Math.max(0.5, Math.min(1.1, c[2]))); g.fill(); } });
+  const roofs = {
+    "Kogason Lab": ["#eceff0", "#c9d0d4", "#8fa3b2"], NCA: ["#dfe5ea", "#b7c3cd", "#4f7ea8"], Mathematics: ["#5b6b7d", "#47566a", "#9c4a38"], Library: ["#c8704a", "#a9552f", "#6fa592"], "Café": ["#b5613f", "#964a2c", "#e8dcc0"],
+  };
+  CAMPUS.bldg.forEach(b => {
+    const [lit, dim, trim] = roofs[b.name] || ["#d9dde0", "#bfc5c9", "#8a9298"], x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, flat = b.name === "NCA" || b.name === "Kogason Lab"; shade(true); g.fillStyle = lit; box(x0, z0, x1, z1); shade(false);
+    if (flat) { g.strokeStyle = trim; g.lineWidth = 1; g.strokeRect(X(x0) + 1.5, Y(z0) + 1.5, b.w * s - 3, b.d * s - 3); g.fillStyle = dim; box(x0 + b.w * 0.16, z0 + b.d * 0.18, x0 + b.w * 0.40, z0 + b.d * 0.36); box(x0 + b.w * 0.62, z1 - b.d * 0.34, x0 + b.w * 0.84, z1 - b.d * 0.18); }
+    else {   // a hipped roof: two lit sides, two in shade
+      const e = Math.min(b.w, b.d) / 2, wide = b.w > b.d, a = wide ? [x0 + e, b.z] : [b.x, z0 + e], c = wide ? [x1 - e, b.z] : [b.x, z1 - e], tri = (P, f) => { g.fillStyle = f; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.fill(); };
+      tri([[x1, z0], [x1, z1], c], dim); tri([[x1, z1], [x0, z1], ...(wide ? [a, c] : [c])], dim); if (!wide) tri([[x1, z0], a, c, [x1, z1]], dim); g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(c[0]), Y(c[1])); g.stroke();
+      if (b.name === "Library") { shade(true); g.fillStyle = trim; blob(b.x, b.z, 4.1); g.fill(); shade(false); g.fillStyle = "rgba(255,255,255,0.35)"; blob(b.x - 1.2, b.z - 1.2, 1.7); g.fill(); g.fillStyle = "#e8d9a6"; blob(b.x, b.z, 0.8); g.fill(); }
+      if (b.name === "Café") { g.fillStyle = trim; for (let i = 0; i < 4; i++) box(b.x - 3 + i * 1.7, z1, b.x - 2.15 + i * 1.7, z1 + 1.3); }
+    }
+  });
+  CAMPUS.circles.forEach(c => { if (c[3] !== "tree") return; const r = 1.5 + R() * 0.9, v = R(); shade(true); g.fillStyle = v < 0.5 ? "#4f8240" : v < 0.85 ? "#5f9148" : "#3f6f3a"; blob(c[0], c[1], r); g.fill(); shade(false); g.fillStyle = "rgba(214,232,150,0.38)"; blob(c[0] - r * 0.3, c[1] - r * 0.35, r * 0.48); g.fill(); });
+  // names on small plates: blue for the buildings you can go into
+  const fs = Wc < 140 ? 8 : 9.5; g.font = `700 ${fs}px 'IBM Plex Mono', monospace`; g.textAlign = "center"; g.textBaseline = "middle";
+  CAMPUS.bldg.forEach(b => { const n = MM_NAMES[b.name]; if (!n || (Wc < 140 && b.name === "Café")) return; const w = g.measureText(n[0]).width / 2 + 4, x = Math.max(w + 2, Math.min(Wc - w - 2, X(b.x + n[1]))), y = Math.max(fs, Y(b.z + n[2])), h = fs * 0.72, inn = b.name !== "Café"; shade(true); g.fillStyle = inn ? "#0a5fb4" : "#ffffff"; g.beginPath(); if (g.roundRect) g.roundRect(x - w, y - h, w * 2, h * 2, 3.5); else g.rect(x - w, y - h, w * 2, h * 2); g.fill(); shade(false); g.fillStyle = inn ? "#ffffff" : "#3a4248"; g.fillText(n[0], x, y + 0.5); });
+  MM.base = c;
+}
 function drawMinimap(time) {
-  const c = fitCanvas(mmEl); if (!c) return; const [g, Wc, Hc] = c, span = WB * 2 + 6, s = Math.min(Wc, Hc) / span;
-  const X = x => (x + span / 2) * s, Y = z => (z + span / 2) * s;
-  g.clearRect(0, 0, Wc, Hc); g.fillStyle = "#93bd73"; g.fillRect(0, 0, Wc, Hc);
-  g.fillStyle = "#c9c2b6"; CAMPUS.plazas.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), p[2] * s, 0, 7); g.fill(); });
-  g.strokeStyle = "#ece7dd"; g.lineCap = "round"; CAMPUS.paths.forEach(p => { g.lineWidth = Math.max(2, p[4] * s); g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(p[2]), Y(p[3])); g.stroke(); });
-  g.fillStyle = "#a59c90"; CAMPUS.lots.forEach(l => g.fillRect(X(l[0]), Y(l[1]), (l[2] - l[0]) * s, (l[3] - l[1]) * s)); g.fillRect(X(YARD.x1), Y(GATE.z - 1.8), (WB + 3 - YARD.x1) * s, 3.6 * s);
-  g.fillStyle = "#4f95c8"; CAMPUS.ponds.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), p[2] * s, 0, 7); g.fill(); });
-  g.beginPath(); g.arc(X(0), Y(0), 3.6 * s, 0, 7); g.fill();
-  // buildings you can go into are blue; each carries a short name
-  const MM_NAMES = { "Kogason Lab": "Lab", NCA: "NCA", Mathematics: "Math", Library: "Library", "Café": "Café" }, MM_IN = { "Kogason Lab": 1, NCA: 1, Mathematics: 1, Library: 1 };
-  CAMPUS.bldg.forEach(b => { g.fillStyle = MM_IN[b.name] ? "#0a5fb4" : "#d9dde0"; g.fillRect(X(b.x - b.w / 2), Y(b.z - b.d / 2), b.w * s, b.d * s); });
-  g.font = `600 ${Wc < 140 ? 8 : 9.5}px 'IBM Plex Mono', monospace`; g.textAlign = "center"; g.textBaseline = "middle";
-  CAMPUS.bldg.forEach(b => { const t = MM_NAMES[b.name]; if (!t) return; const x = X(b.x), y = Y(b.z); g.lineWidth = 3; g.strokeStyle = MM_IN[b.name] ? "#0a3f7a" : "#ffffff"; g.strokeText(t, x, y); g.fillStyle = MM_IN[b.name] ? "#ffffff" : "#3a4248"; g.fillText(t, x, y); });
-  g.fillStyle = "#c8692b"; wSpots.forEach(sp => { if (sp.fade < 0) { g.beginPath(); g.arc(X(sp.x), Y(sp.z), 2.2, 0, 7); g.fill(); } });
+  const c = fitCanvas(mmEl); if (!c) return; const [g, Wc, Hc] = c, s = Math.min(Wc, Hc) / MM.span, u = Math.max(0.74, Math.min(1, Wc / 172)), X = x => (x - MM.cx + MM.span / 2) * s, Y = z => (z - MM.cz + MM.span / 2) * s;
+  const key = [mmEl.width, mmEl.height, CAMPUS.circles.length, document.fonts ? document.fonts.status : ""].join(); if (key !== MM.key) { MM.key = key; paintMinimap(Wc, Hc); }
+  g.clearRect(0, 0, Wc, Hc); g.drawImage(MM.base, 0, 0, Wc, Hc);
+  wSpots.forEach(sp => { if (sp.fade < 0) { g.fillStyle = "#ffffff"; g.beginPath(); g.arc(X(sp.x), Y(sp.z), 2.6 * u, 0, 7); g.fill(); g.fillStyle = "#d0601f"; g.beginPath(); g.arc(X(sp.x), Y(sp.z), 1.8 * u, 0, 7); g.fill(); } });
   finds.forEach(f => { if (!f.found && Math.hypot(f.x - DRV.x, f.z - DRV.z) < 11) { g.strokeStyle = `rgba(255,211,107,${0.5 + 0.4 * Math.sin(time * 4)})`; g.lineWidth = 2; g.beginPath(); g.arc(X(f.hint[0]), Y(f.hint[1]), 7 * s, 0, 7); g.stroke(); } });
   TRAFFIC.list.forEach(m => { if (!m.car.visible || Math.abs(m.car.position.x) > WB + 4) return; g.save(); g.translate(X(m.car.position.x), Y(m.car.position.z)); g.rotate(-m.car.rotation.y); g.fillStyle = m.kind === "van" ? "#23543f" : "#8f2a1e"; g.fillRect(-1.1 * s, -2.2 * s, 2.2 * s, 4.4 * s); g.restore(); });
-  g.save(); g.translate(X(DRV.x), Y(DRV.z)); g.rotate(-DRV.h); g.fillStyle = "#ffffff"; g.strokeStyle = "#0a5fb4"; g.lineWidth = 2; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 4.5); g.lineTo(-2.5, 0); g.lineTo(-5, -4.5); g.closePath(); g.fill(); g.stroke(); g.restore();
+  // you: an arrow with a fan of light ahead of it, held at the edge if you go off the map
+  const x = Math.max(6, Math.min(Wc - 6, X(DRV.x))), y = Math.max(6, Math.min(Hc - 6, Y(DRV.z))), q = g.createRadialGradient(0, 0, 2, 0, 0, 20); q.addColorStop(0, "rgba(255,255,255,0.75)"); q.addColorStop(1, "rgba(255,255,255,0)");
+  g.save(); g.translate(x, y); g.rotate(-DRV.h); g.scale(u, u); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 20, -0.5, 0.5); g.fill(); g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 4; g.fillStyle = "#ffffff"; g.strokeStyle = "#0a5fb4"; g.lineWidth = 2.2; g.lineJoin = "round"; g.beginPath(); g.moveTo(8, 0); g.lineTo(-5.5, 5.2); g.lineTo(-2.6, 0); g.lineTo(-5.5, -5.2); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
 
 /* per-frame update while outside */

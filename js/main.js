@@ -14,18 +14,23 @@ function focusPose(h, sheetW, sheetH, top) {
   if (h.focus) { fC.copy(h.focus.center); fS.copy(h.focus.size); }
   else { fBox.setFromObject(h.focusObj || h.group); fBox.getCenter(fC); fBox.getSize(fS); }
   const f = h.front || FRONT[h.key] || [0.7, 0, 0.7];
-  const dir = h.front ? new THREE.Vector3(f[0], 0.45, f[2]).normalize() : new THREE.Vector3(f[0] + (f[2] ? 0.4 : 0), 0.45, f[2] + (f[0] ? 0.4 : 0)).normalize();
+  const dir = h.front ? new THREE.Vector3(f[0], f[1] || 0.45, f[2]).normalize() : new THREE.Vector3(f[0] + (f[2] ? 0.4 : 0), 0.45, f[2] + (f[0] ? 0.4 : 0)).normalize();
   const W = stage.clientWidth, H = stage.clientHeight;
   const freeW = Math.max(160, W - sheetW), freeH = Math.max(160, H - sheetH - top);
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const across = h.front ? fS.x : f[0] ? fS.z : fS.x, depth = h.front ? fS.z : f[0] ? fS.x : fS.z;
   const dH = (fS.y / 2) / (tanV * (freeH / H));
   const dW = (across / 2) / (tanV * camera.aspect * (freeW / W));
-  const d = Math.max(dH, dW) * 1.5 + depth / 2;
+  const d = Math.min(h.most || 1e3, Math.max(dH, dW) * 1.5 + depth / 2);   // (most: as far back as the room lets you stand)
   const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
   const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
   const visW = 2 * d * tanV * camera.aspect, visH = 2 * d * tanV;
   const tgt = fC.clone().addScaledVector(right, (sheetW / 2) / W * visW).addScaledVector(up, -((sheetH - top) / 2) / H * visH);
+  // (in the mathematics hall the camera stands in the room, so it keeps inside the walls, and turns to make space for the panel instead of stepping aside)
+  if (level === "math") {
+    const pos = mathInside(fC.clone().addScaledVector(dir, d)), look = fC.clone().sub(pos), far = Math.min(16, look.length()); look.normalize(); const r = new THREE.Vector3().crossVectors(look, camera.up).normalize();
+    look.applyAxisAngle(r, -Math.atan((sheetH - top) / H * tanV)).applyAxisAngle(camera.up, -Math.atan(sheetW / W * tanV * camera.aspect)); return { pos, tgt: pos.clone().addScaledVector(look, far) };
+  }
   return { pos: tgt.clone().addScaledVector(dir, d), tgt };
 }
 function focusOn(h) {
@@ -170,8 +175,8 @@ function frame() {
   if (loading || WARM.busy || starting || arriving() || (passing() && fadeEl.classList.contains("on"))) { requestAnimationFrame(frame); return; }   // (nothing to see behind the loading card, and what's being got ready must be left alone)
   watchPerformance();
   if (worldOn) updateWorld(dt, time);
-  if (basement.visible && !reduce) updateSfc(dt, time);
-  if (chem.visible) { updateLc(dt, time); updateAssembly(dt, time); }
+  if (basement.visible && !reduce) { updateSfc(dt, time); updateNmr(dt); }
+  if (chem.visible) { updateLc(dt, time); updateAssembly(dt, time); updateHall(dt, time); }
   if (library.visible) updateLibrary(dt, time);
   if (mathRoom.visible) updateMath(dt, time);
   if (lab.visible) {

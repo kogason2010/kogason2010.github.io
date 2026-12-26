@@ -23,7 +23,7 @@ const TOUR_STOPS = [
   { place: "campus", shot: "campus", title: "The campus",
     text: "Out through the lab's door, the robot vacuum is yours to drive. Clean up the messes, find what went missing, and drive into the NCA, the library or the mathematics building." },
   { place: "chem", shot: "home", title: "NCA, the LC lab",
-    text: "UHPLC, an integrated LC, LC-MS/MS and preparative LC line the benches. At the LC workstation you can run a sample and watch the chromatogram build." },
+    text: "UHPLC, an integrated LC, LC-MS/MS and preparative LC line the benches. Run a sample at the LC workstation, and the glass column in the middle of the hall shows it coming apart, six meters long." },
   { place: "chem", key: "assembly", title: "Robots building an HPLC",
     text: "Four robot arms put together a modular HPLC, one or two modules per stop, and a QC arch scans each finished system before it ships." },
   { place: "library", shot: "home", title: "The library",

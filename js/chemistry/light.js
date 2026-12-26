@@ -18,10 +18,14 @@ const CHEM_LIGHT = roomLight({
     CHEM_KICKS.forEach(([x0, z0, x1, z1, nx, nz]) => { const L = Math.hypot(x1 - x0, z1 - z0), m = Math.max(2, Math.round(L / 0.36 * few)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; add(2, x0 + (x1 - x0) * t + nx * 0.10, 0.13, z0 + (z1 - z0) * t + nz * 0.10, nx * 0.6, -0.8, nz * 0.6, L / m * 0.34); } });
     const n = Math.round(24 * few), [a, b, y, z] = CHEM_LINE; for (let i = 0; i < n; i++) add(2, a + (i + 0.5) / n * (b - a), y - 0.03, z + 0.05, 0, -0.9, 0.44, (b - a) / n * 0.30);
     [[-0.85, 1.80, -3.45], [0.12, 1.95, -3.40]].forEach(([x, y, z]) => add(3, x, y, z, 0, 0, 1, 0.26));   // the workstation's screen and the integrated LC's
+    { const m = Math.round(12 * few); [1.78, -0.92].forEach(z => { for (let i = 0; i < m; i++) add(3, 6.1 + (i + 0.5) / m * 7.8, 3.02, z, 0, -1, 0, 7.8 / m * 1.5); }); }   // the bars over the line (js/chemistry/hall.js)
+    for (let i = 0; i < Math.round(8 * few); i++) add(2, 6.2 + (i + 0.5) / Math.round(8 * few) * 8.2, 3.5, -4.0, 0, -0.35, 0.94, 0.42);   // the display over the racks
+    for (let i = 0, m = Math.round(14 * few); i < m; i++) [-1, 1].forEach(s => add(2, 1.7 + (i + 0.5) / m * 8.7, 0.11, 4.75 + s * 0.66, 0, -0.95, s * 0.3, 8.7 / m * 0.05));   // under the glass column's plinth
+    add(3, 10.12, 1.62, 4.85, 0.1, 0, 1, 0.5); add(2, -4.05, 2.4, 6.08, 1, -0.4, 0, 0.35);   // its display, and the dock's lamp
     sunPatch(add, CHEM_WIN, BEAM_DIR, CHR.x0);
   },
   still: o => o !== ASM.dyn && o !== FX_CHEM.doorPivot && o !== FX_CHEM.carriage && o !== FX_CHEM.fArm,
-  hide: () => [FX_CHEM.floor],
+  hide: () => [FX_CHEM.floor, ...(FX_CHEM.paint || [])],
   fixture(k) { FX_CHEM.fix.color.setRGB(1.0, 0.99, 0.95).lerp(_fixCol.setRGB(0.34, 0.74, 1.0), k); FX_CHEM.kick.color.copy(FX_CHEM.fix.color); },
 });
 const chemLit = (m, o) => roomLitMat(CHEM_LIGHT, m, o);

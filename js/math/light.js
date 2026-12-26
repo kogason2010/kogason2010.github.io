@@ -14,7 +14,8 @@ const MATH_LIGHT = roomLight({
     MATH_WASH.forEach(([x, y, z, len, nx, nz]) => { const n = Math.round(len / 0.9 * few) + 1; for (let i = 0; i < n; i++) { const v = (i + 0.5) / n * len - len / 2; add(2, x + (nx ? 0 : v), y - 0.10, z + (nx ? v : 0), -nx * 0.55, -0.835, -nz * 0.55, len / n * 0.62); } });
     [[0, 3.2, 1, 1.5], [0, 0.9, 1, 0.7]].forEach(([x, y, z, a]) => { [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]].forEach(d => add(1, x + d[0] * 1.9, y + d[1] * (y > 2 ? 1.8 : 0.2), z + d[2] * 1.9, ...d, a)); });
     [-2.2, 0, 2.2].forEach(d => [1, -1].forEach(s => add(1, 9.4 + d, 2.35, 3.2 + s * 0.5, 0, 0, s, 0.7)));
-    [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].forEach(d => add(3, -9.4 + d[0] * 1.6, 1.5, 3.2 + d[2] * 1.6, ...d, 0.8));
+    for (let i = 0; i < 7; i++) add(2, -12.7, 3.9, -8.98 + i * 2.26, -0.18, -0.98, 0, 4.0);   // a spotlight over each of the seven sculptures
+    [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].forEach(d => add(3, -6.4 + d[0] * 1.6, 1.5, 7.3 + d[2] * 1.6, ...d, 0.8));
   },
   still: o => o !== MFX.lattice && o !== MFX.fluxRig && o !== MFX.hopf,
   hide: () => [MFX.floor],

@@ -61,7 +61,10 @@ function buildMathRoom() {
     const bar = (bw, bh, bd, mm, bx, by) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mm); b.position.set(bx, by, bd / 2); b.receiveShadow = true; g.add(b); };
     bar(w, 0.26, 0.09, darkM, 0, 0.13); bar(w, 0.05, 0.075, brass, 0, 0.285); bar(w, 0.09, 0.08, panelM, 0, 1.12); bar(w, 0.03, 0.10, brass, 0, 1.175);   // skirting and dado rail
     bar(w, 0.34, 0.16, panelM, 0, H - 0.17); bar(w, 0.10, 0.24, panelM, 0, H - 0.05); bar(w, 0.03, 0.19, brass, 0, H - 0.36);                              // the crown
-    const n = Math.round(w / 3), bay = w / n, frame = (cx, y0, y1, fw) => { [[fw, 0.045, cx, y0], [fw, 0.045, cx, y1]].forEach(([a, b, c, d]) => bar(a, b, 0.035, panelM, c, d)); [-1, 1].forEach(s => bar(0.045, y1 - y0, 0.035, panelM, cx + s * fw / 2, (y0 + y1) / 2)); };
+    // flat columns between the bays, with brass at their feet and heads, where nothing hangs in front of them
+    const n = Math.round(w / 3), bay = w / n, bare = ry === 0 ? v => Math.abs(v) > 7.2 : ry === Math.PI ? () => true : ry > 0 ? v => v < -6.1 || v > 10.4 : v => (v > 0.3 && v < 6.2) || v > 9.8 || v < -8.9;
+    for (let i = 1; i < n; i++) { const v = -w / 2 + i * bay; if (!bare(v)) continue; bar(0.36, H - 1.62, 0.075, panelM, v, 1.26 + (H - 1.62) / 2); [-0.09, 0, 0.09].forEach(d => bar(0.022, H - 2.1, 0.086, wallM, v + d, 1.45 + (H - 2.1) / 2)); bar(0.42, 0.10, 0.10, brass, v, 1.27); bar(0.42, 0.05, 0.10, brass, v, H - 0.62); bar(0.48, 0.16, 0.13, panelM, v, H - 0.49); }
+    const frame = (cx, y0, y1, fw) => { [[fw, 0.045, cx, y0], [fw, 0.045, cx, y1]].forEach(([a, b, c, d]) => bar(a, b, 0.035, panelM, c, d)); [-1, 1].forEach(s => bar(0.045, y1 - y0, 0.035, panelM, cx + s * fw / 2, (y0 + y1) / 2)); };
     for (let i = 0; i < n; i++) { const cx = -w / 2 + (i + 0.5) * bay; frame(cx, 0.44, 0.96, bay - 0.5); frame(cx, 1.42, H - 0.62, bay - 0.5); }
   };
   side(X * 2, 0, -Z, 0); side(X * 2, 0, Z, Math.PI); side(Z * 2, -X, 0, Math.PI / 2); side(Z * 2, X, 0, -Math.PI / 2);
@@ -117,7 +120,7 @@ function buildMathBoard() {
   const frame = box(W + 0.36, Hh + 0.36, 0.12, mat(0x5a3d26, { roughness: 0.6 }), 0, y0 + Hh / 2, z, g); frame.castShadow = false;
   const board = plane(W, Hh, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28 }), 0, y0 + Hh / 2, z + 0.07, 0, g);
   box(W, 0.08, 0.22, mat(0x6b4a30), 0, y0 - 0.02, z + 0.14, g);
-  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(0, y0 + Hh / 2, z), size: new THREE.Vector3(W + 0.6, Hh + 0.8, 1) }; hotspots[hotspots.length - 1].front = [0, 0, 1];
+  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(0, y0 + Hh / 2, z), size: new THREE.Vector3(W + 0.6, Hh + 0.8, 1) }; hotspots[hotspots.length - 1].front = [0, 0.3, 1]; hotspots[hotspots.length - 1].most = 22;
   // a picture light over the board (js/math/light.js lights it properly where it can)
   if (LAB_ON) return; const bl = new THREE.SpotLight(0xfff0d8, 1.4, 16, 0.75, 0.6, 1.2); bl.position.set(0, MR.H - 0.4, -MR.Z + 5); bl.target.position.set(0, y0 + Hh / 2, z); mathRoom.add(bl, bl.target);
 }
@@ -161,7 +164,7 @@ function mathGlowTex() { return mathGlowTex.t || (mathGlowTex.t = ctex(128, 128,
 const _lc = new THREE.Color(), _la = new THREE.Color(0x3fe0d0), _lb = new THREE.Color(0xff5fd2), _pa = new THREE.Color(0x38c8ff), _pb = new THREE.Color(0xffc861);
 function mathLatticeColors() {
   for (let l = 0; l < LAT.N * 3; l++) { const th = Math.acos(Math.max(-1, Math.min(1, LAT.U[l * 4]))) / Math.PI; MFX.links.setColorAt(l, _lc.copy(_la).lerp(_lb, Math.min(1, th * 1.8)).multiplyScalar(0.45 + th * 0.55)); }
-  for (let p = 0; p < LAT.N * 3; p++) { const e = Math.max(0, Math.min(1, (LAT.E[p] - 0.25) / 1.1)); MFX.plaqs.setColorAt(p, _lc.copy(_pa).lerp(_pb, e).multiplyScalar(e * e * (night ? 0.15 : 0.08))); }
+  for (let p = 0; p < LAT.N * 3; p++) { const e = Math.max(0, Math.min(1, (LAT.E[p] - 0.25) / 1.1)); MFX.plaqs.setColorAt(p, _lc.copy(_pa).lerp(_pb, e).multiplyScalar(e * e * (night ? 0.12 : 0.065))); }
   MFX.links.instanceColor.needsUpdate = true; MFX.plaqs.instanceColor.needsUpdate = true;
 }
 
@@ -210,7 +213,7 @@ function mathFluxUpdate(t) {
 
 /* ---------- the Hopf fibration: SU(2) is the 3-sphere, and every point of a 2-sphere pulls back to a circle ---------- */
 function buildMathHopf() {
-  const cx = -9.4, cz = 3.2;
+  const cx = -6.4, cz = 7.3;
   const g = hotGroup("mathHopf", "SU(2) and bundles", new THREE.Vector3(cx + 0.5, 0.5, cz + 1.5), mathRoom, "math");
   cyl(1.4, 1.6, 0.9, mat(0x232d49, { roughness: 0.34, metalness: 0.25 }), cx, 0.45, cz, g, 48);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffc861, toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.set(cx, 0.92, cz); g.add(ring);
@@ -235,7 +238,7 @@ function buildMathHopf() {
   const merged = mergeGeos(geos);
   sculpt.add(new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: mathGlowTex(), color: 0xb48cff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); halo.scale.set(5, 5, 1); sculpt.add(halo);
-  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(cx, 2.6, cz), size: new THREE.Vector3(4.4, 4.6, 4) }; hotspots[hotspots.length - 1].front = [0.25, 0, 1];
+  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(cx, 2.6, cz), size: new THREE.Vector3(4.4, 4.6, 4) }; hotspots[hotspots.length - 1].front = [1, 0.28, -0.12]; hotspots[hotspots.length - 1].most = 13;
 }
 
 /* ---------- the evidence: the lattice glueball spectrum, with the gap above the vacuum ---------- */
@@ -275,7 +278,7 @@ function buildMathGlueballs() {
   plane(W, Hh, new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), x - 0.07, y0 + Hh / 2, cz, -Math.PI / 2, g);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(W + 2.4, Hh + 2.2), new THREE.MeshBasicMaterial({ map: mathGlowTex(), color: 0x2a6aa0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   glow.position.set(x - 0.03, y0 + Hh / 2, cz); glow.rotation.y = -Math.PI / 2; g.add(glow);
-  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(x, y0 + Hh / 2, cz), size: new THREE.Vector3(W + 0.6, Hh + 0.8, 1) }; hotspots[hotspots.length - 1].front = [-1, 0, 0];
+  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(x, y0 + Hh / 2, cz), size: new THREE.Vector3(W + 0.6, Hh + 0.8, 1) }; hotspots[hotspots.length - 1].front = [-1, 0.12, 0]; hotspots[hotspots.length - 1].most = 24;
 }
 
 /* ---------- the Millennium wall: seven framed problems, and the prize rules on a brass plaque ---------- */
@@ -312,11 +315,12 @@ function buildMathPrizeWall() {
   });
   const title = ctex(1024, 96, (c, w, h) => { c.fillStyle = "#e9d6a8"; c.font = "600 44px Georgia, serif"; c.textAlign = "center"; c.fillText("THE MILLENNIUM PRIZE PROBLEMS · 2000", w / 2, h * 0.7); });
   plane(7.6, 0.72, new THREE.MeshBasicMaterial({ map: title, transparent: true }), x + 0.05, 6.4, -2.2, Math.PI / 2, g);
-  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(x, 4.9, -2.2), size: new THREE.Vector3(16.4, 3.4, 1) }; hotspots[hotspots.length - 1].front = [1, 0, 0];
-  // the rules: a brass plaque on a stand, near the front of the left wall
-  const rx = -12.4, rz = 8.6;
-  const gr = hotGroup("mathRules", "Prize rules", new THREE.Vector3(rx, 2.45, rz), mathRoom, "math");
-  cyl(0.06, 0.06, 1.25, mat(0x2a2f38, { metalness: 0.7, roughness: 0.3 }), rx, 0.62, rz, gr, 12); cyl(0.32, 0.36, 0.06, mat(0x2a2f38, { metalness: 0.7, roughness: 0.3 }), rx, 0.03, rz, gr, 24);
+  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(x + 0.8, 3.7, -2.2), size: new THREE.Vector3(16.0, 6.0, 1) }; hotspots[hotspots.length - 1].front = [1, 0.08, 0]; hotspots[hotspots.length - 1].most = 23;
+  buildMathSculptures(g, MILLENNIUM.map((_, i) => z0 + i * (fw + gap)));   // (js/math/sculptures.js)
+  // the rules: a brass plaque on the wall, in line with the frames
+  const rx = x + 0.03, rz = 7.3;
+  const gr = hotGroup("mathRules", "Prize rules", new THREE.Vector3(rx + 0.2, 6.0, rz), mathRoom, "math");
+  box(0.07, 1.62, 2.24, mat(0x6b4a30, { roughness: 0.5 }), rx, 4.9, rz, gr).castShadow = false;
   const rt = ctex(800, 560, (c, w, h) => {
     const gg = c.createLinearGradient(0, 0, w, h); gg.addColorStop(0, "#b8913f"); gg.addColorStop(0.5, "#d9b45a"); gg.addColorStop(1, "#9c7a33"); c.fillStyle = gg; c.fillRect(0, 0, w, h);
     c.strokeStyle = "rgba(60,40,10,0.6)"; c.lineWidth = 8; c.strokeRect(18, 18, w - 36, h - 36);
@@ -325,9 +329,8 @@ function buildMathPrizeWall() {
     c.textAlign = "left"; c.font = "30px Georgia, serif";
     ["1. Published in a qualifying refereed outlet", "2. At least two years since publication", "3. Generally accepted by mathematicians", "4. Answers the problem's official description", "5. No direct submissions to the Institute", "$1,000,000 per problem, may be shared"].forEach((l, i) => c.fillText(l, 70, 196 + i * 56));
   });
-  const plaque = plane(1.5, 1.05, new THREE.MeshStandardMaterial({ map: rt, metalness: 0.6, roughness: 0.35, emissive: 0xffffff, emissiveMap: rt, emissiveIntensity: 0.12 }), rx, 1.5, rz, Math.PI / 2, gr);
-  plaque.rotation.set(0, Math.PI / 2 - 0.5, 0); plaque.rotateX(-0.45);
-  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(rx, 1.4, rz), size: new THREE.Vector3(2.2, 2.4, 1.2) }; hotspots[hotspots.length - 1].front = [0.85, 0, -0.5];
+  plane(2.10, 1.47, new THREE.MeshStandardMaterial({ map: rt, metalness: 0.6, roughness: 0.35, emissive: 0xffffff, emissiveMap: rt, emissiveIntensity: 0.12 }), rx + 0.045, 4.9, rz, Math.PI / 2, gr);
+  hotspots[hotspots.length - 1].focus = { center: new THREE.Vector3(rx, 4.9, rz), size: new THREE.Vector3(2.6, 1.9, 1.2) }; hotspots[hotspots.length - 1].front = [1, 0, 0];
 }
 
 /* ---------- the way out ---------- */
@@ -346,6 +349,7 @@ function updateMath(dt, time) {
   if (MFX.frame % 3 === 0) { latSweep(); latMeasure(); mathLatticeColors(); mathLatticeReadout(); }
   MFX.lattice.rotation.y += dt * 0.12; MFX.lattice.rotation.x = Math.sin(MFX.t * 0.2) * 0.12;
   mathFluxUpdate(MFX.t);
+  updateMathSculptures(dt);
   MFX.hopf.rotation.y += dt * 0.18; MFX.hopf.rotation.z = Math.sin(MFX.t * 0.3) * 0.25;
   hemi.intensity = night ? 0.22 : 0.5; sun.intensity = night ? 0.15 : 0.55; fill.intensity = night ? 0.03 : 0.12;
   const f = mathFov(); if (Math.abs(camera.fov - f) > 0.1) { camera.fov = f; camera.updateProjectionMatrix(); }
