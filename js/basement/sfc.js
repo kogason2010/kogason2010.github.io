@@ -360,17 +360,16 @@ for (let i = 0; i < 26; i++) { const sp = new THREE.Sprite(new THREE.SpriteMater
 let puffNext = 0, puffI = 0, puffTint = null, puffTintT = 0, flowClock = 0, screenClock = 0;
 const cellBase = new THREE.Color(0x24313a);
 // fraction collection: compound i goes to bottle i as it leaves the detector, and fills it in its colour
-const FRAC_MAXH = 0.3, FRAC_H0 = 0.183;                  // the fullest a bottle gets, and the liquid mesh's own height
+const FRAC_MAXH = 0.3;                                   // the fullest a bottle gets
 const normCdf = x => 0.5 * (1 + Math.tanh(0.7978845608 * (x + 0.044715 * x * x * x)));
 function sfcFill(f, v) {
-  const h = Math.max(0.001, v * FRAC_MAXH);
-  f.liquid.visible = v > 0.003; f.liquid.scale.y = h / FRAC_H0; f.liquid.position.y = f.bottom + 0.0065 + h / 2;
+  const h = v > 0.003 ? 0.006 + v * FRAC_MAXH : -1; if (f.level === h && f.shown === f.color) return; f.level = h; f.shown = f.color; fillVessel(f.vessel, h, f.color);   // (js/core/glassware.js)
 }
 function sfcFractionsReset(run) {
   const big = Math.max(...run.peaks.map(p => p.area));
   FRACS.forEach((f, i) => {
     const pk = run.peaks[i]; f.goal = pk ? 0.25 + 0.6 * pk.area / big : 0; f.pk = pk || null;
-    if (pk) { f.liquid.material.color.set(pk.color).lerp(WHITE, 0.15).convertSRGBToLinear(); f.liquid.material.opacity = 0.72; }
+    if (pk) f.color = new THREE.Color(pk.color).lerp(WHITE, 0.10).getHex();
     sfcFill(f, 0);
   });
 }

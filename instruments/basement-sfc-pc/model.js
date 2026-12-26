@@ -16,4 +16,4 @@ box(0.08, 0.3, 0.08, 0x2a2f33, MX, PC_TOP + 0.15, -3.7, gSfcPC); box(0.26, 0.02,
 box(0.76, 0.48, 0.04, 0x1a1f23, MX, PC_TOP + 0.52, -3.62, gSfcPC);
 const sfcScreen = screenTex(512, 304, () => {});
 const sfcScreenMesh = plane(0.72, 0.43, new THREE.MeshBasicMaterial({ map: sfcScreen.t }), MX, PC_TOP + 0.52, -3.597, 0, gSfcPC);
-box(0.46, 0.02, 0.15, 0x2a2f33, MX - 0.05, PC_TOP + 0.012, -3.33, gSfcPC); box(0.06, 0.02, 0.09, 0x2a2f33, MX + 0.3, PC_TOP + 0.012, -3.33, gSfcPC);
+{ const W = new Ware(gSfcPC); keyboard(W, MX - 0.05, PC_TOP, -3.32, 0, 0x2a2f33, 0x454d53); mouse(W, MX + 0.31, PC_TOP, -3.32, -0.08, 0x30363b); W.done(); }

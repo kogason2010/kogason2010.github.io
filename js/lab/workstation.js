@@ -24,11 +24,13 @@ const specTex = tex((g, w, h) => {
   g.fillStyle = "#97a9b4"; g.fillText("min", w - 30, h - 6);
 }, 320, 190);
 labStool(1.3, -2.75, 0.20, 0.5);
-box(0.3, 0.36, 0.2, C.metal, 2.28, 1.49, -3.9, gWork);
-[0, 1, 2].forEach(i => cyl(0.025, 0.012, 0.42, i === 1 ? C.line : 0xe8eef1, 2.18 + i * 0.1, 1.85, -3.85, gWork, 8));
+// at the end of the bench: pipettes on their stand, tips, gloves and wipes
+{ const W = new Ware(gWork), T = 1.31; pipetteStand(W, 1.99, T, -3.94, -0.1, [[INK.red, "010"], [INK.yellow, "100"], [INK.blue, "950"], [INK.green, "500"]]); tipBox(W, 2.00, T, -3.66, 0.06, INK.blue, 29); gloveBox(W, 2.27, T, -4.02, -0.12, "M", 0x4a6fd0); wipes(W, 2.30, T, -3.74, -0.30); W.done(); }
 box(2.2, 0.06, 0.42, C.cab, 1.3, 2.95, -3.98, gWork);
 [0.3, 1.3, 2.3].forEach(x => box(0.04, 0.3, 0.36, C.steel, x, 2.79, -4.0, gWork));
 plane(2.0, 0.06, new THREE.MeshBasicMaterial({ color: 0xf4fbff }), 1.3, 2.9, -3.8, 0, gWork).rotation.x = Math.PI / 2;
-[[0.4, 0x8fd0ff], [0.62, 0xe8eef1], [0.84, C.amber], [1.06, 0xffd9a0]].forEach((b, i) => bottle(b[0], 2.98, -3.98, 0.08, 0.3 + (i % 2) * 0.06, b[1], i % 2 ? C.line : 0xd23c3c, gWork));
-[1.62, 1.8, 1.98].forEach((x, i) => box(0.12, 0.42, 0.32, [C.line, C.yellow, 0x51616c][i], x, 3.19, -3.98, gWork));
+{
+  const W = new Ware(gWork, 0.3), S = 2.98, Z = -3.96; [["nacl", 0.33, 0.058, 0.17, 0x1f5fb0], ["kh2po4", 0.465, 0.052, 0.155, 0x2f8f4e], ["nh4fo", 0.580, 0.042, 0.125, 0xf4f5f2], ["citric", 0.700, 0.058, 0.17, 0x24292d], ["etoac", 0.845, 0.058, 0.225, 0x24292d], ["dcm", 0.985, 0.058, 0.225, 0x24292d], ["hexane", 1.140, 0.072, 0.275, 0x24292d]].forEach(([of, x, r, h, cap], i) => bottle(x, S, Z, r, h, 0xe8eef1, cap, W, { of, fill: 0.5 + (i * 7 % 5) * 0.1, face: 0.06 - (i % 3) * 0.07 }));
+  [["HPLC methods\n2026", 0x1f5f9c, 0.070], ["SDS\nA – M", 0xd9a21b, 0.076], ["SDS\nN – Z", 0xd9a21b, 0.070], ["Calibration\nBalances, pipettes", 0x51616c, 0.062], ["TOC logbook", 0x2f7f5a, 0.050]].reduce((x, [t, c, w], i) => { binder(W, x + w / 2, S, Z + (i % 2) * 0.012, 0, c, t, w, 0.335, 0.265); return x + w + 0.004; }, 1.46); W.done();
+}
 const benchLight = new THREE.PointLight(0xf4fbff, 0.6, 3.5, 2); benchLight.position.set(1.3, 2.7, -3.6); scene.add(benchLight);

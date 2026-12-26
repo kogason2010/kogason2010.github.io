@@ -1,5 +1,6 @@
 /* js/core/helpers.js — The building blocks every model is made from: colours, materials, box / cyl / plane, drawn textures,
-   status LEDs, instrument modules, LCD screens, merged vertex-coloured parts, and the NCA's LC module and solvent bottle.
+   status LEDs, instrument modules, LCD screens, merged vertex-coloured parts, and the NCA's LC module.
+   Bottles, flasks and vials are in js/core/glassware.js, and what stands beside them on a bench in js/core/benchware.js.
    Shared by the site and the offline instrument viewer (instruments/), so an instrument looks the same in both.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */
 "use strict";
@@ -62,29 +63,6 @@ function turned(prof, material, x, y, z, parent, seg) {
   const m = new THREE.Mesh(new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), PLAIN_SHAPES ? Math.min(20, seg || 40) : seg || 40), typeof material === "object" ? material : mat(material));
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || lab).add(m); return m;
 }
-const liquidMat = c => mat(c, { roughness: 0.12, transparent: true, opacity: 0.85 });
-// the white graduations printed on glassware, facing the front
-function gradMarks(r, y0, y1, n, x, y, z, parent) {
-  if (PLAIN_SHAPES) return;
-  const t = tex((g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = g.strokeStyle = "#fff"; g.lineWidth = 3; g.font = "600 24px sans-serif"; for (let i = 0; i <= n * 2; i++) { const q = h - 14 - i / (n * 2) * (h - 34), long = i % 2 === 0; g.beginPath(); g.moveTo(8, q); g.lineTo(long ? 66 : 40, q); g.stroke(); if (long && i) g.fillText(String(i / 2 * (n > 4 ? 50 : 100)), 74, q + 8); } }, 128, 256); t.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 12, 1, true, -0.35, 0.62), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: true })); m.material.userData.noGlow = true;
-  m.position.set(x, y + (y0 + y1) / 2, z); m.userData.noSample = true; (parent || lab).add(m);
-}
-function beaker(x, y, z, r, h, liquid, fill, parent) {
-  const t = Math.min(0.006, r * 0.06), g = turned([[0, 0], [r * 0.88, 0], [r * 0.97, r * 0.03], [r, r * 0.12], [r, h * 0.92], [r * 1.02, h * 0.965], [r * 1.07, h * 0.995], [r * 1.055, h], [r - t * 0.4, h * 0.955], [r - t, h * 0.92], [r - t, r * 0.14], [r * 0.9, r * 0.06], [0, r * 0.05]], glass, x, y, z, parent); g.castShadow = false;
-  if (liquid != null) { const top = h * fill, q = r - t * 1.6; turned([[0, r * 0.06], [q * 0.94, r * 0.07], [q, r * 0.15], [q, top + 0.003], [q * 0.97, top], [0, top]], liquidMat(liquid), x, y, z, parent); }
-  gradMarks(r * 1.004, h * 0.16, h * 0.84, 4, x, y, z, parent);
-}
-function flask(x, y, z, r, liquid, parent) {
-  const g = turned([[0, 0], [r * 0.9, 0], [r * 0.985, r * 0.04], [r, r * 0.12], [r * 0.96, r * 0.24], [r * 0.34, r * 1.42], [r * 0.29, r * 1.58], [r * 0.29, r * 2.22], [r * 0.33, r * 2.3], [r * 0.36, r * 2.36], [r * 0.34, r * 2.4], [r * 0.27, r * 2.33], [r * 0.25, r * 2.2], [r * 0.25, r * 1.58], [r * 0.30, r * 1.42]], glass, x, y, z, parent); g.castShadow = false;
-  if (liquid != null) turned([[0, r * 0.03], [r * 0.88, r * 0.03], [r * 0.955, r * 0.12], [r * 0.92, r * 0.24], [r * 0.735, r * 0.605], [r * 0.715, r * 0.6], [0, r * 0.6]], liquidMat(liquid), x, y, z, parent);
-}
-// a reagent bottle: rounded shoulders, a paper label, a screw cap
-function bottle(x, y, z, r, h, color, cap, parent) {
-  turned([[0, 0], [r * 0.90, 0], [r * 0.98, h * 0.012], [r, h * 0.035], [r, h * 0.70], [r * 0.965, h * 0.76], [r * 0.80, h * 0.835], [r * 0.60, h * 0.885], [r * 0.52, h * 0.915], [r * 0.52, h * 1.02]], mat(color, { roughness: 0.22 }), x, y, z, parent, 32);
-  cyl(r * 0.60, r * 0.60, h * 0.15, cap, x, y + h * 1.055, z, parent, 14, { roughness: 0.45 });
-  if (!PLAIN_SHAPES) { const l = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.008, r * 1.008, h * 0.34, 24, 1, true), mat(0xf6f7f4, { roughness: 0.75 })); l.position.set(x, y + h * 0.38, z); const s = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.012, r * 1.012, h * 0.045, 24, 1, true), mat(cap, { roughness: 0.7 })); s.position.set(x, y + h * 0.515, z); (parent || lab).add(l, s); }
-}
 function tex(draw, w, h) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   draw(c.getContext("2d"), w, h);
@@ -92,7 +70,7 @@ function tex(draw, w, h) {
 }
 const leds = [];
 function led(x, y, z, color, parent) {
-  const l = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshBasicMaterial({ color }));
+  const l = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 14, 10), new THREE.MeshBasicMaterial({ color }));
   l.position.set(x, y, z); (parent || lab).add(l); leds.push(l); return l;
 }
 // An instrument module: off-white body, charcoal bezel, blue accent line.
@@ -203,7 +181,7 @@ function mergeByFinish(root) {
   });
 }
 
-/* ---------- NCA: bench height and palette, LC modules and solvent bottles ---------- */
+/* ---------- NCA: bench height and palette, and LC modules ---------- */
 const CH = { top: 1.28, wallA: 0xc3ced6, wallB: 0xe1e7ea, accent: 0x2f6fb5, body: 0xe9ecec, front: 0x2b3238, trim: 0x8b979e };
 // an LC module: light body, charcoal front (or a smoked window), blue accent line, optional LCD and LED
 function lcModule(parent, cx, y, cz, w, h, d, o) {
@@ -216,14 +194,6 @@ function lcModule(parent, cx, y, cz, w, h, d, o) {
   if (o.lcd) { lcd = screenTex(120, 40, lcdLines); lcd.draw(o.lcd); plane(0.14, 0.047, new THREE.MeshBasicMaterial({ map: lcd.t }), cx - w / 2 + 0.11, y + h - 0.06, fz + 0.014, 0, parent); }
   led(cx + w / 2 - 0.05, y + h - 0.05, fz + 0.016, o.led || 0x3fd17a, parent);
   return { top: y + h, lcd };
-}
-const solventLabel = (txt, col) => tex((g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 9); g.fillStyle = "#1a2228"; g.font = "bold 14px sans-serif"; g.textAlign = "center"; txt.split("\n").forEach((l, i) => g.fillText(l, w / 2, 26 + i * 15)); }, 96, 56);
-function solventBottle(parent, x, y, z, r, h, liquid, label, labelCol, cap) {
-  cyl(r, r, h, glass, x, y + h / 2, z, parent, 20).castShadow = false;
-  cyl(r * 0.92, r * 0.92, h * 0.78, liquid, x, y + h * 0.39 + 0.004, z, parent, 20, { transparent: true, opacity: 0.5, roughness: 0.1 });
-  cyl(r * 0.4, r * 0.45, h * 0.16, cap || 0x2f6fb5, x, y + h + h * 0.08, z, parent, 14, { roughness: 0.4 });
-  if (label) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, h * 0.3, 20, 1, true, -0.7, 1.4), new THREE.MeshStandardMaterial({ map: solventLabel(label, labelCol), roughness: 0.6 })); m.position.set(x, y + h * 0.45, z); parent.add(m); }
-  return y + h + h * 0.16;
 }
 function tubeAlong(parent, pts, r, material, closed) {
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, !!closed, "centripetal"), Math.max(20, pts.length * 14), r, 6, !!closed), material); m.castShadow = true; parent.add(m); return m;

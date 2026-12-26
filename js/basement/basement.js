@@ -151,7 +151,7 @@ plane(0.36, 0.08, new THREE.MeshBasicMaterial({ map: flamTex }), 3.45, BY + 0.95
 const matTex = tex((g, w, h) => { g.fillStyle = "#23292d"; g.fillRect(0, 0, w, h); g.fillStyle = "#2e353a"; for (let y = 4; y < h; y += 10) for (let x = 4 + ((y / 10) % 2) * 5; x < w; x += 10) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } g.strokeStyle = "#f2c230"; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); }, 256, 80);
 const bmat = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.75), new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.95 }));
 bmat.rotation.x = -Math.PI / 2; bmat.position.set(-0.25, BY + 0.008, -2.98); bmat.receiveShadow = true; basement.add(bmat);
-// a steel cart with spare solvent
+// a steel cart with spare solvent, and what goes with it (js/core/glassware.js, js/core/benchware.js)
 (function () {
   const cx = 2.35, cz = -1.75, steelM = { metalness: 0.6, roughness: 0.35 };
   [0.18, 0.62, 0.95].forEach(y => box(0.9, 0.025, 0.55, C.steel, cx, BY + y, cz, basement, steelM));
@@ -160,40 +160,32 @@ bmat.rotation.x = -Math.PI / 2; bmat.position.set(-0.25, BY + 0.008, -2.98); bma
     cyl(0.035, 0.035, 0.03, 0x2a2f33, cx + sx * 0.4, BY + 0.05, cz + sz * 0.23, basement, 12).rotation.x = Math.PI / 2;
   });
   box(0.03, 0.03, 0.5, 0x2a2f33, cx + 0.47, BY + 0.98, cz, basement);
-  [[-0.28, 0x8a4b1d], [-0.05, 0x8a4b1d], [0.2, 0xe9eef0]].forEach(([dx, c], i) => {
-    cyl(0.075, 0.075, 0.3, c, cx + dx, BY + 0.97 + 0.15, cz + (i % 2 ? 0.06 : -0.05), basement, 18, { roughness: 0.3, transparent: c !== 0xe9eef0, opacity: 0.92 });
-    cyl(0.03, 0.03, 0.05, 0x1f2428, cx + dx, BY + 0.97 + 0.325, cz + (i % 2 ? 0.06 : -0.05), basement, 12);
-  });
-  box(0.32, 0.18, 0.26, 0xc9a77a, cx - 0.1, BY + 0.72, cz, basement, { roughness: 0.9 });
+  // solvent for the week, a carton of vials, gloves, and a bucket to carry a bottle in
+  const W = new Ware(basement, 0.4), T = BY + 0.9625; bottle(cx - 0.30, T, cz - 0.10, 0.078, 0.315, 0xe8eef1, 0x24292d, W, { of: "hexane", fill: 0.85, face: 0.1 }); bottle(cx - 0.12, T, cz - 0.13, 0.078, 0.315, 0xe8eef1, 0x2f8f4e, W, { of: "meoh", fill: 0.9, face: -0.05 }); bottle(cx + 0.06, T, cz - 0.10, 0.078, 0.315, 0xe8eef1, 0x2f8f4e, W, { of: "meoh", fill: 0.45, face: 0.12 }); bottle(cx - 0.02, T, cz + 0.10, 0.060, 0.245, 0xe8eef1, 0xd9a21b, W, { of: "ipa", fill: 0.7, face: 0 });
+  carrier(W, cx + 0.30, T, cz + 0.06, -0.2, 0x2a4f8a, "etoh", 0xd9731b); vialRack(W, cx - 0.26, T, cz + 0.17, 0.08, 10, 5, 1.7, (i, j) => (i * 5 + j > 41 ? null : i % 4 < 2 ? 0x2f6fb5 : 0xe9ecea), 0xdfe4e6);
+  carton(W, cx - 0.18, BY + 0.6325, cz, 0.06, 0.36, 0.19, 0.28, "Collection bottles\n1 L, pack of 6"); gloveBox(W, cx + 0.22, BY + 0.6325, cz + 0.05, -0.1, "L", 0x2f7f6a); carton(W, cx, BY + 0.1925, cz, -0.03, 0.50, 0.26, 0.38, "SFC columns\n4.6 × 250 mm"); W.done();
 })();
 basementClock = wallClock(basement, 2.75, BY + 2.05, -4.16, 0.24);
 
 /* ---- the rest of the room: storage along the left wall, a sample freezer, a pallet of
         consumables, a spill kit and an extinguisher, and floor markings for the walkway and the cart's bay ---- */
-// cardboard: its fibres, a strip of tape, a label with a bar code, and which way up
-const cartonTex = tex((g, W, H) => {
-  let sd = 9; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; g.fillStyle = "#c79a66"; g.fillRect(0, 0, W, H); for (let i = 0; i < 700; i++) { g.fillStyle = R() < 0.5 ? "rgba(90,60,30,0.07)" : "rgba(255,235,205,0.10)"; g.fillRect(R() * W, R() * H, 4 + R() * 26, 1.5); }
-  g.fillStyle = "rgba(236,212,170,0.72)"; g.fillRect(0, H * 0.44, W, H * 0.12); g.fillStyle = "#f7f8f6"; g.fillRect(W * 0.08, H * 0.12, W * 0.36, H * 0.25); g.fillStyle = "#2566ad"; g.fillRect(W * 0.08, H * 0.12, W * 0.36, H * 0.07); g.fillStyle = "#24303a"; for (let x = W * 0.11; x < W * 0.41; x += 5) g.fillRect(x, H * 0.23, 1 + R() * 3, H * 0.10);
-  g.strokeStyle = "rgba(60,40,22,0.7)"; g.lineWidth = 5; [0.72, 0.86].forEach(u => { g.beginPath(); g.moveTo(W * u, H * 0.92); g.lineTo(W * u, H * 0.68); g.moveTo(W * (u - 0.05), H * 0.75); g.lineTo(W * u, H * 0.67); g.lineTo(W * (u + 0.05), H * 0.75); g.stroke(); });
-}, 256, 256);
 (function () {
-  const carton = (w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; basement.add(q); return q; };
   let rs = 606; const R = () => { rs = (rs * 16807) % 2147483647; return (rs - 1) / 2147483646; };   // (seeded() isn't loaded yet)
   const steelM = { metalness: 0.6, roughness: 0.35 }, F = BY;
-  const card = [0xe9d3b3, 0xd9bd97, 0xf0dcc0].map(c => new THREE.MeshStandardMaterial({ map: cartonTex, color: c, roughness: 0.88 })), amber = new THREE.MeshStandardMaterial({ color: 0x7a3d12, roughness: 0.2, transparent: true, opacity: 0.85 });
   // wire shelving against the left wall: four shelves of boxes, amber solvent bottles and binders
   const SX = -3.88, SZ = 1.0;
   [-0.88, 0.88].forEach(dz => [-0.22, 0.22].forEach(dx => cyl(0.014, 0.014, 1.9, C.steel, SX + dx, F + 0.95, SZ + dz, basement, 8, steelM)));
-  [0.12, 0.62, 1.12, 1.62].forEach((y, k) => {
-    box(0.48, 0.02, 1.8, C.steel, SX, F + y, SZ, basement, steelM);
-    for (let z = SZ - 0.8; z < SZ + 0.75;) {
-      const kind = R(), w = kind < 0.45 ? 0.3 + R() * 0.2 : kind < 0.75 ? 0.12 : 0.06;
-      if (z + w > SZ + 0.85) break;
-      if (kind < 0.45) { const h = 0.18 + R() * 0.2; carton(0.4, h, w - 0.02, card[(R() * 3) | 0], SX, F + y + 0.01 + h / 2, z + w / 2); }
-      else if (kind < 0.75 && k < 3) { cyl(0.05, 0.05, 0.24, amber, SX + 0.05, F + y + 0.13, z + w / 2, basement, 14); cyl(0.022, 0.022, 0.04, 0x1f2428, SX + 0.05, F + y + 0.27, z + w / 2, basement, 10); }
-      else box(0.3, 0.28, w - 0.01, [0x2f6fb5, 0xc23a3a, 0x3a7d44][(R() * 3) | 0], SX + 0.04, F + y + 0.15, z + w / 2, basement, { roughness: 0.6 });
-      z += w + 0.02;
+  // four shelves, facing +x: cartons, solvent in amber glass, binders
+  const STOCK = [["Gloves, nitrile\n10 × 100, size M", 0.40, 0.27], ["Solvent inlet filters\npack of 20", 0.24, 0.16], ["Pipette tips\n200 µL, 10 × 96", 0.34, 0.24], ["Filters, PTFE\n0.2 µm, 47 mm", 0.27, 0.19], ["Lab wipes\n30 boxes", 0.42, 0.32], ["Vial caps\nPTFE and silicone", 0.28, 0.18], ["Tubing, PEEK\n1/16 in", 0.30, 0.22], ["Bottles, 1 L\nborosilicate", 0.36, 0.30]];
+  let sk = 0; [0.12, 0.62, 1.12, 1.62].forEach((y, k) => {
+    box(0.48, 0.02, 1.8, C.steel, SX, F + y, SZ, basement, steelM); const W = new Ware(basement, 0.4), T = F + y + 0.01, FA = Math.PI / 2;
+    for (let z = SZ + 0.84; z > SZ - 0.62;) {   // from the front along to the back
+      const kind = R(); if (kind < 0.55) { const [t, w, h] = STOCK[sk++ % STOCK.length]; if (z - w < SZ - 0.86) break; carton(W, SX, T, z - w / 2, FA + (R() - 0.5) * 0.05, w - 0.015, h, 0.38, t); if (R() < 0.35 && k < 3) carton(W, SX + 0.02, T + h, z - w / 2, FA + (R() - 0.5) * 0.25, 0.20, 0.12, 0.26, STOCK[(sk + 3) % STOCK.length][0]); z -= w + 0.01; }
+      else if (kind < 0.78 && k < 3) { const list = [["dcm", 0x24292d], ["etoac", 0x24292d], ["water", 0x1f5fb0]]; for (let i = 0; i < 3 && z - 0.14 > SZ - 0.86; i++) {   // solvent on one shelf, wash bottles and made-up buffers on the others
+        const f = FA + (R() - 0.5) * 0.3; if (k === 2) bottle(SX + 0.10, T, z - 0.066, 0.058, 0.245, 0xe8eef1, list[i][1], W, { of: list[i][0], fill: 0.9, face: f }); else if (k === 1) washBottle(SX + 0.10, T, z - 0.066, 0.050, 0.200, ["ipa", "methanol", "water"][i], W, f); else mediaBottle(SX + 0.08, T, z - 0.066, 0.055, 0.215, 0xf0f8fc, 0.85, W, { ml: 1000, face: f, tape: [["pH 7 buffer", "pH 4 buffer", "wash"][i], ["green", "yellow", "white"][i]] }); z -= 0.132; } }
+      else { const S = [["CO₂ supply\ninspections", 0x2f6fb5], ["SFC methods", 0xc23a3a], ["Chiral screens\n2025 – 2026", 0x3a7d44], ["Safety data\nGases", 0xd9a21b]]; for (let i = 0; i < 3 && z - 0.08 > SZ - 0.86; i++) { const [t, c] = S[(i + k) % 4]; binder(W, SX + 0.06 - R() * 0.02, T, z - 0.036, FA, c, t, 0.070, 0.335, 0.262); z -= 0.075; } z -= 0.03; }
     }
+    W.done();
   });
   // an upright sample freezer at the back wall, -20 °C on its display
   const FX0 = 4.75, FZ = -3.75;
@@ -208,14 +200,14 @@ const cartonTex = tex((g, W, H) => {
   const PX = -0.15, PZ = 4.45;
   for (let i = 0; i < 3; i++) box(1.0, 0.04, 0.12, 0xb8946a, PX, F + 0.13, PZ - 0.42 + i * 0.42, basement, { roughness: 0.9 });
   [-0.42, 0, 0.42].forEach(dx => box(0.1, 0.1, 1.0, 0xa98560, PX + dx, F + 0.05, PZ, basement, { roughness: 0.9 }));
-  [[-0.25, -0.24, 0], [0.25, -0.24, 0], [-0.25, 0.24, 0], [0.25, 0.24, 0], [0, -0.24, 1], [0, 0.24, 1]].forEach(([dx, dz, lvl]) => carton(lvl ? 0.9 : 0.48, 0.32, 0.46, card[(R() * 3) | 0], PX + dx, F + 0.31 + lvl * 0.33, PZ + dz));
+  { const W = new Ware(basement); [[-0.25, -0.24, 0], [0.25, -0.24, 0], [-0.25, 0.24, 0], [0.25, 0.24, 0], [0, -0.24, 1], [0, 0.24, 1]].forEach(([dx, dz, lvl], i) => carton(W, PX + dx, F + 0.15 + lvl * 0.325, PZ + dz, (R() - 0.5) * 0.03, lvl ? 0.9 : 0.48, 0.32, 0.46, ["Solvent bottles\n4 × 2.5 L", "Autosampler vials\n1.5 mL, 10 × 500", "Waste carboys\n10 L"][i % 3])); W.done(); }
   const wrap = box(1.02, 0.68, 1.0, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, transparent: true, opacity: 0.18, depthWrite: false }), PX, F + 0.48, PZ, basement); wrap.castShadow = false;
   // spill kit drum and a fire extinguisher by the cylinders
-  cyl(0.24, 0.24, 0.62, C.yellow, 4.95, F + 0.31, -2.75, basement, 24, { roughness: 0.5 }); cyl(0.25, 0.25, 0.05, 0x1f2428, 4.95, F + 0.64, -2.75, basement, 24);
-  const spill = tex((g, w, h) => { g.fillStyle = "#f2c230"; g.fillRect(0, 0, w, h); g.fillStyle = "#1f2428"; g.font = "700 22px sans-serif"; g.textAlign = "center"; g.fillText("SPILL KIT", w / 2, 36); }, 128, 48);
-  const sp = cyl(0.243, 0.243, 0.18, new THREE.MeshStandardMaterial({ map: spill, roughness: 0.5, transparent: true, alphaTest: 0.1 }), 4.95, F + 0.36, -2.75, basement, 24); sp.rotation.y = -Math.PI / 2;
-  cyl(0.065, 0.065, 0.5, 0xc0282d, -4.05, F + 0.62, -0.25, basement, 16, { roughness: 0.4 }); cyl(0.03, 0.04, 0.08, 0x1f2428, -4.05, F + 0.91, -0.25, basement, 10);
-  box(0.02, 0.22, 0.16, 0xc0282d, -4.17, F + 1.25, -0.25, basement);
+  { const W = new Ware(basement), X = 4.95, Z = -2.75; W.shade(X, F, Z, 0.24); W.add("plastic", turnGeo([[0, 0], [0.225, 0], [0.236, 0.010], [0.240, 0.030], [0.240, 0.185], [0.246, 0.197], [0.240, 0.209], [0.240, 0.395], [0.246, 0.407], [0.240, 0.419], [0.240, 0.585], [0.246, 0.592], [0.246, 0.604], [0, 0.604]], 48), C.yellow, at3(X, F, Z)); W.add("plastic", turnGeo([[0.250, 0.590], [0.254, 0.594], [0.254, 0.634], [0.248, 0.642], [0.232, 0.644], [0.226, 0.636], [0, 0.636]], 48), INK.dark, at3(X, F, Z)); W.add("steel", new THREE.TorusGeometry(0.2555, 0.006, 8, 48), INK.steel, at3(X, F + 0.603, Z, 0, Math.PI / 2)); W.box("steel", 0.034, 0.030, 0.020, INK.steel, X - 0.18, F + 0.603, Z + 0.186, -0.77, 0.003);
+    W.label(printed("spill", 230, 130, (g, w, h) => { g.fillStyle = "#fbfaf5"; g.fillRect(0, 0, w, h); g.fillStyle = "#15191c"; g.fillRect(0, 0, w, 44); g.fillStyle = "#f2c230"; g.textAlign = "center"; g.font = "700 31px Arial, sans-serif"; g.fillText("SPILL KIT", w / 2, 33); g.fillStyle = "#15191c"; g.font = "600 15px Arial, sans-serif"; g.fillText("Chemical · 75 L", w / 2, 68); g.font = "400 13px Arial, sans-serif"; g.fillText("Pads · socks · gloves · goggles", w / 2, 90); g.fillText("Bags and labels for the waste", w / 2, 110); }), 0.36, 0.2035, 0.2410, X, F + 0.302, Z, -0.55); W.done(); }
+  { const W = new Ware(basement), X = -4.05, Z = -0.25, red = 0xc0282d; W.add("plastic", turnGeo([[0, 0.370], [0.058, 0.370], [0.066, 0.378], [0.067, 0.392], [0.067, 0.800], [0.062, 0.838], [0.044, 0.864], [0.022, 0.874], [0.020, 0.890], [0, 0.890]], 36), red, at3(X, F, Z)); W.add("steel", bar(0.017, 0.040, 16), INK.steel, at3(X, F + 0.885, Z)); W.box("steel", 0.030, 0.052, 0.040, INK.steel, X, F + 0.920, Z, 0, 0.004); W.add("plastic", boxGeo(0.026, 0.010, 0.125, 0.003), INK.dark, at3(X, F + 0.957, Z + 0.045, 0, -0.10)); W.add("plastic", boxGeo(0.024, 0.010, 0.105, 0.003), INK.dark, at3(X, F + 0.917, Z + 0.062, 0, 0.12)); W.add("steel", new THREE.TorusGeometry(0.012, 0.0018, 6, 18), INK.yellow, at3(X + 0.020, F + 0.936, Z + 0.004, Math.PI / 2)); W.tube("soft", [[X, F + 0.905, Z - 0.02], [X + 0.02, F + 0.905, Z - 0.075], [X + 0.03, F + 0.80, Z - 0.095], [X + 0.03, F + 0.58, Z - 0.092]], 0.0085, INK.dark); W.add("soft", turnGeo([[0.034, -0.170], [0.030, -0.100], [0.014, -0.030], [0.012, 0], [0, 0.002]], 24), INK.dark, at3(X + 0.03, F + 0.585, Z - 0.092));
+    W.label(printed("ext", 150, 190, (g, w, h) => { g.fillStyle = "#f8f9f7"; g.fillRect(0, 0, w, h); g.fillStyle = "#15191c"; g.fillRect(0, 0, w, 40); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 26px Arial, sans-serif"; g.fillText("CO₂", w / 2, 29); g.fillStyle = "#15191c"; g.font = "700 17px Arial, sans-serif"; g.fillText("B : C", w / 2, 66); g.font = "400 13px Arial, sans-serif"; ["1  Pull the pin", "2  Aim at the base", "3  Squeeze", "4  Sweep"].forEach((t, i) => { g.textAlign = "left"; g.fillText(t, 18, 96 + i * 22); }); }), 0.105, 0.133, 0.0676, X, F + 0.60, Z, Math.PI / 2 - 0.25); W.box("steel", 0.10, 0.030, 0.085, INK.dark, X - 0.045, F + 0.74, Z, 0, 0.002); W.done(); }
+  { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.25), new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillStyle = "#c0282d"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 21px Arial, sans-serif"; g.fillText("FIRE", w / 2, 30); g.fillText("EXTINGUISHER", w / 2, 54, w - 14); g.fillRect(w / 2 - 15, 84, 30, 74); g.beginPath(); g.arc(w / 2, 84, 15, Math.PI, 0); g.fill(); g.fillRect(w / 2 - 5, 60, 10, 14); g.fillRect(w / 2 - 5, 60, 32, 6); }, 128, 168), roughness: 0.5 })); s.position.set(-4.165, F + 1.32, -0.25); s.rotation.y = Math.PI / 2; basement.add(s); }
   // floor markings: a walkway from the stairs to the bench, and a bay for the cart
   const tape = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.6 });
   [-1.25, 0.15].forEach(x => { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 4.6), tape); t.rotation.x = -Math.PI / 2; t.position.set(x, F + 0.006, 0.0); t.receiveShadow = true; basement.add(t); });

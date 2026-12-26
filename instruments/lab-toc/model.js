@@ -34,9 +34,6 @@ const tocHoodMat = new THREE.MeshStandardMaterial({
   transparent:true,opacity:0.48,roughness:0.22,metalness:0.09,
   side:THREE.DoubleSide,depthWrite:false
 });
-const tocVialMat = new THREE.MeshStandardMaterial({
-  color:0xbac6cc,transparent:true,opacity:0.25,roughness:0.18,depthWrite:false
-});
 const tocBlueMat = new THREE.MeshBasicMaterial({color:0x0088c4});
 tocBlueMat.color.convertSRGBToLinear();
 
@@ -208,17 +205,26 @@ cyl(ASR,ASR,0.040,tocMat.lower,ASX,ITOP+0.202,ASZ+0.027,gTOC,80);
 const rotor=new THREE.Group();rotor.position.set(ASX,ITOP+0.212,ASZ+0.027);gTOC.add(rotor);
 cyl(0.307,0.307,0.014,tocMat.metal,0,0.007,0,rotor,72);
 cyl(0.307,0.307,0.012,tocMat.metal,0,0.078,0,rotor,72);
+const tocVials=[];
 for(const [r,n] of [[0.265,24],[0.204,18],[0.137,12],[0.068,6]]){
   for(let i=0;i<n;i++){
     const a=i*2*Math.PI/n, x=Math.cos(a)*r, z=Math.sin(a)*r;
     cyl(0.018,0.018,0.003,tocMat.seam,x,0.017,z,rotor,16);
     cyl(0.014,0.014,0.002,tocMat.seam,x,0.085,z,rotor,16);
-    cyl(0.0135,0.0135,0.066,tocVialMat,x,0.049,z,rotor,12).castShadow=false;
+    if(r>0.1||i<2)tocVials.push([x,z,r]);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(0.0148,0.002,5,16),tocMat.edge);
     rim.rotation.x=Math.PI/2;rim.position.set(x,0.087,z);rotor.add(rim);
   }
 }
 cyl(0.035,0.035,0.025,tocMat.top,0,0.026,0,rotor,24);
+{ // the samples: glass vials standing in the tray, each with a cap and a septum for the needle to go through (js/core/glassware.js)
+  const W=new Ware(rotor),R=0.0135,seg=FINE?16:8;
+  W.together(()=>tocVials.forEach(([x,z,r],i)=>{
+    W.vessel([{prof:[[R*0.88,0.0010],[0,0]],part:1,seg},{prof:[[0,0],[R*0.8,0],[R,0.002],[R,0.064]],seg}],{liquid:0xf0f8fc,level:0.044+(i*7%5)*0.002,shape:[R*R*0.77,0,0,0.002]},x,0.0155,z);
+    W.add("plastic",turnGeo([[0.0150,0],[0.0152,0.001],[0.0152,0.0125],[0.0140,0.0138],[0.0078,0.0138]],seg),r<0.1?0xc23a3a:r<0.15?0x2f6fb5:0xeef0ee,at3(x,0.0845,z));
+    W.add("soft",turnGeo([[0.0078,0],[0,0]],seg),0xb9b4a6,at3(x,0.0978,z));
+  }));W.done();
+}
 // Open-ended transparent wall keeps the sample tray visible from above.
 const tocHood=new THREE.Mesh(new THREE.CylinderGeometry(ASR+0.003,ASR+0.003,0.145,80,1,true),tocHoodMat);
 tocHood.position.set(ASX,ITOP+0.293,ASZ+0.027);gTOC.add(tocHood);
@@ -279,18 +285,10 @@ tocCurve([[ASX+0.329,ITOP+0.235,ASZ-0.15],
   [TX-TW/2-0.022,ITOP+0.125,TZ-0.23],
   [TX-TW/2-0.013,ITOP+0.420,TZ-0.24]],0.003,tocMat.metal);
 
-// carrier gas cylinder by the island
+// carrier gas cylinder by the island (js/core/benchware.js), strapped to the bench end
 const GX = IX + 1.35 + 0.18, GZ = IZ - 0.25;
-cyl(0.16, 0.16, 1.5, 0x5f7f9a, GX, 0.75, GZ, null, 20, { metalness: 0.3, roughness: 0.4 });
-cyl(0.1, 0.16, 0.18, 0x5f7f9a, GX, 1.59, GZ, null, 20, { metalness: 0.3 });
-cyl(0.04, 0.04, 0.16, C.steel, GX, 1.76, GZ, null, 10, { metalness: 0.7 });
-box(0.12, 0.1, 0.08, C.steel, GX, 1.84, GZ + 0.03, null, { metalness: 0.7 });
-[0.06, -0.06].forEach(dz => cyl(0.03, 0.03, 0.02, 0xdde3e6, GX, 1.86, GZ + 0.07 + dz * 0, null, 12).rotation.x = Math.PI / 2);
-cyl(0.165, 0.165, 0.05, 0x1f9a4f, GX, 1.3, GZ, null, 20);
-[0.55, 1.05].forEach(y => {
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.012, 6, 28), mat(0x2a2f33)); strap.rotation.x = Math.PI / 2; strap.position.set(GX, y, GZ); lab.add(strap);
-  box(0.06, 0.05, 0.08, C.steel, GX - 0.17, y, GZ, null, { metalness: 0.6 });
-});
+{ const W = new Ware(); gasCylinder(W, GX, 0, GZ, 0, 0.155, 1.50, 0x5f7f9a, { band: 0xd9b52a, label: ["AIR", "Zero grade · hydrocarbon-free"], reg: true });
+  [0.55, 1.05].forEach(y => { W.add("soft", turnGeo([[0.1555, 0], [0.159, 0], [0.159, 0.045], [0.1555, 0.045]], 40), 0x2a2f33, at3(GX, y, GZ)); W.box("steel", 0.050, 0.060, 0.090, INK.steel, GX - 0.172, y + 0.022, GZ, 0, 0.003); W.box("steel", 0.040, 0.050, 0.010, INK.steel, GX, y + 0.022, GZ + 0.163, 0, 0.002); }); W.done(); }
 const gasLine = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  new THREE.Vector3(GX, 1.88, GZ + 0.06), new THREE.Vector3(GX - 0.05, 2.0, GZ + 0.05), new THREE.Vector3(TX + 0.2, 2.0, TZ - 0.38), new THREE.Vector3(TX + 0.2, 1.9, TZ - 0.42)
+  new THREE.Vector3(GX - 0.034, 1.705, GZ + 0.108), new THREE.Vector3(GX - 0.10, 1.78, GZ + 0.09), new THREE.Vector3(GX - 0.10, 1.96, GZ + 0.05), new THREE.Vector3(TX + 0.2, 2.0, TZ - 0.38), new THREE.Vector3(TX + 0.2, 1.9, TZ - 0.42)
 ]), 30, 0.008, 6, false), mat(C.steel, { metalness: 0.7, roughness: 0.3 })); lab.add(gasLine);

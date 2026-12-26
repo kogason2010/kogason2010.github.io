@@ -182,7 +182,7 @@ if (POST.ok) {
     renderer.getClearColor(clearWas); const alphaWas = renderer.getClearAlpha();
 
     // 1. the room
-    renderer.setRenderTarget(main); renderer.render(scene, camera);
+    GLASS_VIEW.begin(main, W, H); renderer.setRenderTarget(main); renderer.render(scene, camera); GLASS_VIEW.end();   // (glassware bends what's drawn so far: js/core/glassware.js)
     const near = camera.near, far = camera.far;
     // 2. contact shadows
     if (POST.ao) {

@@ -13,6 +13,8 @@ instruments/
   lab-nexera-ic/ …         one folder per instrument (23 in all)
   viewer/                  the offline viewer (three.js copy, pictures); the site doesn't use it
 js/core/helpers.js         the building blocks every model uses (box, cyl, plane, mat, tex, …)
+js/core/glassware.js       bottles, flasks, beakers and vials, with their labels
+js/core/benchware.js       pipettes, racks, balances, gas cylinders, binders, cartons, keyboards, …
 ```
 
 ## Get a copy to work on
@@ -50,6 +52,9 @@ Things to know:
   `cyl(radiusTop, radiusBottom, height, colour, x, y, z, parent, segments)`,
   `plane(width, height, material, x, y, z, rotationY, parent)`, `mat(colour, { roughness, metalness })`, and more.
   Every instrument uses them, so a change there changes all of them.
+- Glassware and small equipment are ready made. Start a `Ware` for the group, add things to it, then finish it:
+  `const W = new Ware(gHPLC); bottle(x, y, z, r, h, 0xe8eef1, 0x1f5fb0, W, { of: "acn", fill: 0.8 }); gloveBox(W, x, y, z, turn, "M", 0x4a6fd0); W.done();`
+  `of` picks a reagent from `REAGENTS` in `js/core/glassware.js`, which fills in the label. `turn` is in radians, 0 facing the front.
 - Put new parts in the instrument's group (the `parent`, for example `gHPLC`) so they stay with it.
 - Keep the line that makes the group, such as `const gHPLC = hotGroup("hplc", "HPLC", …)`: the site uses it for the
   instrument's tag. Other names other files use (for example `rotor` on the TOC, or `carriage` on the SFC) are

@@ -38,8 +38,6 @@ Object.values(sfcMat).forEach(m=>m.color.convertSRGBToLinear());
 sfcMat.glass=new THREE.MeshStandardMaterial({color:0xc5e0e8,
   transparent:true,opacity:0.19,roughness:0.11,metalness:0.01,
   depthWrite:false,side:THREE.DoubleSide});
-sfcMat.liquid=new THREE.MeshStandardMaterial({color:0xc3e0e5,
-  transparent:true,opacity:0.12,roughness:0.15,depthWrite:false});
 
 function sfcShape(w,h,r){
   const s=new THREE.Shape(),l=-w/2,q=w/2,b=-h/2,t=h/2;
@@ -197,44 +195,26 @@ box(0.005,0.026,0.003,sfcMat.green,DX-COLLECT_W/2+0.030,SY+0.063,SZ+0.446,gSFC);
 sfcLabel("COLLECTION",0.129,0.010,DX-COLLECT_W/2+0.114,SY+0.029,SZ+0.446);
 sfcLabel("SHIMADZU",0.095,0.009,DX+COLLECT_W/2-0.059,SY+0.029,SZ+0.446);
 
-// Six FRS collection bottles, arranged in two complete rows of three.
-const sfcBottleLabel=tex((g,W,H)=>{
-  g.clearRect(0,0,W,H);g.fillStyle="rgba(126,174,194,.7)";
-  g.font="18px Arial";g.fillText("1000 mL",22,27);
-  g.strokeStyle="rgba(126,174,194,.65)";g.lineWidth=2;
-  for(let i=0;i<7;i++){
-    const y=45+i*48;g.beginPath();g.moveTo(37,y);g.lineTo(115,y);g.stroke();
-    g.fillText(String(900-i*100),124,y+5);
-  }
-},224,384);
+// Six FRS collection bottles, arranged in two complete rows of three: glass, with an inlet through the cap (js/core/glassware.js).
+const sfcMarks=enamel("frs",150,300,(g,W,H)=>{
+  g.font="700 22px Arial, sans-serif";g.fillText("1000 mL",6,24);g.font="600 15px Arial, sans-serif";
+  for(let i=0;i<8;i++){const y=48+i*33;g.fillRect(6,y,i%2?26:46,3);if(!(i%2))g.fillText(String(900-i*100),58,y+6);}
+});
 function sfcBottle(x,z,index){
-  const bottom=SY+0.152;
-  const profile=[[0,0],[0.091,0],[0.109,0.009],[0.113,0.024],
+  const bottom=SY+0.152,wall=0.004,R=0.113;
+  const outline=[[0,0.002],[0.088,0.002],[0.098,0],[0.109,0.009],[0.113,0.024],
     [0.113,0.342],[0.108,0.367],[0.085,0.402],[0.049,0.438],
-    [0.040,0.454],[0.040,0.522]].map(p=>new THREE.Vector2(...p));
-  const bottle=new THREE.Mesh(new THREE.LatheGeometry(profile,48),sfcMat.glass);
-  bottle.name="FRS collection bottle "+index;
-  bottle.position.set(x,bottom,z);bottle.renderOrder=3;gSFC.add(bottle);
-  const liquid=cyl(0.105,0.105,0.183,sfcMat.liquid.clone(),x,bottom+0.098,z,gSFC,40);
-  liquid.userData.keep=true;sfcFractions.push({liquid,bottom});   // the live run fills each bottle, so its liquid stays its own mesh
-  liquid.castShadow=false;liquid.renderOrder=2;
-  for(const [y,r] of [[0.025,0.113],[0.341,0.113],[0.376,0.104],[0.480,0.040]]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.0015,5,40),sfcMat.glass);
-    ring.rotation.x=Math.PI/2;ring.position.set(x,bottom+y,z);ring.renderOrder=3;gSFC.add(ring);
-  }
-  cyl(0.047,0.047,0.049,sfcMat.cap,x,bottom+0.538,z,gSFC,40);
-  cyl(0.051,0.051,0.007,sfcMat.shell,x,bottom+0.514,z,gSFC,40);
-  for(let i=0;i<22;i++){
-    const a=i*2*Math.PI/22;
-    box(0.0015,0.035,0.0015,sfcMat.shell,
-      x+0.047*Math.cos(a),bottom+0.537,z+0.047*Math.sin(a),gSFC);
-  }
-  box(0.024,0.063,0.0015,sfcMat.blue,x,bottom+0.535,z+0.048,gSFC);
-  sfcLabel(String(index),0.015,0.022,x+0.001,bottom+0.536,z+0.051,"#ecf2ef");
-  cyl(0.011,0.011,0.029,sfcMat.shell,x,bottom+0.574,z,gSFC,16);
-  const marks=sfcDecal(0.143,0.274,sfcBottleLabel,x,bottom+0.205,z+0.114);marks.renderOrder=4;
+    [0.040,0.454],[0.040,0.522]];
+  const glassy=vessel([surface(R-wall-0.0004),{prof:outline}],{liquid:0xeef7fa,level:0.189,on:0.8,shape:[(R-wall)*(R-wall),0,0,0.006],
+    prints:FINE?[{cell:sfcMarks,w:0.105,h:0.210,r:R+0.0006,y:0.180,a:0.15}]:[]},x,bottom,z,gSFC);
+  glassy.castShadow=false;sfcFractions.push({vessel:glassy,bottom});   // the live run fills each bottle (fillVessel)
+  sfcWare.shade(x,bottom,z,R);sfcWare.add("plastic",capGeo(0.049,0.052,30),0x24292d,at3(x,bottom+0.512,z));
+  sfcWare.box("plastic",0.026,0.046,0.002,0x2f7fc0,x,bottom+0.538,z+0.0495,0,0.0006);
+  sfcLabel(String(index),0.015,0.022,x+0.001,bottom+0.538,z+0.0518,"#ecf2ef");
+  sfcWare.add("plastic",bar(0.011,0.030,16),0xe6eaea,at3(x,bottom+0.560,z));
   return bottom+0.588;
 }
+const sfcWare=new Ware(gSFC);
 const sfcFractions=[];
 const sfcBottles=[-0.168,0.120].flatMap(z=>
   [-0.254,0,0.254].map(x=>[DX+x,SZ+z]));
@@ -295,11 +275,8 @@ sfcLabel("FLOW CELL",0.07,0.008,CX2+0.205,SY+1.13,SF+0.049);
 
 // Methanol for the modifier pump, on top of the middle stack.
 const MEOH={x:BX2-0.15,y:SY+1.32,z:SZ+0.06};
-cyl(0.075,0.075,0.26,sfcMat.glass,MEOH.x,MEOH.y+0.13,MEOH.z,gSFC,32).castShadow=false;
-cyl(0.069,0.069,0.18,sfcMat.liquid,MEOH.x,MEOH.y+0.095,MEOH.z,gSFC,32).castShadow=false;
-cyl(0.034,0.034,0.04,sfcMat.cap,MEOH.x,MEOH.y+0.28,MEOH.z,gSFC,24);
-box(0.07,0.05,0.002,sfcMat.shell,MEOH.x,MEOH.y+0.14,MEOH.z+0.076,gSFC);
-sfcLabel("MeOH",0.05,0.012,MEOH.x-0.012,MEOH.y+0.14,MEOH.z+0.078,"#2a3438");
+solventBottle(sfcWare,MEOH.x,MEOH.y,MEOH.z,0.075,0.272,0xffffff,"MeOH","#2f8f4e",0x24292d);
+sfcWare.done();
 
 // The flow path, in run order: CO₂ in from the cylinders, methanol down from its bottle, the mixing tee, the
 // injection valve, the column, the detector, then over to the collection station's distribution valve.
