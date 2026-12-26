@@ -48,76 +48,52 @@ box(0.12, 0.2, 0.02, 0x2b3136, monX, 2.35, HZ + HDP / 2 + 0.035);
 plane(0.09, 0.06, new THREE.MeshBasicMaterial({ map: monTex }), monX, 2.38, HZ + HDP / 2 + 0.046);
 led(monX, 2.28, HZ + HDP / 2 + 0.05, 0x3fd17a);
 // service valves on the inner right post
-[[0x1f63c9, 0.22], [0xc23a3a, 0.34], [0x1f9a4f, 0.46]].forEach(([c, dy]) => {
-  const v = cyl(0.025, 0.025, 0.05, c, HX + HWD / 2 - 0.165, WS + dy, HZ - 0.2, null, 12); v.rotation.z = Math.PI / 2;
+const hoodTaps = new Ware(); [[0x1f63c9, 0.22], [0xc23a3a, 0.34], [0x1f9a4f, 0.46]].forEach(([c, dy]) => {
+  const x = HX + HWD / 2 - 0.140; hoodTaps.add("steel", bar(0.0085, 0.050, 14), INK.steel, at3(x, WS + dy, HZ - 0.2, 0, 0, Math.PI / 2)); hoodTaps.add("plastic", capGeo(0.023, 0.018, 8), c, at3(x - 0.034, WS + dy, HZ - 0.2, 0, 0, Math.PI / 2)); hoodTaps.add("steel", turnGeo([[0.022, 0], [0.022, 0.004], [0.010, 0.006]], 20), INK.steel, at3(x, WS + dy, HZ - 0.2, 0, 0, Math.PI / 2));
 });
+hoodTaps.done();
 cyl(0.27, 0.27, 1.05, C.steel, HX, 3.77 + 0.52, HZ - 0.15, null, 24, { metalness: 0.6, roughness: 0.35 });
 cyl(0.31, 0.31, 0.06, C.steel, HX, 3.8, HZ - 0.15, null, 24, { metalness: 0.6, roughness: 0.35 });
 const hoodLight = new THREE.PointLight(0xf4fbff, 0.55, 2.8, 2); hoodLight.position.set(HX, HTOP - 0.25, HZ); scene.add(hoodLight);
 
-// Simple distillation inside the hood: heating mantle + round-bottom flask, still head with thermometer,
-// angled water-jacketed condenser with hoses, adapter dripping into an Erlenmeyer receiver
+// Simple distillation inside the hood: a round-bottomed flask in a heating mantle, a still head with a thermometer, a
+// water-cooled (Liebig) condenser sloping down to an adapter, and an Erlenmeyer flask catching what comes over
 const dz = HZ - 0.08, fx = HX - 0.5;
 const mantleMat = new THREE.MeshStandardMaterial({ color: 0x2b2f33, emissive: 0xff5a1a, emissiveIntensity: 0.6, roughness: 0.6 });
-cyl(0.17, 0.15, 0.12, 0x3a4248, fx, WS + 0.06, dz);
-const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mantleMat);
-bowl.position.set(fx, WS + 0.2, dz); lab.add(bowl);
-box(0.06, 0.04, 0.02, 0x14191c, fx, WS + 0.06, dz + 0.16);
-const FR = 0.13, fcy = WS + 0.21;
-const rb = new THREE.Mesh(new THREE.SphereGeometry(FR, 28, 20), glass); rb.position.set(fx, fcy, dz); lab.add(rb);
-const liqMat = new THREE.MeshStandardMaterial({ color: 0x8ad7ff, roughness: 0.2, transparent: true, opacity: 0.75 });
-const liq = new THREE.Mesh(new THREE.SphereGeometry(FR * 0.93, 24, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), liqMat);
-liq.position.set(fx, fcy, dz); lab.add(liq);
-const neckTop = fcy + FR + 0.14;
-cyl(0.03, 0.03, neckTop - (fcy + FR - 0.02), glass, fx, (neckTop + fcy + FR - 0.02) / 2, dz, null, 14).castShadow = false;
-const headTop = neckTop + 0.17;
-cyl(0.032, 0.032, headTop - neckTop, glass, fx, (neckTop + headTop) / 2, dz, null, 14).castShadow = false;
-cyl(0.036, 0.03, 0.05, 0x2b3136, fx, headTop + 0.02, dz, null, 14);
-cyl(0.008, 0.008, 0.36, glass, fx, headTop + 0.14, dz, null, 8).castShadow = false;
-cyl(0.003, 0.003, 0.2, 0xd23c3c, fx, headTop + 0.06, dz, null, 6);
-// condenser: from the side arm, sloping down to the right
-const th = -0.2, armY = neckTop + 0.1, S = new THREE.Vector3(fx + 0.06, armY, dz), L = 0.8;
-const dir = new THREE.Vector3(Math.cos(th), Math.sin(th), 0), E = S.clone().addScaledVector(dir, L);
-function along(r, len, start, color, seg, opts) {
-  const mid = start.clone().addScaledVector(dir, len / 2);
-  const m = cyl(r, r, len, color, mid.x, mid.y, mid.z, null, seg || 16, opts);
-  m.rotation.z = th - Math.PI / 2; return m;
+const FR = 0.13, fcy = WS + 0.21, neckTop = fcy + FR + 0.14, headTop = neckTop + 0.17, th = -0.2, armY = neckTop + 0.1, S = new THREE.Vector3(fx + 0.06, armY, dz), L = 0.8;   // (the bubbles, the vapor and the drip below follow these)
+const dir = new THREE.Vector3(Math.cos(th), Math.sin(th), 0), E = S.clone().addScaledVector(dir, L), rcvBase = WS + 0.105, tipY = E.y - 0.125;
+{
+  const W = new Ware(), up = (x, y) => at3(x, y - WS, 0), tilt = (k, r) => { const p = S.clone().addScaledVector(dir, k); return new THREE.Matrix4().makeRotationZ(th - Math.PI / 2).setPosition(p.x - fx, p.y - WS, 0); };   // a glass part's place, counted from the flask on the worktop; along the condenser, k from its top
+  const ground = (r0, r1, len, m) => ({ part: 6, geo: turnGeo([[r0, 0], [r1, len]], 28).applyMatrix4(m) }), clip = (m, r) => { W.add("plastic", new THREE.TorusGeometry(r, 0.0034, 8, 26, 4.7), 0x2f9a56, at3(fx, WS, dz).multiply(m).multiply(at3(0, 0, 0, 0.5, Math.PI / 2))); W.add("plastic", new THREE.TorusGeometry(r * 0.94, 0.0034, 8, 26, 4.7), 0x2f9a56, at3(fx, WS, dz).multiply(m).multiply(at3(0, 0.012, 0, 0.5, Math.PI / 2))); };
+  // the mantle: a spun housing, a woven heating bowl, its dial
+  W.add("plastic", turnGeo([[0, 0], [0.150, 0], [0.162, 0.006], [0.168, 0.020], [0.172, 0.150], [0.168, 0.166], [0.156, 0.174], [0.146, 0.170]], 56), 0x505a60, at3(fx, WS, dz)); W.add("plastic", capGeo(0.020, 0.018, 22), INK.dark, at3(fx, WS + 0.070, dz + 0.170, 0, Math.PI / 2)); W.box("plastic", 0.0025, 0.013, 0.001, INK.white, fx, WS + 0.077, dz + 0.189); W.shade(fx, WS, dz, 0.17);
+  const bowl = turned([[0.150, 0.172], [0.142, 0.150], [0.128, 0.110], [0.095, 0.075], [0.050, 0.055], [0, 0.050]], mantleMat, fx, WS, dz); bowl.material.side = THREE.DoubleSide;
+  // the flask, a third full, and its neck in ground-glass joints with their clips
+  const R = FR, wall = 0.0032, lvl = fcy - WS - 0.010, ball = q => { const o = []; for (let i = 0; i <= 20; i++) { const a = -Math.PI / 2 + i / 20 * (Math.PI - 0.24); o.push([Math.max(0, Math.cos(a) * (R - q)), fcy - WS + Math.sin(a) * (R - q)]); } return o; }, neck = 0.030;
+  W.vessel([surface(Math.sqrt((R - wall) * (R - wall) - 0.0001) - 0.0006), { prof: [...ball(0), ...bend(ball(0)[20], [neck, fcy + FR + 0.012 - WS], -0.12, 4), [neck, fcy + FR + 0.012 - WS], [neck, neckTop - WS - 0.045]], seg: 56 }], { liquid: 0xf2e3b0, level: lvl, shape: ballShape(R - wall, fcy - WS, fcy - WS - R + wall) }, fx, WS, dz);
+  const p = [tubing(neck, 0.05, up(0, neckTop - 0.05)), ground(neck + 0.0006, neck + 0.0022, 0.044, up(0, neckTop - 0.046)), tubing(0.026, headTop - neckTop, up(0, neckTop)), ground(0.0266, 0.0276, 0.034, up(0, headTop - 0.034)), { geo: turnGeo([[0, 0], [0.004, 0.002], [0.0058, 0.008], [0.0058, 0.026]], 14).applyMatrix4(up(0, headTop - 0.081)) }];
+  // the side arm, the condenser's inner tube and its water jacket (rounded in at both ends, with its two hose connections), and the bent adapter
+  p.push(tubing(0.0165, 0.145, tilt(-0.062)), ground(0.0172, 0.0185, 0.036, tilt(0.044)), tubing(0.0145, L - 0.10, tilt(0.06)), { geo: turnGeo([[0.0150, 0], [0.024, 0.004], [0.034, 0.014], [0.037, 0.028], [0.037, L - 0.245], [0.034, L - 0.231], [0.024, L - 0.221], [0.0150, L - 0.217]], 40).applyMatrix4(tilt(0.105)) }, ground(0.0152, 0.0170, 0.034, tilt(L - 0.052)), tubing(0.0195, 0.052, tilt(L - 0.056)));
+  const E2 = E.clone().sub(new THREE.Vector3(fx, WS, dz)); p.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.012, 0.0024], [0.004, -0.004], [0.0100, -0.022], [0.0102, -0.070], [0.0102, -0.125]].map(q => new THREE.Vector3(E2.x + q[0], E2.y + q[1], 0)), false, "centripetal"), 26, 0.0135, 22) });
+  const barb = (k, s) => { const o = S.clone().addScaledVector(dir, k); return [new THREE.Vector3(o.x - fx, o.y - WS + s * 0.034, 0), new THREE.Vector3(o.x - fx, o.y - WS + s * 0.072, 0)]; }, bIn = barb(L - 0.155, -1), bOut = barb(0.145, 1); [bIn, bOut].forEach(b => p.push({ geo: new THREE.TubeGeometry(new THREE.LineCurve3(...b), 1, 0.0085, 16) })); W.vessel(p, {}, fx, WS, dz);
+  clip(up(0, neckTop + 0.001), 0.031); clip(tilt(0.082), 0.020); clip(tilt(L - 0.002), 0.020);
+  // the thermometer's thread, and its scale; the cap it goes in through
+  W.add("plastic", bar(0.0062, 0.300, 14), 0xf1efe4, at3(fx, headTop - 0.055, dz)); W.add("plastic", bar(0.0040, 0.020, 12), INK.red, at3(fx, headTop - 0.078, dz)); W.box("plastic", 0.0024, 0.150, 0.001, INK.red, fx, headTop + 0.020, dz + 0.0062, 0, 0); W.add("plastic", capGeo(0.0215, 0.026, 24), INK.blue, at3(fx, headTop - 0.004, dz)); W.label(printed("d:therm", 26, 230, (g, w, h) => { g.fillStyle = "#2b3136"; for (let i = 0; i <= 40; i++) g.fillRect(2, 4 + i * 5.5, i % 5 ? 7 : 13, 1.3); g.font = "700 9px Arial, sans-serif"; for (let i = 0; i < 8; i += 2) g.fillText(String(180 - i * 20), 1, 13 + i * 27.5); }), 0.0100, 0.185, 0.0065, fx, headTop + 0.140, dz, 0);
+  // the hoses: cold water in at the bottom of the jacket and out at the top, from and to the back of the hood
+  const tapX = HX + 0.55, hose = (pts, c) => W.tube("soft", pts, 0.0115, c); [[tapX, INK.blue], [tapX - 0.2, INK.grey]].forEach(([x, c]) => { W.add("steel", bar(0.012, 0.075, 16), INK.steel, at3(x, WS + 0.30, HZ - 0.480, 0, Math.PI / 2)); W.add("plastic", capGeo(0.020, 0.018, 16), c, at3(x, WS + 0.33, HZ - 0.455)); W.add("steel", bar(0.007, 0.040, 10), INK.steel, at3(x, WS + 0.265, HZ - 0.415)); });
+  hose([[fx + bIn[1].x, WS + bIn[1].y + 0.024, dz], [fx + bIn[1].x, WS + bIn[1].y - 0.03, dz], [fx + bIn[1].x + 0.03, WS + 0.15, dz - 0.05], [fx + bIn[1].x + 0.08, WS + 0.035, dz - 0.15], [tapX - 0.04, WS + 0.05, HZ - 0.36], [tapX, WS + 0.15, HZ - 0.415], [tapX, WS + 0.285, HZ - 0.415]], 0xb8703a); hose([[fx + bOut[1].x, WS + bOut[1].y - 0.024, dz], [fx + bOut[1].x, WS + bOut[1].y + 0.03, dz], [fx + bOut[1].x + 0.06, WS + bOut[1].y + 0.10, dz - 0.10], [fx + bOut[1].x + 0.30, WS + bOut[1].y + 0.02, dz - 0.24], [tapX - 0.22, WS + 0.42, HZ - 0.40], [tapX - 0.2, WS + 0.285, HZ - 0.415]], 0xb8703a);
+  // a lab jack under the receiver
+  const jx = E.x + 0.010; W.box("steel", 0.190, 0.010, 0.160, 0x9aa4a8, jx, WS + 0.005, dz, 0, 0.002); W.box("steel", 0.190, 0.010, 0.160, 0x9aa4a8, jx, rcvBase - 0.005, dz, 0, 0.002); [-1, 1].forEach(s => [-1, 1].forEach(q => W.add("steel", boxGeo(0.168, 0.012, 0.004, 0.001), INK.steel, at3(jx, (WS + rcvBase) / 2, dz + s * 0.068, 0, 0, q * 0.47)))); W.add("steel", bar(0.0045, 0.20, 10), INK.steel, at3(jx - 0.07, (WS + rcvBase) / 2, dz, 0, 0, -Math.PI / 2)); W.add("plastic", capGeo(0.016, 0.014, 18), INK.dark, at3(jx + 0.125, (WS + rcvBase) / 2, dz, 0, 0, -Math.PI / 2)); W.shade(jx, WS, dz, 0.10);
+  flask(jx, rcvBase, dz, 0.092, 0xf6fafc, W, { ml: 500, level: 0.052, tape: ["Fraction 1", "white"] });
+  // two stands with their clamps, one on the flask's neck and one on the condenser
+  [[fx, neckTop - 0.075, neck, 0, 0.98], [S.x + dir.x * L * 0.52, S.y + dir.y * L * 0.52, 0.037, 1, 1.15]].forEach(([x, y, r, side, h]) => { ringStand(W, x, WS, HZ - 0.38, h); clampArm(W, x, y, HZ - 0.38, dz - HZ + 0.38, r, 0); void side; });
+  W.done();
 }
-along(0.016, 0.1, new THREE.Vector3(fx, armY + 0.02, dz), glass).castShadow = false;
-along(0.05, L - 0.16, S.clone().addScaledVector(dir, 0.08), glass, 20).castShadow = false;
-along(0.044, L - 0.18, S.clone().addScaledVector(dir, 0.09), 0x6fc3ff, 20, { transparent: true, opacity: 0.35, roughness: 0.1 });
-along(0.015, L, S, glass, 10).castShadow = false;
-// hose barbs + hoses (water in at the low end, out at the high end)
-const barbIn = S.clone().addScaledVector(dir, L - 0.14), barbOut = S.clone().addScaledVector(dir, 0.14);
-cyl(0.012, 0.012, 0.07, glass, barbIn.x, barbIn.y - 0.07, dz, null, 8);
-cyl(0.012, 0.012, 0.07, glass, barbOut.x, barbOut.y + 0.07, dz, null, 8);
-const hoseMat = mat(0x2a3036, { roughness: 0.5 });
-function hose(pts) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.014, 8, false), hoseMat); m.castShadow = true; lab.add(m); }
-const tapX = HX + 0.55;
-cyl(0.02, 0.02, 0.08, C.steel, tapX, WS + 0.3, HZ - 0.44, null, 10, { metalness: 0.7 }).rotation.x = Math.PI / 2;
-cyl(0.02, 0.02, 0.08, C.steel, tapX - 0.2, WS + 0.3, HZ - 0.44, null, 10, { metalness: 0.7 }).rotation.x = Math.PI / 2;
-hose([new THREE.Vector3(barbIn.x, barbIn.y - 0.1, dz), new THREE.Vector3(barbIn.x + 0.04, WS + 0.12, dz - 0.05), new THREE.Vector3(tapX, WS + 0.06, HZ - 0.3), new THREE.Vector3(tapX, WS + 0.3, HZ - 0.4)]);
-hose([new THREE.Vector3(barbOut.x, barbOut.y + 0.1, dz), new THREE.Vector3(barbOut.x + 0.05, barbOut.y + 0.22, dz - 0.15), new THREE.Vector3(tapX - 0.2, WS + 0.55, HZ - 0.38), new THREE.Vector3(tapX - 0.2, WS + 0.3, HZ - 0.4)]);
-// receiving adapter bends down into the Erlenmeyer receiver
-const tipY = E.y - 0.12;
-cyl(0.016, 0.016, 0.14, glass, E.x + 0.01, E.y - 0.06, dz, null, 10).castShadow = false;
-box(0.26, 0.04, 0.2, C.steel, E.x + 0.01, WS + 0.02, dz, null, { metalness: 0.5, roughness: 0.35 }); // lab jack
-box(0.2, 0.03, 0.16, C.steel, E.x + 0.01, WS + 0.075, dz, null, { metalness: 0.5, roughness: 0.35 });
-const rcvBase = WS + 0.09;
-flask(E.x + 0.01, rcvBase, dz, 0.11, 0x8ad7ff);
-// ring stands with clamps
-[[fx, neckTop - 0.06], [S.x + dir.x * L * 0.5, S.y + dir.y * L * 0.5]].forEach(([sx, cy2]) => {
-  box(0.26, 0.02, 0.16, 0x3a4248, sx, WS + 0.01, HZ - 0.38);
-  cyl(0.011, 0.011, 1.15, C.steel, sx, WS + 0.575, HZ - 0.38, null, 8, { metalness: 0.7, roughness: 0.25 });
-  const arm2 = cyl(0.008, 0.008, (HZ - 0.38) - dz, C.steel, sx, cy2, (HZ - 0.38 + dz) / 2, null, 6, { metalness: 0.7 }); arm2.rotation.x = Math.PI / 2;
-  box(0.05, 0.03, 0.04, 0x3a4248, sx, cy2, HZ - 0.38);
-  box(0.08, 0.025, 0.05, 0xc23a3a, sx, cy2, dz - 0.04);
-});
 // moving parts: boiling bubbles, a drip, rising vapor
 const bubbles = [];
 const bubMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
-for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.008 + (i % 3) * 0.004, 8, 6), bubMat); lab.add(b); bubbles.push({ m: b, a: Math.random() * 6.28, r: Math.random() * 0.06, p: Math.random() }); }
-const drip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8ad7ff, roughness: 0.1, transparent: true, opacity: 0.9 }));
+for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.0045 + (i % 3) * 0.0025, 8, 6), bubMat); lab.add(b); bubbles.push({ m: b, a: Math.random() * 6.28, r: Math.random() * 0.06, p: Math.random() }); }
+const drip = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdfeef6, roughness: 0.1, transparent: true, opacity: 0.9 }));
 lab.add(drip);
 const VAP_N = 70, vapPos = new Float32Array(VAP_N * 3), vapU = new Float32Array(VAP_N);
 for (let i = 0; i < VAP_N; i++) vapU[i] = Math.random();
@@ -133,7 +109,7 @@ function updateDistill(dt, time) {
   });
   const ph = (time % 1.4) / 1.4;
   drip.visible = ph > 0.35;
-  drip.position.set(E.x + 0.01, tipY - Math.max(0, ph - 0.35) * 1.5 * (tipY - (rcvBase + 0.28)) , dz);
+  drip.position.set(E.x + 0.01, tipY - Math.pow(Math.max(0, ph - 0.35) / 0.65, 2) * (tipY - rcvBase - 0.055), dz);
   for (let i = 0; i < VAP_N; i++) {
     vapU[i] += dt * 0.18; if (vapU[i] > 1) vapU[i] = 0;
     const p = vapCurve.getPoint(vapU[i]);

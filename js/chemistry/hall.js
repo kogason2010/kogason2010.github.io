@@ -243,6 +243,6 @@ function hallShadows() {
 /* ---------- all of it ---------- */
 function buildHall() {
   hallMaterials(); buildHallFloor(); buildHallDock(); buildRacks(); buildHallWall();
-  const P = new LibParts(); buildPlant(P, -3.78, 4.42, 1.1, 3); buildPlant(P, 3.72, -3.86, 1.0, 5); buildPlant(P, 15.15, -3.75, 1.15, 9); buildPlant(P, 12.55, 4.35, 0.95, 12); P.build(chem);
+  const P = new LibParts(); buildPlant(P, -3.78, 4.42, 1.1, 3); buildPlant(P, 3.86, -3.84, 0.86, 5); buildPlant(P, 15.15, -3.75, 1.15, 9); buildPlant(P, 12.55, 4.35, 0.95, 12); P.build(chem);
 }
 function updateHall(dt, time) { if (!HALL.door) return; hallShadows(); moveCarts(dt); hallDoor(dt); HALL.tick.forEach(f => f(dt, time)); HALL.bots.forEach(p => { p.t += dt; cbotPose(p, dt, false); }); HALL.dash.emissiveIntensity = 0.9 * hallDim(); HALL.bay.forEach(([m, c]) => { m.color.copy(c).multiplyScalar(1 - 0.62 * hallDim()); }); }

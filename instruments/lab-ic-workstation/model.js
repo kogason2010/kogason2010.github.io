@@ -33,5 +33,4 @@ box(0.04, 0.5, 0.84, C.metal, ICPC.x - 0.2, ICPC.top + 0.44, ICPC.z, gPC);
 const icScreen = plane(0.78, 0.44, new THREE.MeshBasicMaterial({ map: icSoft }), ICPC.x - 0.178, ICPC.top + 0.44, ICPC.z, Math.PI / 2, gPC);
 box(0.06, 0.2, 0.06, C.metal, ICPC.x - 0.24, ICPC.top + 0.1, ICPC.z, gPC);
 box(0.22, 0.02, 0.28, C.metal, ICPC.x - 0.22, ICPC.top + 0.01, ICPC.z, gPC);
-box(0.2, 0.025, 0.56, 0x3a4047, ICPC.x + 0.18, ICPC.top + 0.013, ICPC.z, gPC);
-box(0.11, 0.02, 0.07, 0x3a4047, ICPC.x + 0.2, ICPC.top + 0.012, ICPC.z - 0.4, gPC);
+{ const W = new Ware(gPC), F = Math.PI / 2; keyboard(W, ICPC.x + 0.17, ICPC.top, ICPC.z + 0.02, F, 0x2c3236, 0x464e54); mouse(W, ICPC.x + 0.18, ICPC.top, ICPC.z - 0.36, F, 0x33393e); W.done(); }

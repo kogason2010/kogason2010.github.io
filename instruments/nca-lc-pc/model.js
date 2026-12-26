@@ -17,6 +17,6 @@ function buildLcWorkstation() {
   box(0.76, 0.48, 0.04, 0x1a1f23, MXC, T + 0.52, -3.64, gPC);
   const lcScreen = screenTex(512, 304, () => {});
   const lcScreenMesh = plane(0.72, 0.43, new THREE.MeshBasicMaterial({ map: lcScreen.t }), MXC, T + 0.52, -3.617, 0, gPC);
-  box(0.46, 0.02, 0.15, 0x2a2f33, MXC - 0.05, T + 0.012, -3.35, gPC); box(0.06, 0.02, 0.09, 0x2a2f33, MXC + 0.3, T + 0.012, -3.35, gPC);
+  { const W = new Ware(gPC); keyboard(W, MXC - 0.06, T, -3.32, 0, 0x2a2f33, 0x454d53); mouse(W, MXC + 0.30, T, -3.32, -0.08, 0x30363b); W.done(); }
   Object.assign(FX_CHEM, { lcScreen, lcScreenMesh });
 }

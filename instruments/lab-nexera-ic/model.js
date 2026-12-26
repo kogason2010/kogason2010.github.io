@@ -222,7 +222,5 @@ const pcZ = BZ - 0.72;
 box(0.42, 0.48, 0.2, 0x2a3036, BX, 0.61, pcZ + 0.3, gInst);
 led(BX + 0.215, 0.78, pcZ + 0.3, 0x63d3ff, gInst);
 // lower shelf: waste carboy + consumables
-cyl(0.16, 0.16, 0.42, 0xf2f4f5, BX, 0.58, SZc, gInst, 18);
-cyl(0.05, 0.05, 0.06, 0xd23c3c, BX, 0.82, SZc, gInst, 12);
-box(0.4, 0.22, 0.32, 0xd8c7a6, BX, 0.48, BZ - 0.9, gInst);
+{ const W = new Ware(gInst), F = Math.PI / 2; carboy(W, BX, 0.37, SZc, F, 0.15, 0.42, { fill: 0.5, cap: 0xd23c3c, dark: 0xdfe6e6, label: ["AQUEOUS WASTE", "Potassium hydroxide · carbonate", [5]] }); carton(W, BX, 0.37, BZ - 0.9, F, 0.32, 0.22, 0.38, "Autosampler vials\n1.5 mL, pack of 500"); W.done(); }
 hotspots.find(h => h.key === "ic").focusObj = icUnit;

@@ -21,18 +21,17 @@ function buildUhplc() {
   const BOT_A = V3(PX - 0.12, degas.top + 0.025, BZ + 0.06), BOT_B = V3(PX + 0.12, degas.top + 0.025, BZ + 0.06);
   solventBottle(gU, BOT_A.x, BOT_A.y, BOT_A.z, 0.085, 0.3, 0xdcecf8, "A\nWATER", "#2f6fb5");
   solventBottle(gU, BOT_B.x, BOT_B.y, BOT_B.z, 0.085, 0.3, 0xf1e6f6, "B\nACN", "#c23a3a");
-  bottle(PX + 0.02, degas.top + 0.025, BZ - 0.17, 0.045, 0.16, 0xe9eef0, 0x3fae6a, gU);
+  mediaBottle(PX + 0.02, degas.top + 0.025, BZ - 0.17, 0.045, 0.165, 0xf0f8fc, 0.7, gU, { ml: 250, cap: 0x3fae6a, tape: ["seal wash", "green"] });
   const sampler = lcModule(gU, SX, T, BZ, 0.6, 0.66, 0.62, { window: true, lcd: ["VIAL --", "READY"] });
   // vial tray and needle gantry on top of the autosampler
   const trayY = sampler.top;
   box(0.54, 0.03, 0.4, 0x3a4248, SX, trayY + 0.015, BZ + 0.08, gU);
   const VIALX = [SX - 0.2, SX - 0.08, SX + 0.04], PORTX = SX + 0.19, VIALZ = BZ + 0.12;
   const vialCols = ["#e3632d", "#3fa7d6", "#9b7bff"];
-  VIALX.forEach((vx, i) => {
-    cyl(0.02, 0.02, 0.07, glass, vx, trayY + 0.065, VIALZ, gU, 14).castShadow = false;
-    cyl(0.017, 0.017, 0.045, [0xf7dccb, 0xd6eef8, 0xe9e1f6][i], vx, trayY + 0.055, VIALZ, gU, 14, { transparent: true, opacity: 0.8 });
-    cyl(0.022, 0.022, 0.018, new THREE.Color(vialCols[i]).getHex(), vx, trayY + 0.108, VIALZ, gU, 14, { roughness: 0.4 });
-  });
+  {   // three samples in front of the needle, each in its holder, and a tray of the rest behind
+    const W = new Ware(gU); W.box("plastic", 0.36, 0.012, 0.075, 0x4a555b, SX - 0.08, trayY + 0.034, VIALZ, 0, 0.003); W.together(() => VIALX.forEach((vx, i) => { W.add("plastic", turnGeo([[0.0165, 0], [0.0215, 0.001], [0.0215, 0.020], [0.0165, 0.021]], 24), 0x2b3136, at3(vx, trayY + 0.038, VIALZ)); vial(vx, trayY + 0.032, VIALZ, 2.55, [0xf09a50, 0x5cb8e8, 0x9a7cf0][i], new THREE.Color(vialCols[i]).getHex(), W); }));
+    vialRack(W, SX - 0.02, trayY + 0.030, BZ - 0.055, 0, 14, 4, 1.65, (i, j) => (i * 4 + j > 45 ? null : [0x2f6fb5, 0x2f6fb5, 0xe9ecea][(i >> 2) % 3]), 0x8c989e); W.done();
+  }
   cyl(0.026, 0.026, 0.012, C.steel, PORTX, trayY + 0.036, VIALZ, gU, 16, { metalness: 0.7 });
   [-0.26, 0.26].forEach(dx => box(0.025, 0.36, 0.025, 0x6b767c, SX + dx, trayY + 0.18, VIALZ - 0.06, gU));
   box(0.56, 0.03, 0.04, 0x6b767c, SX, trayY + 0.36, VIALZ - 0.06, gU);
@@ -54,9 +53,7 @@ function buildUhplc() {
   const cellMat = new THREE.MeshBasicMaterial({ color: 0x24313a }); box(0.05, 0.05, 0.012, cellMat, OX + 0.3, T + ovH + 0.15, BF + 0.02, gU);
   // waste bottle with a safety cap at the end of the line
   const WX = -1.47;
-  cyl(0.07, 0.07, 0.22, 0xe9eef0, WX, T + 0.11, BZ + 0.1, gU, 18, { roughness: 0.35, transparent: true, opacity: 0.85 });
-  cyl(0.065, 0.065, 0.08, 0xc9b98a, WX, T + 0.045, BZ + 0.1, gU, 18, { transparent: true, opacity: 0.7 });
-  cyl(0.04, 0.045, 0.04, 0xf2c230, WX, T + 0.24, BZ + 0.1, gU, 14);
+  mediaBottle(WX, T, BZ + 0.1, 0.07, 0.225, 0xe6d58e, 0.48, gU, { ml: 1000, cap: 0xf2c230, tape: ["WASTE", "yellow"] });
   // flow path: A and B through the degasser to the pump, pump → injector → column → detector cell → waste
   const MIXP = V3(PX + 0.22, T + 0.3, BF + 0.03);
   const FLOWLC = {

@@ -39,9 +39,6 @@ hpMat.glass=new THREE.MeshStandardMaterial({
   color:0xc3dce7,transparent:true,opacity:0.17,roughness:0.10,
   metalness:0.02,depthWrite:false,side:THREE.DoubleSide
 });
-hpMat.liquid=new THREE.MeshStandardMaterial({
-  color:0xc2dfe9,transparent:true,opacity:0.13,roughness:0.14,depthWrite:false
-});
 
 function hpShape(w,h,r){
   const s=new THREE.Shape(),l=-w/2,q=w/2,b=-h/2,t=h/2;
@@ -233,43 +230,12 @@ for(const z of [RZ0,RZ1]){
 }
 for(const x of [RX0,RX1])hpRod([x,RY1-0.018,RZ0],[x,RY1-0.018,RZ1],0.0045);
 
-// Four clear bottles in two rows: two silhouettes in front view, four in perspective.
-const hpGraduations=tex((g,W,H)=>{
-  g.clearRect(0,0,W,H);g.fillStyle="rgba(199,220,229,.75)";
-  g.strokeStyle="rgba(199,220,229,.65)";g.lineWidth=2;g.font="18px Arial";
-  for(let i=0;i<6;i++){
-    const y=45+i*69;g.beginPath();g.moveTo(24,y);g.lineTo(140,y);g.stroke();
-    g.fillText(String(1000-i*150),148,y+6);
-    g.beginPath();g.moveTo(75,y+34);g.lineTo(140,y+34);g.stroke();
-  }
-},256,512);
-function hpSolventBottle(x,z,fillLevel){
-  const bottom=RACK_Y+0.014;
-  const profile=[[0,0],[0.080,0],[0.100,0.006],[0.105,0.021],
-    [0.105,0.290],[0.101,0.310],[0.082,0.334],[0.053,0.366],
-    [0.041,0.379],[0.041,0.422]].map(p=>new THREE.Vector2(...p));
-  const bottle=new THREE.Mesh(new THREE.LatheGeometry(profile,48),hpMat.glass);
-  bottle.position.set(x,bottom,z);bottle.renderOrder=3;gHPLC.add(bottle);
-  const liquid=cyl(0.098,0.098,0.280*fillLevel,hpMat.liquid,
-    x,bottom+0.006+0.140*fillLevel,z,gHPLC,40);liquid.castShadow=false;liquid.renderOrder=2;
-  for(const y of [0.024,0.288,0.307,0.392]){
-    const r=y>0.35?0.041:y>0.30?0.101:0.105;
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.0015,5,40),hpMat.glass);
-    ring.rotation.x=Math.PI/2;ring.position.set(x,bottom+y,z);ring.renderOrder=3;gHPLC.add(ring);
-  }
-  cyl(0.049,0.049,0.043,hpMat.cap,x,bottom+0.434,z,gHPLC,48);
-  cyl(0.051,0.051,0.006,hpMat.capRib,x,bottom+0.412,z,gHPLC,48);
-  for(let i=0;i<28;i++){
-    const a=i*2*Math.PI/28;
-    hpRod([x+0.049*Math.cos(a),bottom+0.416,z+0.049*Math.sin(a)],
-      [x+0.049*Math.cos(a),bottom+0.452,z+0.049*Math.sin(a)],0.0009,hpMat.capRib);
-  }
-  const marks=hpDecal(0.140,0.251,hpGraduations,x,bottom+0.156,z+0.106);
-  marks.renderOrder=4;
-  hpRod([x+0.012,bottom+0.026,z],[x+0.012,bottom+0.422,z],0.0014,hpMat.cap);
-}
-for(const [z,fill] of [[HPZ-0.170,0.61],[HPZ+0.160,0.72]]){
-  hpSolventBottle(HPX-0.132,z,fill);hpSolventBottle(HPX+0.132,z,fill+0.08);
+// Four clear bottles in two rows: two silhouettes in front view, four in perspective (js/core/glassware.js).
+{
+  const W=new Ware(gHPLC,0.1),bottom=RACK_Y+0.014;
+  [[-0.132,-0.170,0.69,"C\nMeOH","#2f8f4e"],[0.132,-0.170,0.77,"D\nIPA","#d9a21b"],[-0.132,0.160,0.80,"A\nWATER","#2f6fb5"],[0.132,0.160,0.88,"B\nACN","#c23a3a"]]
+    .forEach(([dx,dz,fill,label,ink])=>solventBottle(W,HPX+dx,bottom,HPZ+dz,0.105,0.425,0xffffff,label,ink,0x24292d,{fill}));
+  W.done();
 }
 
 // CTO-40S oven: a narrow full-height cabinet, not another stacked module.

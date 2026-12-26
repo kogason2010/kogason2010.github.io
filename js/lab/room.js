@@ -185,17 +185,7 @@ function updateClocks() {
 }
 wallClock(lab, 0.2, 3.7, -4.16, 0.26);
 
-/* ---------- Furniture the benches share: stools, and doors and drawers for the cabinets ---------- */
-// a lab stool: a padded seat, a gas lift, a foot ring, and five legs on glides
-function labStool(x, z, r, turn) {
-  const steel = { metalness: 0.85, roughness: 0.22 }, pad = mat(0x23282c, { roughness: 0.62 });
-  turned([[0, 0.865], [r * 0.93, 0.865], [r * 0.99, 0.875], [r, 0.895], [r * 0.985, 0.925], [r * 0.93, 0.943], [r * 0.80, 0.948], [0, 0.942]], pad, x, 0, z, null, 40);
-  turned([[0, 0.835], [r * 0.60, 0.838], [r * 0.80, 0.852], [r * 0.80, 0.866]], mat(0x3a4248, { roughness: 0.5 }), x, 0, z, null, 28);
-  cyl(0.017, 0.017, 0.34, C.steel, x, 0.68, z, null, 14, steel); turned([[0.0, 0.06], [0.040, 0.06], [0.034, 0.10], [0.028, 0.14], [0.028, 0.53], [0.022, 0.55], [0, 0.55]], mat(0x2b3136, { roughness: 0.4, metalness: 0.3 }), x, 0, z, null, 20);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.0095, LIGHT ? 6 : 10, LIGHT ? 24 : 48), mat(C.steel, steel)); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.36, z); ring.castShadow = true; lab.add(ring);
-  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, sp = cyl(0.006, 0.006, r * 0.80, C.steel, x + Math.cos(a) * r * 0.41, 0.36, z + Math.sin(a) * r * 0.41, null, 8, steel); sp.rotation.set(0, -a, Math.PI / 2, "YXZ"); }
-  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4 + (turn || 0), L = r * 1.06, leg = box(L, 0.022, 0.034, C.steel, x + Math.cos(a) * L / 2, 0.062, z + Math.sin(a) * L / 2, null, steel); leg.rotation.set(0, -a, -0.10, "YXZ"); cyl(0.017, 0.020, 0.036, 0x15181a, x + Math.cos(a) * L * 0.96, 0.018, z + Math.sin(a) * L * 0.96, null, 14, { roughness: 0.7 }); }
-}
+/* ---------- Doors and drawers for the cabinets (the stools are in js/core/benchware.js) ---------- */
 // a run of cabinet fronts along x, facing +z (or -z): a drawer over a door in each bay, with a bar handle on each
 function caseFronts(x0, x1, z, face, y0, y1, bays, parent) {
   const front = mat(C.cab, { roughness: 0.38 }), bar = mat(C.steel, { metalness: 0.9, roughness: 0.22 }), w = (x1 - x0) / bays, dh = (y1 - y0) * 0.21, g = 0.007;

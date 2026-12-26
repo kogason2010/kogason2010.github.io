@@ -118,25 +118,26 @@ if ( uLab > 0.0 ) {
 function roomLitMat(R, m, o) {
   if (!LAB_ON || !m || !m.isMeshStandardMaterial || m.userData.labLit) return m;
   o = o || {}; const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey(), rich = !m.userData.trueColor, own = m.hasOwnProperty("onBeforeCompile");
-  m.userData.labLit = R.key; m.defines = Object.assign({}, m.defines, { LABMAP: o.map || 0 });
+  m.userData.labLit = R.key; if (own) m.labWas = was; m.defines = Object.assign({}, m.defines, { LABMAP: o.map || 0 });
   m.onBeforeCompile = (sh, r) => {
     if (own) was.call(m, sh, r);
     Object.assign(sh.uniforms, R.U);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLabP;").replace("#include <project_vertex>", "#include <project_vertex>\n{ vec4 lp = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nlp = instanceMatrix * lp;\n#endif\nvLabP = ( modelMatrix * lp ).xyz; }");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + R.pars)
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );", rich ? `vec4 diffuseColor = vec4( mix( diffuse, pow( diffuse, vec3( 2.2 ) ), uLab * ${LAB_RICH.toFixed(2)} ), opacity );` : "vec4 diffuseColor = vec4( diffuse, opacity );")
+      .replace("#include <color_fragment>", m.userData.deep ? `diffuseColor.rgb *= mix( vColor, pow( vColor, vec3( 2.2 ) ), uLab * ${LAB_RICH.toFixed(2)} );` : "#include <color_fragment>")   // (the same for things coloured point by point, where it's asked for)
       .replace("#include <lights_fragment_end>", R.frag + "\n#include <lights_fragment_end>")
       // clear glass still shows what it reflects
       .replace("#include <tonemapping_fragment>", (m.transparent ? "if ( uLab > 0.0 ) { vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular; float gl = clamp( max( sp.r, max( sp.g, sp.b ) ), 0.0, 1.0 ), rim = pow( 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 2.2 ); if ( opacity < 0.6 ) gl_FragColor.a *= 0.42 + 1.5 * rim; gl_FragColor.a = clamp( gl_FragColor.a + gl * ( 1.0 - gl_FragColor.a ), 0.0, 1.0 ); }\n" : "") + "#include <tonemapping_fragment>");
   };
-  m.customProgramCacheKey = () => R.key + rich + m.transparent + (own ? wasKey + was.toString().length : ""); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => R.key + rich + !!m.userData.deep + m.transparent + (own ? wasKey + was.toString().length : ""); m.needsUpdate = true; return m;
 }
-// everything in the room. A few materials (the shared glass) are used in more than one room: each room has its own copy of those
+// everything in the room. A few materials (the shared glass, the glassware) are used in more than one room: each room has its own copy of those
 function roomLitAll(R, root) {
   if (!LAB_ON) return;
   const one = m => {
     if (!m || !m.isMeshStandardMaterial || m.userData.labLit === R.key) return m; if (!m.userData.labLit) return roomLitMat(R, m);
-    if (!R.copies.has(m)) { const c = m.clone(); delete c.userData.labLit; c.defines = Object.assign({}, m.defines); R.copies.set(m, roomLitMat(R, c)); } return R.copies.get(m);
+    if (!R.copies.has(m)) { const c = m.clone(); if (m.labWas) c.onBeforeCompile = m.labWas; delete c.userData.labLit; c.defines = Object.assign({}, m.defines); R.copies.set(m, roomLitMat(R, c)); } return R.copies.get(m);
   };
   (root || R.root).traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
 }

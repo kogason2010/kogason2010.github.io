@@ -4,11 +4,5 @@
    +x points right, +y up and +z toward the front of the room. */
 "use strict";
 
-// analytical balance with draft shield
-box(0.34, 0.11, 0.44, C.inst, 0.32, 1.365, -3.72, lab);
-box(0.2, 0.05, 0.012, C.bezel, 0.32, 1.37, -3.494, lab);
-plane(0.14, 0.03, new THREE.MeshBasicMaterial({ color: 0x7fe3ff }), 0.32, 1.37, -3.487, 0, lab);
-cyl(0.07, 0.07, 0.01, C.steel, 0.32, 1.43, -3.76, lab, 20, { metalness: 0.7, roughness: 0.25 });
-box(0.3, 0.32, 0.32, glass, 0.32, 1.585, -3.78, lab).castShadow = false;
-box(0.31, 0.015, 0.33, C.inst, 0.32, 1.75, -3.78, lab);
-[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => box(0.012, 0.32, 0.012, C.inst, 0.32 + p[0] * 0.15, 1.585, -3.78 + p[1] * 0.16, lab));
+// analytical balance with its draft shield (js/core/benchware.js), weighing out a little of a standard onto weighing paper
+{ const W = new Ware(); balance(W, 0.32, 1.31, -3.76, 0, 1.38, "0.05012 g", { load: weighing(0xf8f6ee) }); vial(0.62, 1.31, -3.60, 2.0, 0xf2f9fc, 0x1f6fb5, W); vial(0.655, 1.31, -3.56, 2.0, 0xf2f9fc, 0x1f6fb5, W, { fill: 0.45 }); W.add("steel", new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0.05, 0.002, 0], [0.12, 0.001, 0]].map(p => new THREE.Vector3(...p))), 6, 0.0022, 8), INK.steel, at3(0.52, 1.3135, -3.42, 0.3)); W.add("steel", turnGeo([[0.0135, 0.0045], [0.011, 0.0018], [0.006, 0], [0, 0]], 16).scale(1.5, 1, 1), INK.steel, at3(0.505, 1.3115, -3.415, 0.3)); W.done(); }   // (beside it: two vials ready to fill, and a spatula)

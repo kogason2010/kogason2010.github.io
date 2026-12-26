@@ -15,10 +15,12 @@
 | Getting a view ready behind the loading card (shaders, shapes, pictures), a little at a time | `core/warm.js` |
 | The campus's film look, glow, contact shade and blurred distance | `campus/finish.js`, `LOOK_GLSL` in `core/scene.js` |
 | Colours (`C`), materials and the modelling helpers every instrument uses (`box`, `cyl`, `plane`, `mat`, `tex`, `module`, `lcModule`…) | `core/helpers.js` |
+| **Glassware**: beakers, flasks, bottles, vials and what's in them, bent and coloured as light really would be; the printed labels and their facts (`REAGENTS`); `Ware`, which gathers up a shelf so it's drawn together | `core/glassware.js` |
+| **Things on the benches**: pipettes, tips, racks, stirrer, balance, clamps, gloves, binders, cartons, carboys, gas cylinders, keyboards, stools | `core/benchware.js` |
 | Lights and the Lights on/off switch | `core/lights.js` |
 | Floating molecules behind the dioramas (eight real ones, `BG_MOLS`) | `core/background.js` |
 | Going up and down stairs | `core/levels.js` |
-| **Kogason lab** room, floor, window, the name on the wall, exit door; stools and cabinet fronts | `lab/room.js` |
+| **Kogason lab** room, floor, window, the name on the wall, exit door; cabinet fronts | `lab/room.js` |
 | How light behaves indoors: ceiling panels, windows, strips and lamps, sunbeam, soft shadows, reflections. A room describes itself once with `roomLight({…})` | `core/room-light.js`, worked out in a worker by `core/bake.js` |
 | Each room's own description, with its day and night colours | `lab/light.js`, `basement/light.js`, `chemistry/light.js`, `math/light.js` |
 | Back bench, stool, shelf | `lab/workstation.js` |

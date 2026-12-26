@@ -23,6 +23,8 @@ function buildColumnStorage() {
     if (r % 2 === 0) plane(0.2, 0.04, new THREE.MeshBasicMaterial({ map: drawerTex }), x - 0.06, y + 0.06, 0.223, 0, cc);
   }
   // columns and boxes on top
-  [[-0.3, 0x2f6fb5], [-0.12, 0xd23c3c], [0.06, 0x3fae6a]].forEach(([dx, c]) => box(0.16, 0.06, 0.32, c, dx, 1.13, 0, cc, { roughness: 0.55 }));
-  [-0.05, 0.05].forEach((dz, i) => { const col = cyl(0.012, 0.012, 0.16, C.steel, 0.25, 1.115, dz, cc, 12, steelM); col.rotation.x = Math.PI / 2; cyl(0.018, 0.018, 0.03, i ? 0x2f6fb5 : 0xd23c3c, 0.25, 1.115, dz + 0.09, cc, 12).rotation.x = Math.PI / 2; });
+  {   // on top: columns in their boxes, and four out on a mat (js/core/benchware.js)
+    const W = new Ware(cc), T = 1.10; [[-0.33, 0, INK.blue, "C18\n4.6 × 250 mm, 5 µm"], [-0.325, 1, INK.red, "C8\n4.6 × 150 mm, 5 µm"], [-0.12, 0, INK.green, "HILIC\n2.1 × 100 mm, 1.7 µm"]].forEach(([x, k, c, t]) => columnBox(W, x, T + k * 0.0595, 0, k * 0.05, c, t)); W.box("soft", 0.34, 0.006, 0.34, 0x3a4a56, 0.20, T + 0.003, 0, 0, 0.002);
+    [[0.075, 0.24, 0.0125, INK.blue, "C18\n4.6 × 150 mm, 5 µm"], [0.150, 0.19, 0.0100, INK.red, "Phenyl-hexyl\n3.0 × 100 mm, 2.7 µm"], [0.220, 0.19, 0.0085, INK.green, "HILIC\n2.1 × 100 mm, 1.7 µm"], [0.295, 0.28, 0.0125, INK.orange, "SEC\n4.6 × 300 mm, 3 µm"]].forEach(([x, l, r, c, t], i) => lcColumn(W, at3(x, T + 0.007 + r * 1.62, 0, (i % 2 ? 0.04 : -0.03)), l, r, c, t)); W.done();
+  }
 }

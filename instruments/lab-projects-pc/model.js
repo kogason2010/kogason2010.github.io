@@ -136,6 +136,4 @@ box(1.5, 0.92, 0.06, C.metal, 1.3, 2.0, -4.0, gScreen);
 const screenMesh = plane(1.38, 0.8, new THREE.MeshBasicMaterial({ map: deskTex }), 1.3, 2.0, -3.965, 0, gScreen);
 box(0.1, 0.4, 0.1, C.metal, 1.3, 1.5, -4.05, gScreen); box(0.46, 0.04, 0.28, C.metal, 1.3, 1.33, -4.02, gScreen);
 scaleAbout(gScreen, 0.66, 1.3, 1.31, -4.05);
-box(0.66, 0.03, 0.22, 0x3a4047, 1.3, 1.325, -3.5, lab);
-box(0.09, 0.025, 0.14, 0x3a4047, 1.8, 1.322, -3.5, lab);
-box(0.32, 0.03, 0.44, C.line, 2.05, 1.325, -3.4, lab).rotation.y = -0.25;
+{ const W = new Ware(); keyboard(W, 1.27, 1.31, -3.50, 0, 0x2c3236, 0x464e54); W.box("soft", 0.25, 0.004, 0.23, 0x2a3036, 1.72, 1.312, -3.49, 0, 0.0015); mouse(W, 1.72, 1.314, -3.49, -0.06, 0x33393e); notebook(W, 2.22, 1.31, -3.44, -0.22, 0x1f5f9c, true); pen(W, 2.05, 1.31, -3.38, -1.45, INK.red); W.done(); }

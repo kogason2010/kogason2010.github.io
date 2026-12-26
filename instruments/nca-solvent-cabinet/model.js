@@ -21,5 +21,5 @@ function buildSolventCabinet() {
   plane(0.5, 0.125, new THREE.MeshBasicMaterial({ map: flamTex2 }), 0, 1.5, 0.296, 0, sc);
   [-0.3, 0.3].forEach(dx => cyl(0.04, 0.04, 0.03, 0x6b767c, dx, 1.76, -0.1, sc, 16));
   tubeAlong(sc, [V3(0.3, 1.77, -0.1), V3(0.3, 2.3, -0.2), V3(0.3, 3.0, -0.25)], 0.035, mat(0xb9c3c8, steelM));            // vent duct
-  [[-0.3, 0xe9eef0], [-0.1, 0x8a4b1d], [0.12, 0xe9eef0], [0.3, 0x8a4b1d]].forEach(([dx, c]) => { cyl(0.08, 0.08, 0.3, c, dx, 1.87, 0.05, sc, 18, { roughness: 0.3, transparent: c !== 0xe9eef0, opacity: 0.92 }); cyl(0.03, 0.03, 0.05, 0x1f2428, dx, 2.04, 0.05, sc, 12); });
+  { const W = new Ware(sc); carrier(W, -0.30, 1.72, 0.06, 0.12, 0xb0382c, "acn", 0x1f5fb0); carrier(W, -0.06, 1.72, 0.03, -0.10, 0x2a4f8a, "meoh", 0x2f8f4e); W.done(); }   // two bottles on their way to the bench, each in its carrier
 }
