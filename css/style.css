@@ -93,6 +93,7 @@ body.os-mode .tag, body.os-mode .tools, body.os-mode .hint { opacity: 0; pointer
 .sound-btn.on .mute { display: none; }
 .tools .sound-btn.on { border-color: var(--accent); color: var(--accent); }
 .btn:focus-visible, .hot:focus-visible, .close:focus-visible, .sheet a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#sheetBody:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 
 .hint, .caption {
   position: fixed; z-index: 2; left: 50%; transform: translateX(-50%);

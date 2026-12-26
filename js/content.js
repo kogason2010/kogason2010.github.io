@@ -57,6 +57,17 @@ const SECTIONS = {
       <button class="btn primary" type="button" data-particles>Try particle mode</button>
       <p class="also">Every source and license is in the <a href="https://github.com/kogason2010/kogason2010.github.io/blob/main/assets/CREDITS.md" target="_blank" rel="noopener">credits</a>.</p>`
   },
+  nmr: {
+    kicker: "Basement · NMR",
+    title: "What’s in the fraction?",
+    html: `
+      <p>The SFC over there separates a mixture and collects each part in its own bottle. Nuclear magnetic resonance then says what each part is. In a strong enough field, hydrogen nuclei pick up and give back radio waves, and the exact frequency depends on where each hydrogen sits in the molecule.</p>
+      <div class="row"><span class="k">On the screen</span><span class="v">Caffeine in heavy water. Three methyl groups give three lines of the same size, at 3.23, 3.40 and 3.88 ppm. The one hydrogen on the ring comes at 7.88 ppm, a third as big. (<a href="https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000206" target="_blank" rel="noopener">BMRB</a>)</span></div>
+      <div class="row"><span class="k">64 scans</span><span class="v">Each scan adds to the signal, while the noise grows only as the square root of how many there are. So 64 scans are 8 times as clear as one.</span></div>
+      <div class="row"><span class="k">400 MHz</span><span class="v">The frequency hydrogen answers at in this magnet, about 9.4 tesla. The Earth’s field is around 0.00005 tesla.</span></div>
+      <div class="row"><span class="k">Kept cold</span><span class="v">The coil carries its current for years without a power supply, as long as it sits in liquid helium at 4.2 K. Liquid nitrogen at 77 K round the outside slows the helium boiling away.</span></div>
+      <div class="row"><span class="k">The red line</span><span class="v">Where the stray field drops to 5 gauss. Anyone with a pacemaker stays outside it, and so does loose steel. The magnet is always on.</span></div>`
+  },
   co2: {
     kicker: "Basement · gas supply",
     title: "Where the CO₂ comes from",

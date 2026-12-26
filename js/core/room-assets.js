@@ -67,9 +67,16 @@ const ROOM_SCRIPTS = {
     ],
     [
       "instruments/nca-hplc-modules/model.js",
+      "js/campus/robot.js",
+      "js/campus/bots.js",
+      "js/library/kit.js",
     ],
     [
       "js/chemistry/assembly.js",
+    ],
+    [
+      "js/chemistry/hall.js",
+      "js/chemistry/column.js",
     ],
   ],
   library: [
@@ -91,6 +98,7 @@ const ROOM_SCRIPTS = {
       "js/math/lattice.js",
       "js/math/light.js",
       "js/math/room.js",
+      "js/math/sculptures.js",
     ],
     [
       "js/math/content.js",

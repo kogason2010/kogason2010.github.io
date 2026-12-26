@@ -85,6 +85,14 @@ Object.assign(SECTIONS, {
       <ul class="m-seven">
         ${MILLENNIUM.map(([n, st, l]) => `<li class="${st === "Solved" ? "solved" : ""}"><b>${n}</b><span class="m-tag">${st}</span><br>${l}</li>`).join("")}
       </ul>
+      <p>Under each frame is a sculpture worked out from the problem's own mathematics, by the page you're looking at:</p>
+      <div class="row"><span class="k">Yang–Mills</span><span class="v">A piece of the lattice in the middle of the hall. The field lives on the links, and its energy is measured round the squares</span></div>
+      <div class="row"><span class="k">Riemann</span><span class="v">The size of ζ(s) over the critical strip, from 3 to 35 up the imaginary axis. The five lit points are its first zeros, at 14.13, 21.02, 25.01, 30.42 and 32.94, all on the middle line</span></div>
+      <div class="row"><span class="k">P vs NP</span><span class="v">A short round trip through 60 cities on a globe, found by untangling crossings. Whether it's the very shortest is much harder to say</span></div>
+      <div class="row"><span class="k">Navier–Stokes</span><span class="v">A ring vortex, the flow in a smoke ring</span></div>
+      <div class="row"><span class="k">Hodge</span><span class="v">The complex curve z⁵ + w⁵ = 1. It lives in four dimensions, and this is its shadow in three, following a construction by Andrew Hanson</span></div>
+      <div class="row"><span class="k">Birch and Swinnerton-Dyer</span><span class="v">The curve y² + y = x³ − x with rational points on it. The amber line adds two of them to make a third</span></div>
+      <div class="row"><span class="k">Poincaré</span><span class="v">Any loop on a sphere can be shrunk to a point. The theorem says that a closed three-dimensional space where that's always possible is the three-dimensional sphere</span></div>
       <p>Grigori Perelman proved the Poincaré conjecture. The Institute announced his prize on 18 March 2010; he declined it, saying it should have been shared with Richard Hamilton, whose Ricci-flow program his proof completed. He had also declined the Fields Medal in 2006.</p>
       ${mathSources("clay")}`,
   },

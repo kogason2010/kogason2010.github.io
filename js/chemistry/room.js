@@ -9,10 +9,17 @@ let chemBuilt = false;
 const CHR = { x0: ROOM0, x1: 15.6, z0: ROOM0, z1: 7.4 }; CHR.w = CHR.x1 - CHR.x0; CHR.d = CHR.z1 - CHR.z0; CHR.cx = (CHR.x0 + CHR.x1) / 2; CHR.cz = (CHR.z0 + CHR.z1) / 2;
 
 function buildChemRoom() {
-  // slab and floor: the Kogason lab's polished tiles, in a cooler shade (their pictures are laid out by the metre)
+  // slab and floor: poured and polished, pale stone chips in it, with a joint every 3.2 m (its pictures are laid out by the metre)
+  const N = LIGHT ? 768 : 1536, art = shine => (g, w, h) => {
+    const R = seeded(204), k = w / 1536; g.fillStyle = shine ? "#7d7d7d" : "#ccd2d6"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h, r = (90 + R() * 240) * k, v = R() < 0.5; [0, -w, w].forEach(a => [0, -h, h].forEach(b => { const q = g.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); q.addColorStop(0, shine ? (v ? "rgba(150,150,150,0.16)" : "rgba(90,90,90,0.16)") : v ? "rgba(228,233,236,0.20)" : "rgba(166,177,185,0.16)"); q.addColorStop(1, "rgba(200,206,210,0)"); g.fillStyle = q; g.fillRect(x + a - r, y + b - r, r * 2, r * 2); })); }
+    const C2 = ["#e8ecee", "#f4f6f6", "#aab4bb", "#8e9aa3", "#7d9cb8", "#b9b2a4", "#dfe4e7"]; for (let i = 0; i < 9000; i++) { const x = R() * w, y = R() * h, s = (1.2 + R() * R() * 5.6) * k, a = R() * 6.283, c = C2[(R() * 7) | 0], o = 0.35 + R() * 0.5; if (shine) { g.fillStyle = `rgba(105,105,105,${o * 0.5})`; } else { g.globalAlpha = o; g.fillStyle = c; } g.beginPath(); for (let j = 0; j < 5; j++) { const b = a + j * 1.2566 + (R() - 0.5) * 0.7, q = s * (0.65 + R() * 0.5); j ? g.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q) : g.moveTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = shine ? "#d8d8d8" : "#8d989f"; g.fillRect(0, 0, w, 3 * k); g.fillRect(0, 0, 3 * k, h);
+  };
+  const resin = tex(art(false), N, N), resinShine = tex(art(true), N, N); resinShine.encoding = THREE.LinearEncoding; [resin, resinShine].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 3.2, 1 / 3.2); t.anisotropy = LIGHT ? 4 : 16; });
   box(CHR.w, 0.3, CHR.d, 0x66747d, CHR.cx, -0.16, CHR.cz, chem).userData.shell = true;
   const fg = new THREE.PlaneGeometry(CHR.w, CHR.d), uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * CHR.w, uv.getY(i) * CHR.d);
-  const floor = FX_CHEM.floor = new THREE.Mesh(fg, chemLit(new THREE.MeshStandardMaterial({ map: floorTex, roughnessMap: floorShine, color: 0xdbe8f4, roughness: 0.80, metalness: 0 }), { map: 1 }));
+  const floor = FX_CHEM.floor = new THREE.Mesh(fg, chemLit(new THREE.MeshStandardMaterial({ map: resin, roughnessMap: resinShine, color: 0xf2f5f7, roughness: 0.80, metalness: 0 }), { map: 1 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(CHR.cx, 0.002, CHR.cz); floor.receiveShadow = true; floor.userData.keep = floor.userData.shell = true; chem.add(floor);
   { const ds = dropShadow(chem, -0.7); ds.scale.set(CHR.w / ROOMSZ, CHR.d / ROOMSZ, 1); ds.position.set(CHR.cx + 0.25, -0.7, CHR.cz + 0.25); }
   // soft darkening where floor meets wall (js/chemistry/light.js works it out properly where it can)
@@ -23,15 +30,15 @@ function buildChemRoom() {
   const wallM = [CH.wallA, CH.wallB].map((c, i) => { const m = mat(c, { roughness: 0.86, metalness: 0 }); m.userData.aged = "wall" + i; return chemLit(m, { map: 2 }); });
   // walls, with the exit door in the back wall (same place as the Kogason lab's)
   const DX0 = DOOR.x - DOOR.w / 2, DX1 = DOOR.x + DOOR.w / 2;
-  box(0.3, 5, CHR.d, wallM[0], -4.35, 2.35, CHR.cz, chem).userData.shell = true;
+  { const a = 5.13, b = 7.03, h = 2.55, W = (z0, z1, y0, y1) => { box(0.3, y1 - y0, z1 - z0, wallM[0], -4.35, (y0 + y1) / 2, (z0 + z1) / 2, chem).userData.shell = true; }; W(CHR.z0, a, -0.15, 4.85); W(b, CHR.z1, -0.15, 4.85); W(a, b, h, 4.85); }   // (round the dispatch door: HDOCK in js/chemistry/hall.js)
   box(DX0 - ROOM0, 5, 0.3, wallM[1], (ROOM0 + DX0) / 2, 2.35, -4.35, chem).userData.shell = true;
   box(CHR.x1 - DX1, 5, 0.3, wallM[1], (DX1 + CHR.x1) / 2, 2.35, -4.35, chem).userData.shell = true;
   box(DOOR.w, 4.85 - DOOR.h, 0.3, wallM[1], DOOR.x, (4.85 + DOOR.h) / 2, -4.35, chem).userData.shell = true;
-  box(0.06, 0.16, CHR.d, C.trim, -4.17, 0.08, CHR.cz, chem);
+  box(0.06, 0.16, 5.03 - CHR.z0, C.trim, -4.17, 0.08, (5.03 + CHR.z0) / 2, chem); box(0.06, 0.16, CHR.z1 - 7.13, C.trim, -4.17, 0.08, (CHR.z1 + 7.13) / 2, chem);
   box(DX0 - ROOM0, 0.16, 0.06, C.trim, (ROOM0 + DX0) / 2, 0.08, -4.17, chem); box(CHR.x1 - DX1, 0.16, 0.06, C.trim, (DX1 + CHR.x1) / 2, 0.08, -4.17, chem);
   box(0.34, 0.05, CHR.d + 0.04, 0xeef1ef, -4.35, 4.875, CHR.cz, chem); box(CHR.w + 0.04, 0.05, 0.34, 0xeef1ef, CHR.cx, 4.875, -4.35, chem);
   // a blue band at bench height round both walls, and the lab's name
-  box(0.03, 0.12, CHR.d, CH.accent, -4.185, 2.25, CHR.cz, chem, { roughness: 0.5 });
+  box(0.03, 0.12, 4.95 - CHR.z0, CH.accent, -4.185, 2.25, (4.95 + CHR.z0) / 2, chem, { roughness: 0.5 });
   box(CHR.x1 - DX1, 0.12, 0.03, CH.accent, (DX1 + CHR.x1) / 2, 2.25, -4.185, chem, { roughness: 0.5 });
   box(DX0 - ROOM0, 0.12, 0.03, CH.accent, (ROOM0 + DX0) / 2, 2.25, -4.185, chem, { roughness: 0.5 });
   const nameTex = tex((g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#24303a"; g.font = "800 190px 'Bricolage Grotesque', 'Segoe UI', sans-serif"; g.fillText("NCA", 6, 160); g.fillStyle = "#2566ad"; g.font = "500 58px 'IBM Plex Mono', monospace"; g.fillText("LIQUID CHROMATOGRAPHY LAB", 12, 236); }, 1024, 256); nameTex.anisotropy = 8;

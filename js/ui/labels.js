@@ -105,7 +105,7 @@ function openSection(key, focusScene = true) {
   if (sheet.classList.contains("closed")) sheetOpener = document.activeElement;
   sheet.classList.remove("closed"); sheet.setAttribute("aria-hidden", "false"); sheet.inert = false; document.body.classList.add("sheet-open");
   hint.hidden = true;
-  sheetBody.scrollTop = 0;
+  sheetBody.scrollTop = 0; if (sheetBody.scrollHeight > sheetBody.clientHeight + 2) sheetBody.tabIndex = 0; else sheetBody.removeAttribute("tabindex");   // (so the arrow keys can scroll it)
   if (focusScene) focusOn(hotspots.find(x => x.key === key));
   else unfocus();
   const field = key === "libCatalog" && document.getElementById("libSearch");

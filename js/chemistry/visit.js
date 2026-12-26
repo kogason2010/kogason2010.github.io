@@ -8,7 +8,7 @@ function buildChem() {
   if (chemBuilt) return;
   chemBuilt = true;
   const before = hotspots.length;
-  buildChemRoom(); buildChemInstruments(); buildAssembly(); setupLcLive();
+  buildChemRoom(); buildChemInstruments(); buildHall(); buildAssembly(); buildGlassColumn(); setupLcLive(); buildHallBots();
   if (LAB_ON) { roomBake(CHEM_LIGHT); }
   // fewer draw calls: merge static meshes inside each clickable group, then the rest of the room
   const keep = new Set([FX_CHEM.carriage, FX_CHEM.fArm, FX_CHEM.plume, FX_CHEM.ripple, FX_CHEM.doorPivot, FX_CHEM.lcScreenMesh, FX_CHEM.clock, ASM.dyn, ASM.belt, FX_CHEM.floor]);
@@ -39,5 +39,5 @@ PLACES.chem = {
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 }); sun.shadow.camera.updateProjectionMatrix();
   },
   leave(done) { lcAbort(); FX_CHEM.doorGoal = 1; animateCamera(DOOR_POSE.pos.clone(), DOOR_POSE.tgt.clone(), 1.5, done); },
-  exit() { lcAbort(); controls.maxDistance = 36; FX_CHEM.doorGoal = 0; FX_CHEM.doorOpen = 0; if (FX_CHEM.doorPivot) FX_CHEM.doorPivot.rotation.y = 0; },
+  exit() { lcAbort(); keepShadows(null); controls.maxDistance = 36; FX_CHEM.doorGoal = 0; FX_CHEM.doorOpen = 0; if (FX_CHEM.doorPivot) FX_CHEM.doorPivot.rotation.y = 0; },
 };

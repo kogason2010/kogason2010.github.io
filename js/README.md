@@ -16,7 +16,7 @@
 | The campus's film look, glow, contact shade and blurred distance | `campus/finish.js`, `LOOK_GLSL` in `core/scene.js` |
 | Colours (`C`), materials and the modelling helpers every instrument uses (`box`, `cyl`, `plane`, `mat`, `tex`, `module`, `lcModule`…) | `core/helpers.js` |
 | Lights and the Lights on/off switch | `core/lights.js` |
-| Floating molecules behind the dioramas | `core/background.js` |
+| Floating molecules behind the dioramas (eight real ones, `BG_MOLS`) | `core/background.js` |
 | Going up and down stairs | `core/levels.js` |
 | **Kogason lab** room, floor, window, the name on the wall, exit door; stools and cabinet fronts | `lab/room.js` |
 | How light behaves indoors: ceiling panels, windows, strips and lamps, sunbeam, soft shadows, reflections. A room describes itself once with `roomLight({…})` | `core/room-light.js`, worked out in a worker by `core/bake.js` |
@@ -29,6 +29,7 @@
 | IC workstation app | `lab/ic-workstation.js` |
 | Particle mode, distillation vapour | `lab/effects.js` |
 | **Basement**: stair, room, bench | `basement/basement.js` |
+| The NMR bay: the magnet, its 5 gauss line, the desk and the caffeine spectrum (`NMR_PEAKS`) | `basement/nmr.js` |
 | SFC chemistry and its workstation app | `basement/sfc.js` |
 | Tags, hovering, clicking, the info sheet | `ui/labels.js` |
 | **Campus** constants and toolkit | `campus/setup.js` |
@@ -50,7 +51,7 @@
 | Build order and mesh merging | `campus/build.js` |
 | Day/night outside, the sun's shadow patch, adaptive resolution | `campus/atmosphere.js` |
 | Drawing only what's in view, and simpler shapes further off | `campus/cull.js` (the lawn's part is in `campus/grass.js`) |
-| Driving and flying, camera, HUD, minimap, going in and out | `campus/drive.js` |
+| Driving and flying, camera, HUD, the campus map (`paintMinimap` paints it, `drawMinimap` adds what moves), going in and out | `campus/drive.js` |
 | **Space** (in the Places menu, or hold Space for 10 s outside): arriving, flying, the camera, the panel, the way back | `space/space.js` |
 | Its orbit (real height, speed and tilt, ten times too fast), where the Sun and Moon are today, and what's underneath | `space/orbit.js` |
 | Its stars, Milky Way, Sun and Moon | `space/sky.js` |
@@ -74,6 +75,7 @@
 | **Guided tour**: its stops and captions (`TOUR_STOPS`), the caption card and letterbox | `ui/tour.js` |
 | Merging the lab's static meshes (fewer draw calls) | `lab/merge.js` |
 | **Mathematics** hall: the Yang–Mills exhibits | `math/room.js` |
+| A sculpture for each of the seven Millennium Prize Problems, worked out from its own mathematics | `math/sculptures.js` |
 | Its live SU(2) lattice simulation | `math/lattice.js` |
 | Its panels (problem, evidence, prize rules) | `math/content.js` |
 | Entering it, camera and lattice controls | `math/visit.js` |
@@ -81,6 +83,8 @@
 | **NCA** (chemistry building) LC lab room | `chemistry/room.js` |
 | Its benches, and the order its instruments are built in | `chemistry/instruments.js` |
 | The robot assembly line (conveyor, pallets, driving the arms) | `chemistry/assembly.js` |
+| The hall round the line: the arms' cell, racks, display, the lane and its carriers, the dispatch door, plants, bots | `chemistry/hall.js` |
+| "Inside a column": the six-meter glass column that plays the UHPLC's run | `chemistry/column.js` |
 | The LC model and LC workstation app | `chemistry/lc.js` |
 | Entering and leaving it | `chemistry/visit.js` |
 | **Library** reading room: walls, gallery, columns, windows, dome, floor, the emblems and names, bookcases and books | `library/rotunda.js` |
