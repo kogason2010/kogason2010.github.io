@@ -27,6 +27,7 @@ DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Space (`space/`)
+- `station*`: the space station, made for this site in Blender. `tools/station/build.py` writes these files.
 - `earth-day*.webp`: land and sea colours from **Blue Marble: Next Generation**, NASA Earth Observatory (Reto Stöckli),
   in the copy that ships with the `three-globe` package. Resized and recompressed.
 - `earth-coast*.webp`: distance to the nearest coast, worked out from **Natural Earth** 1:10m land (public domain,

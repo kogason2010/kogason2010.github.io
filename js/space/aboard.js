@@ -96,28 +96,30 @@ function abdRobot() { const own = new Map(); ABD.swap = []; SPX.bot.traverse(o =
 const ABD_OUT = () => [SPX.trail, SPGATE.beads, SPX.walker && SPX.walker.root].filter(Boolean);
 const abdFov = () => innerWidth < innerHeight ? 84 : 68;   // (a tall screen sees more of the walls beside you with a wider lens)
 function enterCabin() {
-  ABD.on = true; ABD.vis = null; STI.g.visible = true; STI.mods.forEach(m => { m.g.visible = true; }); STM.room.visible = false; STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
+  ABD.on = true; ABD.under = 0; ABD.vis = null; STI.g.visible = true; STN.body.visible = STN.nose.visible = false; STI.mods.forEach(m => { m.g.visible = true; }); STM.tunnel.visible = false; ABD.swap.forEach(([o, , q]) => { o.material = q; }); ABD_OUT().forEach(o => { o.visible = false; });
   Object.assign(ABD, { back: { dist: CAM.dist, pitch: CAM.pitch }, c: 0, glide: 1.5 }); SP.p.set(0, 0.02, 13.62).add(STN.at); SP.v.set(0, 0, 0); SP.h = Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; CAM.yaw = 0; CAM.pitch = 0.16; CAM.dist = 2.2; CAM.idle = 9;
   camera.near = 0.03; camera.fov = abdFov(); camera.updateProjectionMatrix(); sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; hudEl.classList.add("aboard"); abdTags.hidden = false; hatchTag.hidden = true; for (const k in keys) keys[k] = false; ABD.clock = 0;
   document.getElementById("hudTitle").textContent = "KOGASON\u20111"; document.getElementById("hudEyebrow").textContent = "Aboard"; setHint(COARSE ? "Stick to float · hold Up or Down · tap a tag to open it" : "W A S D to float · Space up · Shift down · drag to look · E opens the nearest tag · bump into what's loose"); spaceBtnSync(); spaceHudSync(); CAB.dim = null; cabinLight(0); spaceLight(0, true); updateAboard(0, spaceTime); windowsLight(0, true); moveDoors(0, true); Object.assign(STI.dock, { k: 0, lock: 0, want: false }); stiDoorPut(STI.dock);   // (it opens once you can see it)
 }
 // out again. quick: something else is taking over (the campus, the lab), so just put things back
 function leaveCabin(quick) {
-  if (!ABD.on) return; ABD.on = false; ABD.shown = null; ABD.sk = 0; camera.clearViewOffset(); SPX.bot.visible = true; closeSheet(true); STI.g.visible = false; STN.body.visible = true; STM.room.visible = true; STM.tunnel.visible = true; ABD.swap.forEach(([o, m]) => { o.material = m; }); ABD_OUT().forEach(o => { o.visible = true; }); SPX.bot.scale.setScalar(1); hatchPut(1);
+  if (!ABD.on) return; ABD.on = false; ABD.shown = null; ABD.sk = 0; camera.clearViewOffset(); SPX.bot.visible = true; closeSheet(true); STI.g.visible = false; STN.body.visible = STN.nose.visible = true; STM.tunnel.visible = true; ABD.swap.forEach(([o, m]) => { o.material = m; }); ABD_OUT().forEach(o => { o.visible = true; }); SPX.bot.scale.setScalar(1); hatchPut(1);
   sun.shadow.autoUpdate = true; hudEl.classList.remove("aboard"); abdTags.hidden = true; CAM.dist = ABD.back.dist; CAM.pitch = ABD.back.pitch; CAM.yaw = 0; ABD.cool = 4; if (quick) return;
-  camera.near = 0.1; camera.fov = 58; camera.updateProjectionMatrix(); SP.p.set(0, 0.2, 19.5).add(STN.at); SP.v.set(0, 0, 5); SP.h = -Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; setSpaceHud(true); spaceHudSync(); setHint(spaceHint()); spaceLight(0, true); chaseSpace(0, true);
+  camera.near = 0.1; camera.fov = 58; camera.updateProjectionMatrix(); SP.p.set(0, -6.5, 24).add(STN.at); SP.v.set(0, -0.4, 5); SP.h = Math.PI / 2; SP.w = SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; setSpaceHud(true); spaceHudSync(); setHint(spaceHint()); spaceLight(0, true); chaseSpace(0, true);
 }
 function goOutside() { if (!ABD.on || worldBusy) return; worldBusy = true; fade(true, 340, () => { leaveCabin(); fade(false, 600, () => { worldBusy = false; }); }, "#000000"); }
 function hatchPut(k) { const H = STN.hatch, x = k * k * (3 - 2 * k) * 0.80; H.L.position.x = -x; H.R.position.x = x; H.k = k; }
 // flying into the hatch (js/space/space.js asks, each frame)
 function dockCheck(dt) {
-  ABD.cool -= dt; const x = SP.p.x - STN.at.x, y = SP.p.y - STN.at.y, z = SP.p.z - STN.at.z, H = STN.hatch;
+  ABD.cool -= dt; const D = STN.dock, x = SP.p.x - STN.at.x, y = SP.p.z - STN.at.z - D.z, z = D.y - (SP.p.y - STN.at.y), H = STN.hatch, up = SP.v.y;   // (the port's own metres: it opens along z, which is down)
   // its two halves part as you come up to it, and close behind you when you go
-  { const far = Math.hypot(x, y, z - 15), open = z > 13.5 && far < 7.5 + Math.max(0, -SP.v.z) * 1.1, k = H.k; H.k = Math.max(0, Math.min(1, k + (open ? dt / 1.0 : -dt / 1.5))); if (H.k !== k) { if (k === 0) doorSound(true); if (k === 1) doorSound(false); hatchPut(H.k); } }
-  if (ABD.cool <= 0 && !worldBusy && z > 14 && z < 17.2 && x * x + y * y < 1.3 && SP.v.z < 0.6) goAboard(); }
+  { const far = Math.hypot(x, y, z - 15), open = z > 13.5 && far < 7.5 + Math.max(0, up) * 1.1, k = H.k; H.k = Math.max(0, Math.min(1, k + (open ? dt / 1.0 : -dt / 1.5))); if (H.k !== k) { if (k === 0) doorSound(true); if (k === 1) doorSound(false); hatchPut(H.k); } }
+  // coming up from anywhere under it, you're drawn in to the middle, and the camera drops below to see the hatch (js/space/space.js)
+  { const r = Math.hypot(x, y), S = THREE.MathUtils.smoothstep, near = ABD.cool <= 0 && z > 14 ? (1 - S(z, 20, 26)) * (z > 19.6 ? 1 - S(r, 3.6, 6.5) : 1 - S(r, 2.0, 3.2)) : 0; ABD.under = (ABD.under || 0) + (near - (ABD.under || 0)) * (1 - Math.exp(-dt * 2.6)); if (near > 0 && up > 0.3) { const k = 1 - Math.exp(-dt * 1.9 * near); SP.p.x -= x * k; SP.p.z -= y * k; SP.v.x *= 1 - k; SP.v.z *= 1 - k; } }
+  if (ABD.cool <= 0 && !worldBusy && z > 14 && z < 17.2 && x * x + y * y < 1.3 && up > -0.6) goAboard(); }
 
 // outside, a tag on the hatch says where it is and how far, and takes you in. Off the screen, it waits at the edge nearest to it
-const hatchTag = document.createElement("button"), hatchAt = new THREE.Vector3(0, 0.95, 16.3); let hatchT = 0;
+const hatchTag = document.createElement("button"), hatchAt = new THREE.Vector3(0, STN.dock.y - 15.6, STN.dock.z); let hatchT = 0;
 hatchTag.type = "button"; hatchTag.id = "hatchTag"; hatchTag.className = "hot"; hatchTag.hidden = true; hatchTag.innerHTML = '<span class="lbl">Go aboard</span><small></small>'; document.getElementById("outTags").appendChild(hatchTag);
 hatchTag.addEventListener("click", goAboard);
 function hatchSee(dt) {
@@ -158,10 +160,10 @@ function updateAboard(dt, time) {
   spaceClock -= dt; if (spaceClock <= 0) { spaceClock = 0.5; const over = overName(ORB.lat, ORB.lon); hudAltEl.textContent = `${ORB.speed.toFixed(1)} km/s · ${Math.round(ORB.H * ORB.KM)} km up`; SP.over = over ? over[0].toUpperCase() + over.slice(1) : ""; spaceHudSync(); }
   adaptResolution();
 }
-// rooms you can't see into aren't drawn: from the hub, the labs whose doors aren't quite shut; from a lab, that one, and through its open door the hub and the one across it. The hull round them is only drawn for the cupola, whose windows it can be seen from
+// rooms you can't see into aren't drawn: from the hub, the labs whose doors aren't quite shut; from a lab, that one, and through its open door the hub and the one across it. The hull round them, and what hangs under the hub, aren't drawn at all from in here: you'd see nothing else from the cupola
 function abdSee() {
   const c = _q.copy(camera.position).sub(STN.at), down = SP.p.y - STN.at.y < -1.6 && c.y < -1.3 && Math.max(Math.abs(c.x), Math.abs(c.z)) < 2.5, own = STI.mods.find(m => c.x * m.dir[0] + c.z * m.dir[2] > 2.36), out = own && own.door.k > 0, key = (own ? own.id : "") + (down ? "down" : "") + STI.mods.map(m => (m.door.k > 0 ? 1 : 0)).join(""); if (key === ABD.vis) return; ABD.vis = key;
-  STN.body.visible = down; STI.mods.forEach(m => { const across = own && m.dir[0] === -own.dir[0] && m.dir[2] === -own.dir[2]; m.g.visible = !down && (own ? m === own || (out && across && m.door.k > 0) : m.door.k > 0); m.door.g.visible = !own || m === own || out; });
+  STI.mods.forEach(m => { const across = own && m.dir[0] === -own.dir[0] && m.dir[2] === -own.dir[2]; m.g.visible = !down && (own ? m === own || (out && across && m.door.k > 0) : m.door.k > 0); m.door.g.visible = !own || m === own || out; });
 }
 // the camera: close behind, never through a wall; over your shoulder, looking down, in the cupola
 function chaseCabin(dt, snap) {

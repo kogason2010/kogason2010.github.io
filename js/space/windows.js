@@ -1,5 +1,5 @@
 /* js/space/windows.js — The round windows in the station's labs, and the daylight that comes in by them. What you see through
-   them is what's really there: the Earth, the stars, the truss. The Sun is where it is outside, so its beams cross the
+   them is what's really there: the Earth, the stars, the wheel going round. The Sun is where it is outside, so its beams cross the
    labs as the station goes round, turn gold as it sets, and go out on the night side. js/space/cabin.js puts the light on
    things; this works out where each beam lands, draws the beam in the air, and the dust that shows in it.
    Where the windows are is in js/space/station.js, because they're in the outside too.

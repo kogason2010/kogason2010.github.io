@@ -58,7 +58,7 @@
 | Its orbit (real height, speed and tilt, ten times too fast), where the Sun and Moon are today, and what's underneath | `space/orbit.js` |
 | Its stars, Milky Way, Sun and Moon | `space/sky.js` |
 | The Earth: land, sea, clouds, city lights, air, airglow, northern lights | `space/earth.js` |
-| The orbital lab, its solar wings and arm | `space/station.js` |
+| The outside of the orbital lab: the Blender model, its wheel, wings and arm, the hatch underneath, lamps, what you bump into | `space/station.js` (to change the model: `tools/station/README.md`) |
 | The eight gates, the lights between them, and meteors | `space/gates.js` |
 | The asteroid (made like Bennu) and the robot on a spacewalk | `space/rocks.js` |
 | Going aboard the station: the hatch and its **Go aboard** tag, floating about, the camera, the tags and what they say | `space/aboard.js` |
