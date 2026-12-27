@@ -29,7 +29,7 @@ function buildSpaceBot() {
 /* ---------- going up and coming down ---------- */
 const SPACE_FILES = {};
 async function spaceData() {
-  const [milky, stars] = await Promise.all([spPicture("milky-way.webp"), fetch("assets/space/stars.bin").then(r => { if (!r.ok) throw new Error("Could not load the stars"); return r.arrayBuffer(); }), overLoad()]); SPACE_FILES.milky = milky; SPACE_FILES.stars = stars;
+  const [milky, stars] = await Promise.all([spPicture("milky-way.webp"), fetch("assets/space/stars.bin").then(r => { if (!r.ok) throw new Error("Could not load the stars"); return r.arrayBuffer(); }), overLoad(), stationLoad()]); SPACE_FILES.milky = milky; SPACE_FILES.stars = stars;
 }
 // the steps of the loading card, the first time. If one fails the rest are left, and the next try carries on from there
 let spaceStage = 0;
@@ -59,8 +59,8 @@ function enterSpace() {
   fade(true, 550, async () => {
     if (!spaceBuilt) await runWithLoader("Orbit", "Lifting off", spaceSteps()); else { arriveSpace(); await warmUp(); }
     if (!spaceBuilt) { cancelTravel(); worldBusy = false; if (spaceOn) closeSpace(); await showCampus(SPACE_RETURN); fade(false, 700); toast("Couldn't reach orbit. Check your connection and try again"); return; }   // (something didn't load)
-    SP.p.set(0, -13, 22); SP.v.set(0, 9.5, -7); chaseSpace(0, true);
-    fade(false, 900, () => { worldBusy = false; if (!travel) toast("Welcome to orbit. Fly through the gates, or into the lit hatch to go aboard"); }, "#000000");
+    SP.p.set(0, -13, 22); SP.v.set(0, 10.5, -7); chaseSpace(0, true);
+    fade(false, 900, () => { worldBusy = false; if (!travel) toast("Welcome to orbit. Fly through the gates, or up into the lit hatch under the station to go aboard"); }, "#000000");
   }, "#000000");
 }
 const spaceHint = () => COARSE ? "Stick to fly · hold Up or Down · drag elsewhere to look around" : "W A S D to fly · Space to rise · Shift to sink · drag to look · scroll to zoom";
@@ -68,7 +68,7 @@ function arriveSpace() {
   world.visible = false; spaceWorld.visible = true; spaceOn = true; scene.fog = null; scene.environment = null; keepShadows(null);
   camera.near = 0.1; camera.far = 1600; camera.updateProjectionMatrix(); orbStart();
   hemi.intensity = 0; fill.intensity = 0; headlight.intensity = 0; SP.night = night; if (night) { orbSwitch(true); ORB.u += ORB.skip; ORB.spin += ORB.skip / (2 * Math.PI) * ORB.period / 86164 * 2 * Math.PI; ORB.skip = 0; orbTurn(); }
-  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); shadowRes(QUALITY === "high" ? 4096 : LIGHT ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); shadowRes(QUALITY === "high" ? 4096 : LIGHT ? 1024 : 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   SP.p.set(0, 1.5, 0); SP.v.set(0, 0, 0); SP.h = Math.PI / 2; SP.w = 0; SP.roll = SP.pitch = 0; SPX.trailPts.length = 0; SP.rings = 0; SPX.near.forEach(n => { n.told = false; }); if (SPX.gatesReset) SPX.gatesReset();
   CAM.yaw = 0; CAM.pitch = 0.2; CAM.dist = 4.6;
   hudNearEl().hidden = true; hudAltEl.hidden = false; setSpaceHud(true); spaceHudSync();
@@ -163,6 +163,8 @@ function chaseSpace(dt, snap) {
   const yaw = SP.h + CAM.yaw, cp = Math.cos(CAM.pitch), dist = CAM.dist + 1.5;
   const want = _q.set(-Math.cos(yaw) * cp, Math.sin(CAM.pitch), Math.sin(yaw) * cp).multiplyScalar(dist).add(SP.p).add(_t.set(0, 0.4, 0));
   const look = _spu.set(Math.cos(SP.h) * 1.4, 0.3, -Math.sin(SP.h) * 1.4).add(SP.p);
+  // right under the station's hatch it goes below you, and looks up at it
+  if (ABD.under > 0.01) { const k = ABD.under, S = Math.sin(yaw), C = Math.cos(yaw); want.lerp(_t.set(-C * 2.5, -2.3, S * 2.5).add(SP.p), k); look.lerp(_t.set(C * 0.3, 2.2, -S * 0.3).add(SP.p), k); }
   camera.position.lerp(want, snap ? 1 : 1 - Math.exp(-dt * 5)); CAM.look.lerp(look, snap ? 1 : 1 - Math.exp(-dt * 8));
   if (camShake > 0) { camShake -= dt; camera.position.x += (Math.random() - 0.5) * camShake * 0.25; camera.position.y += (Math.random() - 0.5) * camShake * 0.25; }
   camera.lookAt(CAM.look);

@@ -47,7 +47,7 @@ const SECTIONS = {
     kicker: "About · this site",
     title: "How the lab is made",
     html: `
-      <p>Everything here is drawn in code with Three.js. No model files are loaded: the instruments, the buildings and the station are built as you arrive.</p>
+      <p>Nearly everything here is drawn in code with Three.js: the instruments, the buildings and the rooms aboard the station are built as you arrive. The outside of the station is a model made in Blender.</p>
       <div class="row"><span class="k">Light</span><span class="v">Rays are followed through each room to work out where its light goes, once, on your own computer</span></div>
       <div class="row"><span class="k">Seen from space</span><span class="v">The Earth is NASA's Blue Marble, with Natural Earth coastlines and clouds, and city lights by Solar System Scope (CC BY 4.0). The 8,874 stars are from the XHIP catalog, each in its real place.</span></div>
       <div class="row"><span class="k">Trees</span><span class="v">Grown with EZ-Tree by Daniel Greenheck (MIT), which also supplied the leaves and bark</span></div>

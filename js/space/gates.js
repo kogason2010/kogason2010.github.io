@@ -1,5 +1,5 @@
-/* js/space/gates.js — Eight gates to fly through, on a course that goes right round the station, out past the ends of its
-   wings, in front of the capsule and back underneath. A line of lights runs on to the next one. When you've been through all
+/* js/space/gates.js — Eight gates to fly through, on a course that goes right round the station, outside its wheel and back
+   underneath. A line of lights runs on to the next one. When you've been through all
    eight there's a shower of meteors: from up here you look down on them, burning up in the air 100 km above the ground, as
    the crews of real stations do. One goes by now and then on the night side too.
    Part of the kogason2010 lab. Scripts load in order from index.html and share one scope. */

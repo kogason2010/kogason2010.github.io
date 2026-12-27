@@ -9,7 +9,7 @@
 
 const TOUR_STOPS = [
   { place: "lab", shot: "home", title: "Welcome to Kogason Lab",
-    text: "Everything here is drawn in code with Three.js, with no model files. Each glowing tag opens a short explainer. This tour visits the highlights, from the benches to orbit." },
+    text: "Nearly everything here is drawn in code with Three.js. Each glowing tag opens a short explainer. This tour visits the highlights, from the benches to orbit." },
   { place: "lab", key: "hplc", title: "HPLC",
     text: "High-performance liquid chromatography pumps a sample through a packed column at high pressure. Compounds move at different speeds, so they reach the detector one after another." },
   { place: "lab", key: "ic", title: "Nexera IC",
