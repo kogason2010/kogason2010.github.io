@@ -1,0 +1,167 @@
+/* Shared by the static Pages site and the Vite public directory. */
+.studio-ready { isolation:isolate; background:#05090f }
+.studio-ready > :is(.hero__product,.hero__labels,.hero__wire,.hero-chart,.hero__gauge,.hero__captions,.hero__rail,.hero__scale-note,.hero__fallback,.hero__vignette,.hero__bg,.hero-canvas) { display:none!important }
+.studio-ready .hero__intro { z-index:3; left:var(--gutter); right:auto; padding-inline:0; margin:0; width:40vw; max-width:790px; container-type:inline-size }
+.studio-ready .hero__title { font-size:min(14.2cqw,11svh); max-width:none; letter-spacing:-.057em; line-height:1.02 }
+.studio-ready .hero__line { white-space:nowrap; overflow:clip; padding-right:.04em }
+.studio-ready .hero__lede { font-size:clamp(15px,min(1.24vw,2.4vh),22px); line-height:1.5 }
+.studio-ready .hero__ctas { gap:10px }
+.studio-ready .hero__scroll { z-index:4; bottom:max(47px,5vh) }
+.studio-ready .hero__scroll-line { height:24px }
+.ic-story {
+  position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden;
+  background: radial-gradient(ellipse 53% 80% at 74% 49%,#172c41 0%,#0a121f 48%,transparent 94%),linear-gradient(115deg,#05080e,#03070e);
+}
+.ic-story .visual {
+  position:absolute; width:min(52vw,92svh); left:71.5%; top:49.5%; aspect-ratio:10/9;
+  transform:translate(-50%,-50%); isolation:isolate
+}
+.ic-story :where(.scene,#optics,.portrait,.travel) { position:absolute; inset:0; opacity:0 }
+.ic-story .scene.intro { opacity:1 }
+.ic-story #optics { opacity:1; transform-origin:50% 50%; will-change:transform,opacity }
+.ic-story .portrait,.ic-story .travel,.plate-photo {
+  mask-image:linear-gradient(90deg,transparent,#000 10%,#000 91%,transparent),linear-gradient(0deg,transparent,#000 10%,#000 88%,transparent);
+  mask-composite:intersect
+}
+.ic-story .portrait,.ic-story .travel { inset:5.5556% 0; width:100%; height:88.889%; object-fit:contain }
+.ic-story .travel { inset:0; height:100%; margin:auto; max-width:840px }
+.ic-story #valve img,.ic-story #valve svg { position:absolute; width:100%; height:100%; inset:0 }
+/* The flow world: one canvas for the column, suppressor and cell, plus the valve as a DOM tile on the same camera. */
+.ic-story canvas.world { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+.ic-story #valve.world-tile { position:absolute; left:0; top:0; width:1000px; height:900px; transform-origin:0 0; opacity:0; will-change:transform;
+  mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%) }
+.ic-story:after { content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(90deg,#04080ef2 0%,#04080ed0 30%,#04080e00 47%) }
+.ic-story .copy,.ic-story .meter { z-index:2 }
+.ic-story .visual { z-index:1 }
+.ic-story .hud { position:absolute; left:0; right:0; top:0; margin:auto; opacity:0; visibility:hidden; transform-origin:50% 0;
+  background:radial-gradient(ellipse 60% 62% at 50% 50%,#050b13d9 30%,#050b1300 72%) }
+.ic-story .scene { display:flex; align-items:center; justify-content:center; flex-direction:column }
+.ic-story .scene img { max-height:100% }
+.ic-story .decoration,.ic-story .heading,.ic-story .ions,.ic-story .legend,.ic-story .readout,.ic-story .scale,.workflow-cut .key {
+  font:400 clamp(10px,.86vw,15px)/1.5 'IBM Plex Mono',monospace; color:#acbfd5; letter-spacing:.04em
+}
+.ic-story .decoration { position:absolute; bottom:max(43px,5.2%); left:71.5%; transform:translateX(-50%); width:50%; text-align:center; color:#a8bed6; font-size:clamp(10px,.75vw,14px) }
+.ic-story .copy { position:absolute; top:50%; left:var(--gutter); width:min(37.5vw,680px); transform:translateY(-50%); opacity:0 }
+.ic-story .heading { display:flex; align-items:center; gap:.85em; text-transform:uppercase; color:#a3dff5; letter-spacing:.13em }
+.ic-story .heading:before { content:""; display:block; width:22px; height:1px; background:#7ce8ff }
+.ic-story h2 { color:#f1f5fb; font:400 min(5.3vw,9.4svh,106px)/1 'Inter Tight',Arial,sans-serif; letter-spacing:-.054em; margin:.35em 0 }
+.ic-story .wash { background:linear-gradient(105deg,#d4edff 4%,#87cffe 54%,#b79ffb); background-clip:text; color:transparent }
+.ic-story .copy p { margin:0; font:300 clamp(15px,min(1.3vw,2.5svh),23px)/1.58 Inter,Arial,sans-serif; color:#c2cfde; max-width:29em }
+.ic-story .ions,.ic-story .legend { display:flex; gap:1.25em; flex-wrap:wrap; margin-top:1.8em; font-size:clamp(11px,1vw,17px) }
+.ic-story .ions span { color:var(--ion) }
+.ic-story .legend span:before,.workflow-cut .key span:before { content:''; display:inline-block; width:14px; height:3px; margin:0 .6em .25em 0; background:#65dcff }
+.ic-story .legend span+span:before,.workflow-cut .key span+span:before { background:#ff89ca }
+.ic-story .exchange-key span+span:before,.workflow-cut .key span+span:before { background:#ffb97c }
+.ic-story .readout { display:flex; justify-content:space-between; align-items:baseline; width:94%; margin-bottom:1.5%; font-size:clamp(10px,.82vw,16px); text-transform:uppercase; letter-spacing:.11em }
+.ic-story .minute { color:#95eaff; font-size:1.25em; text-transform:none }
+.ic-story .plot { display:block; width:100%; overflow:visible; font-family:'IBM Plex Mono',monospace }
+.ic-story .scale { width:94%; font-size:clamp(10px,.74vw,14px); margin-top:2%; text-align:center }
+.ic-story .trace { width:min(100%,78vh); padding:2% 0 }
+.ic-story .cut,.workflow-cut .cut { position:relative; width:100%; aspect-ratio:16/9; flex:none; filter:drop-shadow(0 14px 14px #0008) }
+.ic-story .cut img,.ic-story .cut svg,.workflow-cut .cut img,.workflow-cut .cut svg { position:absolute; inset:0; width:100%; height:100% }
+.ic-story .cut-column { width:111% }
+.ic-story .cut-cell { width:min(76%,54svh); margin-bottom:-1.4% }
+.ic-story .band { mix-blend-mode:screen }
+.ic-story .cut text,.workflow-cut .cut text { font-family:'Inter',sans-serif }
+.ic-story .meter { position:absolute; bottom:6.8%; left:var(--gutter); width:min(34vw,580px); display:flex; gap:5px }
+.ic-story .meter i { height:2px; flex:1; background:linear-gradient(to right,#81dfff var(--n),#334253 var(--n)) }
+.ic-story #optics picture {display:contents}
+.ic-story .visual .portrait { max-width:none }
+.instrument__sticky.has-plates .instrument-canvas,.instrument__sticky.has-plates .instrument__callouts,.instrument__sticky.has-plates .instrument__note {display:none!important}
+.ic-gallery { position:absolute; inset:calc(var(--nav-h) + 3vh) 5.6vw max(14vh,98px) 42%; display:flex; align-items:center; justify-content:center; z-index:1; pointer-events:none }
+.ic-gallery .plate-photo { width:100%; height:calc(100% - 45px);margin-bottom:45px; object-fit:contain }
+.ic-gallery .plate-photo:not(.plain) { animation:plate-in .45s ease both }
+@keyframes plate-in { from {opacity:.3;transform:translateY(5px)} to {opacity:1;transform:none} }
+.ic-gallery .plate-tools { display:flex; align-items:center; gap:.85em; position:absolute; bottom:0; margin:auto; font:12px 'IBM Plex Mono',monospace; color:#afc9dc; text-shadow:0 1px 3px black }
+.ic-gallery button { pointer-events:auto; border:1px solid #9edaff65; color:#bcf4ff; background:#061424e6; font:inherit; border-radius:40px; padding:.62em 1.2em; cursor:pointer }
+.ic-gallery button:hover,.ic-gallery button:focus-visible { border-color:#9eefff; color:white }
+.ic-gallery button[hidden] { display:none }
+.has-plates .instrument__overlay { z-index:2 }
+.has-plates .instrument__head,.has-plates .instrument__detail { width:39%; max-width:550px }
+.has-plates .instrument__head .h-md { font-size:clamp(26px,min(3vw,5vh),58px); letter-spacing:-.042em }
+.has-plates .instrument__card { max-width:100% }
+.has-plates .instrument__card p:last-child { font-size:clamp(14px,min(1.18vw,2.2vh),20px); line-height:1.5 }
+.has-plates .instrument__index { margin-right:3vw }
+.workflow-cut { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; gap:1.3em }
+.workflow-cut .key { display:flex; gap:1.5em; color:#dfe9f5 }
+.workflow-cut .key span:first-child:before { background:#95f4ff }
+.workflow-cut .key span:only-child:before { display:none }
+.workflow__viz.studio-supp canvas,.workflow__viz.studio-supp .workflow__frame { visibility:hidden }
+.studio-supp .workflow-cut .cut { width:min(100%,82vh) }
+.studio-supp .workflow-cut .key { z-index:1; background:#081523ec; padding:.62em 1em; border-radius:8px }
+.studio-bed .separation__column-canvas { background:url(./art/column.webp) 55% 50% / 214% 575% no-repeat; border-inline:6px solid #b0becc; border-radius:4px }
+@media(min-width:901px) and (max-height:700px) {
+  .has-plates .instrument__head .section-index { margin-bottom:10px }
+  .has-plates .instrument__detail { margin-bottom:12px }
+  .has-plates .instrument__card p:last-child { font-size:13px }
+  .studio-ready .hero__intro { padding-top:3vh }
+  .studio-ready .hero__lede { font-size:14px }
+}
+@media(max-width:900px) {
+  .studio-ready .hero__intro { left:var(--gutter); width:calc(100% - 2 * var(--gutter)); padding-top:0; padding-bottom:11svh; justify-content:flex-end }
+  .studio-ready .hero__title { font-size:min(13.3cqw,7.3svh); line-height:1 }
+  .studio-ready .hero__lede { font-size:min(3.72vw,1.92svh); line-height:1.4; max-width:36em; margin-top:1.7svh }
+  .studio-ready .hero__ctas { margin-top:1.9svh; gap:8px }
+  .studio-ready .hero__ctas a { font-size:clamp(11px,3vw,15px); padding:10px 14px; height:auto; min-height:40px; gap:8px }
+  .studio-ready .hero__eyebrow,.ic-story .decoration { display:none }
+  .ic-story .visual { width:min(94vw,44svh); left:50%; top:29% }
+  .ic-story .copy { left:var(--gutter); width:calc(97% - 2 * var(--gutter)); top:70% }
+  .ic-story h2 { font-size:min(10vw,6svh); margin:.26em 0 }
+  .ic-story .copy p {font-size:clamp(13px,1.89svh,18px); line-height:1.42 }
+  .ic-story .meter { width:80%; bottom:8% }
+  .ic-story:after { background:linear-gradient(0deg,#04080ef2 0%,#04080ed8 34%,#04080e00 50%) }
+  .ic-story .ions,.ic-story .legend { gap:.86em; margin-top:1em }
+  .ic-story .cut-cell { width:61% }
+  .ic-story .scale { margin-top:0 }
+  .ic-story .cut-column { width:100% }
+  .ic-story .trace { width:94% }
+  .ic-gallery {inset:23% 5% 42%}
+  .ic-gallery .plate-tools {bottom:-.85em;font-size:10px}
+  .ic-gallery .plate-photo {height:calc(100% - 24px);margin-bottom:24px}
+  .has-plates .instrument__head,.has-plates .instrument__detail {width:100%; max-width:none}
+  .has-plates .instrument__head .section-index { margin-bottom:8px }
+  .has-plates .instrument__head .h-md {font-size:min(5.5vw,3svh)}
+  .has-plates .instrument__card p:last-child {font-size:clamp(12px,1.7svh,16px); line-height:1.38}
+  .has-plates .instrument__detail {margin-bottom:1.9svh}
+  .has-plates .instrument__index button {font-size:10px;padding-top:7px}
+  .has-plates .instrument__overlay {padding-top:calc(var(--nav-h) + 1vh);padding-bottom:6vh}
+  .has-plates .instrument__card .h-sm {margin:4px 0 5px}
+  .studio-supp .workflow-cut .cut {width:min(100%,60svh)}
+}
+@media(max-width:900px) and (orientation:landscape) {
+  .ic-story .visual {top:51%;left:74%;width:min(47vw,78svh)}
+  .ic-story .copy,.studio-ready .hero__intro {width:40vw;top:52%;bottom:auto;left:var(--gutter);transform:translateY(-50%)!important;padding:0}
+  .studio-ready .hero__lede {font-size:12px}
+  .studio-ready .hero__scroll {display:none}
+  .studio-ready .hero__ctas a {font-size:10px;padding:8px;min-height:32px}
+  .ic-story h2 {font-size:7.8svh}
+  .ic-story .copy p {font-size:12px}
+  .ic-story .meter {width:36%}
+}
+@media(prefers-reduced-motion:reduce) {
+ .ic-gallery .plate-photo:not(.plain) {animation:none}
+}
+/* Allow longer reads in the guided tour. The jump links still use measured section bounds. */
+@media (prefers-reduced-motion:no-preference) {
+  #top.hero {height:980vh}
+}
+@media(min-width:1900px) {
+  .studio-ready .hero__intro,.ic-story .copy,.ic-story .meter {left:max(5vw,calc(50% - 1040px))}
+  .ic-story .visual,.ic-story .decoration {left:min(72%,calc(50% + 452px))}
+  .ic-story .visual {max-width:1210px}
+  .ic-gallery {left:calc(50% - 100px);right:max(6vw,calc(50% - 795px))}
+}
+@media(max-width:900px) and (orientation:portrait) {
+  .ic-story .visual {top:27%}
+  .ic-story .cut-cell {width:55%}
+}
+.ic-story .cut svg,.workflow-cut .cut svg {overflow:visible}
+.ic-story .band {opacity:.95}
+.ic-story .trace {transform-origin:50% 50%}
+.ic-gallery .plate-photo.plain {mask-image:none}
+.ic-story .scene .cut {mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.ic-story .visual #valve {inset:2%}
+.ic-story .legend,.ic-story .readout {line-height:1.35}
+.ic-story .ions span {white-space:nowrap}
+
